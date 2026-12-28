@@ -414,7 +414,7 @@ Meso = 0.858\,o + 0.601\,f + 0.188\left(C_b - \frac{T}{10}\right) + 0.161\left(C
 HWR = \frac{H}{P^{0.3333}} \qquad Ecto = \begin{cases} 0.732\,HWR - 28.58 & HWR \ge 40.75 \\ 0.463\,HWR - 17.63 & 38.25 < HWR < 40.75 \\ 0.1 & HWR \le 38.25 \end{cases}
 ```
 
-Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al massimo di 0.5; il tipo è centrale se la differenza tra massimo e minimo non supera 1. Nella somatocarta $x = Ecto - Endo$ e $y = 2\,Meso - (Endo + Ecto)$.
+Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al massimo di 0.5; il tipo è centrale se la differenza tra massimo e minimo non supera 1. Nella somatocarta $x = Ecto - Endo$ e $y = 2 Meso - (Endo + Ecto)$.
 
 **Dalla bioimpedenza** (Bertuccioli e altri 2022, 18-65 anni, [10.3390/jfmk7040086](https://doi.org/10.3390/jfmk7040086)), con TBW% acqua totale in percentuale del peso. L'ectomorfia resta quella di Heath-Carter.
 
@@ -505,14 +505,14 @@ TDEE = BMR \cdot LAF \cdot \left(1 + \frac{\Delta}{100}\right) \qquad g_k = \fra
 |---|---:|---:|---:|---:|---:|
 | LAF | 1.2 | 1.375 | 1.55 | 1.725 | 1.9 |
 
-- **LAF ora per ora:** media delle attività pesata sulle ore, $LAF = \frac{1}{24}\sum_i PAL_i\,t_i$, calcolata solo se le ore sommano a 24. Valori iniziali modificabili: sonno 0.95, sedentario 1.2, leggera 2.5, moderata 3.5, intensa 6.
+- **LAF ora per ora:** media delle attività pesata sulle ore, $LAF = \frac{1}{24}\sum_i PAL_i t_i$, calcolata solo se le ore sommano a 24. Valori iniziali modificabili: sonno 0.95, sedentario 1.2, leggera 2.5, moderata 3.5, intensa 6.
 - **Giornate diverse:** riposo -0.15 e allenamento +0.2 rispetto al LAF del piano, entro 1.2-2.4. L'energia segue la proporzione $E_g = E_{piano}\cdot LAF_g / LAF_{piano}$, così deficit o surplus restano uguali.
 - **Riferimenti PAL nei calcoli rapidi:** 1.4, 1.6, 1.8 e 2.0 (EFSA 2013).
 - **Energia e peso:** $\Delta P = \dfrac{7 \cdot \text{settimane} \cdot \Delta kcal}{7700}$, costante convenzionale di Wishnofsky (1958).
 - **Acqua totale di riferimento:** 2500 mL per l'uomo e 2000 mL per la donna, alimenti compresi (EFSA 2010).
 - **Alimento equivalente:** $g_b = g_a \cdot x_a / x_b$, con $x$ energia o macronutriente per 100 g.
 
-Valori nutrizionali di ogni piano, con $q_i$ grammi e $n_i$ contenuto per 100 g: $N = \sum_i n_i\,q_i / 100$. Le ricette sono scomposte negli ingredienti in proporzione alla porzione.
+Valori nutrizionali di ogni piano, con $q_i$ grammi e $n_i$ contenuto per 100 g: $N = \sum_i n_i q_i / 100$. Le ricette sono scomposte negli ingredienti in proporzione alla porzione.
 
 ### Ottimizzazione delle quantità
 
@@ -564,7 +564,7 @@ Con $q$ quantità media al giorno. Sotto il 70% di dati disponibili l'indice non
 | Capacità antiossidante (ORAC) | Σ ORAC per 100 g · q, solo alimenti vegetali | USDA 2007, tabella ritirata nel 2012 |
 | Omega-6 / omega-3 | (C18:2 + C20:4) / (C18:3 + EPA + DHA) | |
 
-Limite di confronto del CSI: $1.01 \cdot \frac{0.1\,kcal}{9} + 0.05 \cdot 300$, cioè saturi al 10% dell'energia e 300 mg di colesterolo.
+Limite di confronto del CSI: $1.01 \cdot \frac{0.1 kcal}{9} + 0.05 \cdot 300$, cioè saturi al 10% dell'energia e 300 mg di colesterolo.
 
 **Indice infiammatorio** (Shivappa 2014, [10.1017/S1368980013002115](https://doi.org/10.1017/S1368980013002115)). Sono usati 15 dei 45 componenti; quelli senza dati sufficienti restano esclusi e il massimo teorico viene ricalcolato:
 
@@ -690,7 +690,7 @@ VO_2max = 132.853 - 0.0769\,(2.20462\,P) - 0.3877\,a + 6.315\,s - 3.2649\,t - 0.
 kcal = MET \cdot P \cdot \frac{t}{60} \qquad kcal_{nette} = (MET - 1)\cdot P \cdot \frac{t}{60} \qquad MET = \frac{VO_2}{3.5}
 ```
 
-Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5\,(RPE - 6)/3$; 5 se non è indicato.
+Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5 (RPE - 6)/3$; 5 se non è indicato.
 
 Equazioni ACSM, con $v$ velocità in m/min, $g$ pendenza in frazione e $W$ potenza in watt:
 
@@ -1031,7 +1031,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.11, in sviluppo attivo.
+Versione 1.0.12, in sviluppo attivo.
 
 ## Avvertenza
 
