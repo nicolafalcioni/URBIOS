@@ -538,7 +538,8 @@ z = \begin{cases} \dfrac{(v/M)^L - 1}{L\,S} & L \ne 0 \\[2mm] \dfrac{\ln(v/M)}{S
 ```
 
 - **0-19 anni:** standard OMS 2006 e riferimento OMS 2007 per statura e BMI; peso per età fino a 10 anni.
-- **19-82 anni, BMI:** studio LEAD (Ofenheimer 2020, [10.1038/s41430-020-0596-5](https://doi.org/10.1038/s41430-020-0596-5)). Da media $m$ e deviazione standard $\sigma$ di ogni fascia si ricava una curva log-normale: $M = m/\sqrt{q}$, $S = \sqrt{\ln q}$, con $q = 1 + (\sigma/m)^2$.
+- **A 24 mesi** si passa dalla lunghezza da distesi alla statura in piedi, circa 0.7 cm in meno: la curva ha uno scalino, come nelle tabelle OMS. Il programma usa la misura così com'è scritta: se un bambino sotto i 2 anni è misurato in piedi si aggiungono 0.7 cm, se dopo i 2 anni è misurato da disteso si tolgono.
+- **Da 19 anni a 82 non compiuti, BMI:** studio LEAD (Ofenheimer 2020, [10.1038/s41430-020-0596-5](https://doi.org/10.1038/s41430-020-0596-5)). Da media $m$ e deviazione standard $\sigma$ di ogni fascia si ricava una curva log-normale: $M = m/\sqrt{q}$, $S = \sqrt{\ln q}$, con $q = 1 + (\sigma/m)^2$. L'articolo pubblica media e deviazione standard, non i percentili del BMI: la curva è una ricostruzione del programma, da leggere come indicativa.
 
 | Età centrale | 24 | 35 | 45 | 55 | 65 | 75 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -619,6 +620,8 @@ Quando un valore di Schofield passa dai calcoli rapidi al piano, le kcal restano
 
 Riferimenti: Mifflin 1990 [10.1093/ajcn/51.2.241](https://doi.org/10.1093/ajcn/51.2.241) · Roza e Shizgal 1984 [10.1093/ajcn/40.1.168](https://doi.org/10.1093/ajcn/40.1.168) · Cunningham 1991 [10.1093/ajcn/54.6.963](https://doi.org/10.1093/ajcn/54.6.963)
 
+Limiti: tra le età in tabella i parametri sono interpolati, non letti mese per mese. L'età non è corretta per i nati prematuri. A 19 anni si passa dal riferimento OMS agli adulti LEAD, due popolazioni diverse, quindi lo stesso BMI cambia percentile: a 22 kg/m² da 47 a 30 per l'uomo e da 57 a 48 per la donna. Tra 19 e 24 anni valgono i valori della fascia centrata a 24, oltre 75 quelli della fascia centrata a 75.
+
 ### Fabbisogno e macronutrienti
 
 Con $LAF$ livello di attività fisica e $\Delta$ variazione percentuale scelta dal professionista:
@@ -631,7 +634,9 @@ TDEE = BMR \cdot LAF \cdot \left(1 + \frac{\Delta}{100}\right) \qquad g_k = \fra
 |---|---:|---:|---:|---:|---:|
 | LAF | 1.2 | 1.375 | 1.55 | 1.725 | 1.9 |
 
-Scelte rapide, tutte modificabili:
+I cinque livelli sono valori iniziali di uso comune, modificabili; non sono i PAL di riferimento EFSA, riportati più sotto.
+
+Scelte rapide, tutte modificabili. Sono punti di partenza pratici, non valori raccomandati per tutti:
 
 | Impostazione | Valori |
 |---|---|
@@ -649,6 +654,8 @@ L'energia di un pasto è $TDEE \cdot q_{pasto} / 100$, con $q_{pasto}$ quota per
 - **Macronutrienti in grammi o in g/kg:** $g_k = P \cdot r_k$, con $r_k$ grammi per kg, ed $E = 4 \cdot g_{carb} + 4 \cdot g_{prot} + 9 \cdot g_{grassi}$; il macronutriente lasciato vuoto prende l'energia che resta, $(E - E_{scritta})/e_k$, mai sotto zero.
 - **Acqua totale di riferimento:** 2500 mL per l'uomo e 2000 mL per la donna, alimenti compresi (EFSA 2010).
 - **Alimento equivalente:** $g_b = g_a \cdot x_a / x_b$, con $x$ energia o macronutriente per 100 g.
+
+Limiti: ogni macronutriente è arrotondato al grammo, quindi l'energia ricalcolata dai grammi può scostarsi di qualche kcal: 2000 kcal al 50/20/30% danno 250, 100 e 67 g, cioè 2003 kcal. I fattori 4, 4 e 9 (regolamento UE 1169/2011) non distinguono fibre e polioli. Il fabbisogno non aggiunge da solo l'energia per la crescita, la gravidanza o l'allattamento, che va scritta dal professionista. La costante di 7700 kcal per kg è fissa, mentre nella realtà il dispendio cala insieme al peso: su molti mesi la variazione calcolata è maggiore di quella attesa.
 
 **Energia scritta a mano.** La variazione percentuale si ricava dalle kcal, così il piano resta coerente con metabolismo e LAF: $\Delta = 100\left(\dfrac{kcal}{BMR \cdot LAF} - 1\right)$. Le percentuali dei macronutrienti ricavate dai grammi sono numeri interi con somma 100, assegnati con il metodo dei resti più grandi.
 
@@ -738,6 +745,8 @@ L'apporto medio giornaliero è confrontato con i valori EFSA (AR, PRI, AI, UL) s
 | Dato incompleto | il nutriente è riportato da meno del 25% degli alimenti del database o da meno del 50% del piano in peso |
 
 I riferimenti per kg si moltiplicano per il peso, quelli per MJ per l'energia del piano (1 kcal = 4.184 kJ). Per vitamina A, niacina, folati e magnesio l'UL non viene applicato, perché riguarda integratori o forme specifiche.
+
+Se manca il sesso valgono i riferimenti dell'uomo, se manca l'età quelli dei 30 anni; senza peso i riferimenti per kg restano vuoti. In ogni caso il dato mancante è indicato insieme alla tabella. Per lo zinco è usato il riferimento con 900 mg di fitati al giorno; la niacina è quella presente negli alimenti, senza la quota prodotta dal triptofano.
 
 ### Indici della dieta
 
@@ -1135,7 +1144,18 @@ imponibile = \sum_i q_i u_i \qquad rivalsa = imponibile \cdot \frac{r}{100} \qqu
 totale = imponibile + rivalsa + IVA + bollo
 ```
 
-Il bollo vale 2 euro quando è previsto; la scadenza proposta è a 30 giorni. I ricavi sono imponibile più rivalsa delle fatture pagate; le fatture annullate non contano. La soglia di riferimento del regime forfettario è 85000 euro. La variazione tra due anni è $100 \cdot (ora - prima)/prima$. Scorporo dell'IVA: $imponibile = totale / (1 + a/100)$.
+Ogni riga, la rivalsa, l'IVA e il totale sono arrotondati al centesimo, così le voci stampate sommate danno il totale stampato. Le fatture emesse prima della versione 1.0.24 mantengono il calcolo originale, per ristamparsi identiche.
+
+- **Bollo:** 2 euro, proposto sulle fatture senza IVA oltre 77.47 euro di imponibile più rivalsa. Il professionista può toglierlo o aggiungerlo; una volta salvata, la fattura mantiene la scelta.
+- **Scadenza proposta:** 30 giorni dalla data della fattura.
+- **Ricavi:** imponibile più rivalsa delle fatture incassate nell'anno, anche se emesse in quello precedente. Valgono per il margine e per la soglia del regime forfettario, 85000 euro.
+- **Fatturato e fatture da incassare:** seguono invece l'anno della fattura. Le fatture annullate non contano.
+- **Variazione tra due anni:** $100 \cdot (ora - prima)/prima$.
+- **Scorporo dell'IVA:** $imponibile = totale / (1 + a/100)$.
+
+*Esempio.* Prestazione da 80.13 euro, rivalsa 4% e IVA 22%: $80.13 + 3.21 = 83.34$, IVA $18.33$, totale $101.67$ euro.
+
+La rivalsa è trattata come quella INPS, che fa parte dei ricavi. Il contributo integrativo delle casse professionali segue regole diverse e nei ricavi va considerato a parte.
 
 ### Conversioni di unità
 
@@ -1244,6 +1264,17 @@ Lo studio del 2025 indica come superate le ellissi del 1995, che uniscono età m
 \text{Mifflin} = 10 \cdot 75 + 6.25 \cdot 178 - 5 \cdot 35 + 5 = 1692.5 \qquad \text{Katch} = 370 + 21.6 \cdot 61.325 = 1694.6 \text{ kcal}
 ```
 
+**Crescita, dieta e fatture**
+
+| Scelta | Motivo |
+|---|---|
+| Parametri OMS interpolati tra le età in tabella | Tra 5 e 19 anni la mediana si scosta dai valori mensili pubblicati al massimo dello 0.07% |
+| Peso per età solo fino a 10 anni | L'OMS non lo pubblica oltre: nella pubertà non distingue la statura dalla massa corporea |
+| Nutrienti confrontati anche senza sesso o età, con avviso | Molti riferimenti sono uguali per tutti gli adulti; l'avviso indica quali dati completare |
+| Indici della dieta senza giudizio sotto il 70% di dati | Un nutriente non riportato conterebbe come zero e migliorerebbe o peggiorerebbe l'indice senza motivo |
+| Grammature con programmazione lineare | Trova la soluzione migliore e cambia il meno possibile il menù scritto |
+| Ricavi alla data dell'incasso | Il regime forfettario segue il principio di cassa |
+
 **Allenamento**
 
 | Scelta | Motivo |
@@ -1276,6 +1307,8 @@ VO_2max = 132.853 - 0.0769 \cdot 154.3 - 0.3877 \cdot 40 + 6.315 - 3.2649 \cdot 
 
 | Provenienza | Equazioni |
 |---|---|
+| Tabelle ufficiali, valori confrontati uno per uno | curve OMS 2006 e 2007 |
+| Programma statistico R, risultati confrontati su 150 campioni casuali | test statistici e regressione |
 | Articolo ad accesso libero, valori e figure confrontati con il codice | ellissi di Campa 2019 e 2025 |
 | Riassunto dell'articolo originale | Tanaka 2001, Gellish 2007, Nes 2013, campione di Kline 1987 |
 | Riportate da un articolo successivo | Lukaski 1988 (Coratella 2021), Matias 2016 e 2021 (Campa 2024), Schofield con statura (Kruizenga 2016) |
@@ -1534,7 +1567,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.23, in sviluppo attivo.
+Versione 1.0.24, in sviluppo attivo.
 
 ## Avvertenza
 

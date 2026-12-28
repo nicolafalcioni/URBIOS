@@ -1,4 +1,6 @@
-import { allInvoices, computeTotals } from './invoiceLogic';
+import { todayIso as today } from '../components/patient/shared/planCommon.js';
+import { addDays, allInvoices, computeTotals } from './invoiceLogic';
+export { addDays };
 
 // Aggregazioni della Contabilità (funzioni pure). Le fatture annullate non contano.
 export const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -6,6 +8,10 @@ export const SOGLIA_FORFETTARIO = 85000;
 export const EXPENSE_CATEGORIES = ['Contributi previdenziali', 'Affitto e utenze', 'Software e abbonamenti', 'Formazione', 'Assicurazione', 'Materiali e attrezzature', 'Commercialista', 'Altro'];
 
 export const rowsOf = (db, year) => allInvoices(db).filter((x) => x.inv.anno === year && x.inv.stato !== 'annullata');
+// Incassate in un anno, anche se emesse in quello prima: per cassa conta quando arrivano i soldi (ricavi, soglia, grafico degli incassi)
+const giornoIncasso = (inv) => String(inv.dataPag || inv.data);
+export const incassateIn = (db, year) => allInvoices(db).filter((x) => x.inv.stato === 'pagata' && giornoIncasso(x.inv).slice(0, 4) === String(year));
+export const ricavi = (incassate) => incassate.reduce((s, x) => s + revenue(x), 0);
 export const expensesOf = (db, year) => (db?.spese || []).filter((s) => String(s.data).slice(0, 4) === String(year)).sort((a, b) => String(b.data).localeCompare(String(a.data)));
 const month = (d) => Number(String(d || '').slice(5, 7)) - 1;
 const tot = (x) => computeTotals(x.inv);
@@ -17,15 +23,15 @@ export const summarize = (rows) => {
     const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
     const paid = rows.filter((x) => x.inv.stato === 'pagata');
     const open = rows.filter((x) => x.inv.stato !== 'pagata');
-    return { n: rows.length, fatturato: sum(rows, (x) => tot(x).totale), incassato: sum(paid, (x) => tot(x).totale), daIncassare: sum(open, (x) => tot(x).totale), ricavi: sum(paid, revenue), iva: sum(rows, (x) => tot(x).iva), media: rows.length ? sum(rows, (x) => tot(x).totale) / rows.length : 0 };
+    return { n: rows.length, fatturato: sum(rows, (x) => tot(x).totale), incassato: sum(paid, (x) => tot(x).totale), daIncassare: sum(open, (x) => tot(x).totale), iva: sum(rows, (x) => tot(x).iva), media: rows.length ? sum(rows, (x) => tot(x).totale) / rows.length : 0 };
 };
 
 // per mese: fatturato (per data fattura) e incassato (per data di incasso)
-export const monthly = (rows) =>
+export const monthly = (rows, incassate) =>
     MESI.map((m, i) => ({
         m,
         fatturato: rows.filter((x) => month(x.inv.data) === i).reduce((s, x) => s + tot(x).totale, 0),
-        incassato: rows.filter((x) => x.inv.stato === 'pagata' && month(x.inv.dataPag || x.inv.data) === i).reduce((s, x) => s + tot(x).totale, 0),
+        incassato: incassate.filter((x) => month(giornoIncasso(x.inv)) === i).reduce((s, x) => s + tot(x).totale, 0),
     }));
 
 const group = (rows, key) => {
@@ -40,10 +46,8 @@ export const byMethod = (rows) => group(rows.filter((x) => x.inv.stato === 'paga
 export const delta = (now, before) => (before > 0 ? ((now - before) / before) * 100 : null);
 
 // ── Da fare e scadenze (pannelli laterali) ───────────────────────────────────
-const today = () => new Date().toISOString().slice(0, 10);
 export const isOverdue = (inv) => inv.stato === 'da_incassare' && !!inv.scadenza && inv.scadenza < today();
 export const daysTo = (iso) => Math.round((new Date(iso) - new Date(today())) / 86400000);
-export const addDays = (iso, n) => { const d = new Date(iso); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
 // visite (e piani da soli) senza fattura, dalla più recente; service = come proporre la riga in fattura
 export const unbilledVisits = (db) =>

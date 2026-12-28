@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { ChefPick } from '../../chef/ChefPick';
 import { EXPENSE_CATEGORIES } from '../accountingLogic';
 import { euro, num } from '../invoiceLogic';
+import { todayIso } from '../../components/patient/shared/planCommon.js';
 
-const blank = () => ({ data: new Date().toISOString().slice(0, 10), descrizione: '', categoria: '', importo: '' });
+const blank = () => ({ data: todayIso(), descrizione: '', categoria: '', importo: '' });
 
 // Spese dell'anno (db.spese): servono per il margine indicativo della panoramica
 export const Expenses = ({ expenses, onAdd, onRemove }) => {

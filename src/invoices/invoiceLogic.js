@@ -1,12 +1,17 @@
 // Fatture: ogni fattura è una FOTOGRAFIA (emittente, cliente, righe, aliquote) salvata in patient.fatture.
 // Cambiare dopo il profilo o l'anagrafica non altera quelle già emesse: si può sempre ristampare identica.
 
+import { todayIso } from '../components/patient/shared/planCommon.js';
+
+// «1.200,50» e «1.200» sono milleduecento: il punto delle migliaia si toglie solo da ciò che è scritto a mano, mai dai numeri
+const senzaMigliaia = (v) => (typeof v === 'string' && /^\s*[1-9]\d{0,2}(\.\d{3})+(,\d*)?\s*$/.test(v) ? v.replace(/\./g, '') : v);
 export const num = (v) => {
-    const n = parseFloat(String(v ?? '').replace(',', '.'));
+    const n = parseFloat(String(senzaMigliaia(v) ?? '').replace(',', '.'));
     return Number.isFinite(n) ? n : 0;
 };
 export const euro = (v) => num(v).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
 export const BOLLO = 2;
+export const SOGLIA_BOLLO = 77.47; // il bollo si mette sulle fatture senza IVA oltre questa cifra
 
 // Listino: le prestazioni che si fatturano di solito. Il prezzo viene da Impostazioni → Fatturazione → Nuove fatture.
 export const SERVICES = [
@@ -26,13 +31,18 @@ export const STATES = [
 ];
 export const stateOf = (inv) => STATES.find((s) => s.id === inv.stato) || STATES[0];
 
+// Ogni importo è in centesimi interi, come sulla carta: così le voci stampate sommate danno il totale stampato.
+// Solo dove c'è `alCentesimo` (dalla 1.0.24): le fatture emesse prima devono ristamparsi identiche
+const arrotonda = (v) => Math.round((v + Number.EPSILON) * 100 + 1e-7) / 100;
+// bollo: true / false = scelto dal professionista, null = lo decide l'importo
 export const computeTotals = (inv) => {
-    const imponibile = (inv.righe || []).reduce((s, r) => s + num(r.qta || 1) * num(r.prezzo), 0);
-    const rivalsa = (imponibile * num(inv.rivalsaPerc)) / 100;
-    const base = imponibile + rivalsa;
-    const iva = (base * num(inv.ivaPerc)) / 100;
-    const bollo = inv.bollo ? BOLLO : 0;
-    return { imponibile, rivalsa, base, iva, bollo, totale: base + iva + bollo };
+    const cent = inv.alCentesimo ? arrotonda : (v) => v;
+    const imponibile = cent((inv.righe || []).reduce((s, r) => s + cent(num(r.qta || 1) * num(r.prezzo)), 0));
+    const rivalsa = cent((imponibile * num(inv.rivalsaPerc)) / 100);
+    const base = cent(imponibile + rivalsa);
+    const iva = cent((base * num(inv.ivaPerc)) / 100);
+    const bollo = (inv.bollo === null ? !iva && base > SOGLIA_BOLLO : inv.bollo) ? BOLLO : 0;
+    return { imponibile, rivalsa, base, iva, bollo, totale: cent(base + iva + bollo) };
 };
 
 // tutte le fatture dell'archivio, con il paziente, dalla più recente
@@ -45,11 +55,12 @@ export const allInvoices = (db) =>
 export const nextNumber = (db, year) => 1 + Math.max(0, ...allInvoices(db).filter((x) => x.inv.anno === year).map((x) => x.inv.numero || 0));
 export const label = (inv) => `${inv.prefisso || ''}${inv.numero}/${inv.anno}`;
 
+export const addDays = (iso, n) => { const d = new Date(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const join = (...a) => a.filter(Boolean).join(' ');
 
 // nuova fattura per una visita, con i valori predefiniti del profilo (Impostazioni → Fatturazione)
 export const draftInvoice = (patient, prof = {}, visit = null, menu = null, service = null) => {
-    const data = new Date().toISOString().slice(0, 10);
+    const data = todayIso(); // il giorno di qui: a mezzanotte e mezza quello di Greenwich è ancora ieri
     const when = visit?.data ? new Date(visit.data).toLocaleDateString('it-IT') : '';
     const forf = (prof.regime_fiscale || '') === 'Forfettario';
     return {
@@ -62,10 +73,11 @@ export const draftInvoice = (patient, prof = {}, visit = null, menu = null, serv
         // il servizio di menù non è una prestazione sanitaria: IVA ordinaria (salvo forfettario) e niente nota di esenzione
         ivaPerc: String(menu ? (forf ? 0 : 22) : prof.fatt_iva ?? (forf ? 0 : 22)),
         rivalsaPerc: String(prof.fatt_rivalsa ?? 0),
-        bollo: forf,
+        bollo: null,
+        alCentesimo: true,
         metodo: String(prof.metodi_pagamento || '').split(',')[0].trim(),
         stato: 'da_incassare',
-        scadenza: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+        scadenza: addDays(data, 30),
         note: (menu ? '' : prof.note_fattura) || (forf ? 'Operazione effettuata ai sensi dell’art. 1, commi 54-89, L. 190/2014 (regime forfettario).' : !menu && Number(prof.fatt_iva ?? 22) === 0 ? 'Prestazione sanitaria esente IVA ai sensi dell’art. 10, n. 18, DPR 633/72.' : ''),
     };
 };
@@ -103,7 +115,8 @@ export const saveInvoice = (onUpdateDb, patientId, inv, prof, patient) =>
             if (p.id !== patientId) return p;
             const list = p.fatture || [];
             const exists = list.some((x) => x.id === inv.id);
-            const full = exists ? { ...inv } : { ...inv, numero: nextNumber(prev, inv.anno), prefisso: prof?.fatt_prefisso || '', ...snapshotParties(patient || p, prof) };
+            const fermo = { ...inv, bollo: computeTotals(inv).bollo > 0 }; // da qui in poi il bollo è quello scritto sulla fattura
+            const full = exists ? fermo : { ...fermo, numero: nextNumber(prev, inv.anno), prefisso: prof?.fatt_prefisso || '', ...snapshotParties(patient || p, prof) };
             return { ...p, fatture: exists ? list.map((x) => (x.id === inv.id ? full : x)) : [...list, full] };
         }),
     }));

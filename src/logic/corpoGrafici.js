@@ -88,7 +88,7 @@ export const percentiliSvg = (k, sesso, punti) => {
     const ultima = punti[punti.length - 1].mesi;
     const piccolo = ultima < 60;
     const adulto = ultima > FINE_OMS;
-    const [a0, a1] = piccolo ? [0, 60] : adulto ? [FINE_OMS + 0.01, FINE_ADULTI] : [60, k === 'peso' ? 120 : 228];
+    const [a0, a1] = piccolo ? [0, 60] : adulto ? [FINE_OMS + 0.01, FINE_ADULTI - 0.01] : [60, k === 'peso' ? 120 : 228];
     const m = { l: 24, r: 18, t: 8, b: 22 };
     const visti = punti.filter((p) => p.mesi >= a0 && p.mesi <= a1);
     const passi = Array.from({ length: 43 }, (_, i) => a0 + ((a1 - a0) * i) / 42);
@@ -174,11 +174,11 @@ export const graficiCorpo = (visite, p = {}, sessoScelto) => {
         const stessi = pt.map((x) => x.hattori).filter((x) => x && x.da === u.hattori.da);
         g.push({ k: 'hattori', titolo: 'Magra e grassa', valore: '', u: '', svg: hattoriSvg(stessi), voci: [[null, 'Magra', `${it(u.hattori.ffmi)} kg/m²`], [null, 'Grassa', `${it(u.hattori.fmi)} kg/m²`], [null, `Dati: ${u.hattori.da}`, '']], frase: 'Carta di Hattori. La fascia colorata è il BMI normale (18,5-25), le linee tratteggiate la percentuale di grasso: dice se il peso viene dal muscolo o dal grasso.', fonte: 'carta della composizione di Hattori' });
     }
-    if (u.sesso && u.mesi != null && u.mesi >= 0 && u.mesi <= FINE_ADULTI)
+    if (u.sesso && u.mesi != null && u.mesi >= 0 && u.mesi < FINE_ADULTI)
         CRESCITA.forEach(([k, titolo, un]) => {
             const c = percentile(k, u.sesso, u.mesi, u[k]);
             if (c == null) return;
-            g.push({ k: `oms-${k}`, titolo: `${titolo} per età`, valore: it(u[k]), u: un, svg: percentiliSvg(k, u.sesso, pt.filter((x) => x[k] > 0 && x.mesi >= 0).map((x) => ({ mesi: x.mesi, v: x[k], nome: x.nome }))), voci: [[null, 'Percentile', direPercentile(c)]], frase: u.mesi > FINE_OMS ? 'Curve del 3°, 15°, 50°, 85° e 97° percentile, da 10.894 adulti austriaci. Sono indicative e dicono quanto è comune un valore, non se è sano: per quello restano le soglie 18,5 e 25.' : 'Curve OMS: 3°, 15°, 50°, 85° e 97° percentile. La linea forte è la metà dei coetanei.', fonte: u.mesi > FINE_OMS ? 'percentili indicativi del BMI degli adulti ricavati da media e deviazione standard dello studio LEAD (Ofenheimer 2020)' : 'curve di crescita OMS 2006 e 2007' });
+            g.push({ k: `oms-${k}`, titolo: `${titolo} per età`, valore: it(u[k]), u: un, svg: percentiliSvg(k, u.sesso, pt.filter((x) => x[k] > 0 && x.mesi >= 0).map((x) => ({ mesi: x.mesi, v: x[k], nome: x.nome }))), voci: [[null, 'Percentile', direPercentile(c)]], frase: u.mesi > FINE_OMS ? 'Curve del 3°, 15°, 50°, 85° e 97° percentile, da 10.894 adulti austriaci. Sono indicative e dicono quanto è comune un valore, non se è sano: per quello restano le soglie 18,5 e 25.' + (u.mesi < 288 ? ' A 19 anni cambiano le persone di confronto: il percentile può spostarsi anche a parità di BMI.' : '') : 'Curve OMS: 3°, 15°, 50°, 85° e 97° percentile. La linea forte è la metà dei coetanei.' + (k !== 'peso' && u.mesi < 60 ? ' Sotto i 2 anni si misura da distesi, dopo in piedi: tra i due modi ci sono circa 0,7 cm.' : ''), fonte: u.mesi > FINE_OMS ? 'percentili indicativi del BMI degli adulti ricavati da media e deviazione standard dello studio LEAD (Ofenheimer 2020)' : 'curve di crescita OMS 2006 e 2007' });
         });
     if (u.sesso && u.pha) g.push({ k: 'phasport', titolo: 'Angolo di fase, sportivi', valore: '', u: '', svg: campanaSvg(u.sesso, u.pha), voci: [[null, 'Percentile', direPercentile(percentilePhaAtleti(u.sesso, u.pha))]], frase: 'Confronto con 2.224 atleti di 22 sport. La fascia più scura contiene nove atleti su dieci.', fonte: 'angolo di fase degli sportivi da Campa 2022' });
     return g;

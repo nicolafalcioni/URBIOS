@@ -1,9 +1,23 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 
 // Grafici in SVG puro: nitidi a qualsiasi dimensione, identici a video e in stampa, senza canvas da ridimensionare.
 
 const fmt = (v, d = 1) => (Number.isFinite(v) ? (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: d }) : '');
 export { fmt };
+
+// Dà ai grafici la larghezza vera del riquadro: un punto del disegno = un pixel, così le scritte hanno sempre la stessa grandezza
+export const AMisura = ({ children }) => {
+    const ref = useRef(null);
+    const [w, setW] = useState(0);
+    useLayoutEffect(() => {
+        const misura = () => setW(Math.floor(ref.current?.clientWidth || 0));
+        misura();
+        const ro = new ResizeObserver(misura);
+        ro.observe(ref.current);
+        return () => ro.disconnect();
+    }, []);
+    return <div ref={ref} className="min-w-0">{w > 0 && children(w)}</div>;
+};
 
 // Ciambella: parti [{ value, color, label }], testo al centro
 export const Donut = ({ parts, center, sub, size = 150, thick = 20, subK = 0.07 }) => {
@@ -48,7 +62,7 @@ export const Donut = ({ parts, center, sub, size = 150, thick = 20, subK = 0.07 
 };
 
 // Barra a fasce con il valore del paziente. bands: [{ label, max, color }] (la prima parte da `min`); px: grandezza dei nomi
-export const BandGauge = ({ value, bands, min = 0, max, unit = '', digits = 1, label, height = 64, W = 320, px = 9 }) => {
+export const BandGauge = ({ value, bands, min = 0, max, unit = '', digits = 1, label, height = 64, W = 320, px = 9, sotto = false }) => {
     const top = px * 2 + 8;
     const barH = 12;
     const hi = max ?? bands[bands.length - 1].max;
@@ -59,10 +73,22 @@ export const BandGauge = ({ value, bands, min = 0, max, unit = '', digits = 1, l
     const bw = Math.max(34, txt.length * px * 0.73 + 14);
     const bx = Math.max(6, Math.min(W - 6 - bw, vx - bw / 2));
     // i nomi stanno al centro della loro fascia; se è più stretta del nome si spostano quel tanto che basta a non toccarsi
-    const largo = bands.map((b) => b.label.length * px * 0.5);
+    const largo = bands.map((b) => b.label.length * px * (sotto ? 0.56 : 0.5));
     const nomi = bands.map((b, i) => (x(i ? bands[i - 1].max : min) + x(b.max)) / 2 - largo[i] / 2);
     nomi.forEach((v, i) => { nomi[i] = Math.max(v, i ? nomi[i - 1] + largo[i - 1] + 5 : 0); });
     for (let i = nomi.length - 1; i >= 0; i--) nomi[i] = Math.min(nomi[i], (i < nomi.length - 1 ? nomi[i + 1] - 5 : W) - largo[i]);
+    // `sotto`: ogni nome resta sotto la sua fascia; quella del paziente ha la precedenza e chi la toccherebbe non si scrive
+    const scritti = bands.map(() => true);
+    if (sotto) {
+        const posti = [];
+        [band, ...bands.filter((b) => b !== band)].forEach((b) => {
+            const i = bands.indexOf(b);
+            const c = (x(i ? bands[i - 1].max : min) + x(b.max)) / 2;
+            nomi[i] = Math.max(0, Math.min(W - largo[i], c - largo[i] / 2));
+            scritti[i] = posti.every(([da, a]) => nomi[i] > a + 5 || nomi[i] + largo[i] < da - 5);
+            if (scritti[i]) posti.push([nomi[i], nomi[i] + largo[i]]);
+        });
+    }
     return (
         <svg viewBox={`0 0 ${W} ${height}`} width="100%" style={{ display: 'block', overflow: 'visible' }} role="img" aria-label={`${label || ''} ${txt} ${band.label}`}>
             {bands.map((b, i) => {
@@ -72,9 +98,9 @@ export const BandGauge = ({ value, bands, min = 0, max, unit = '', digits = 1, l
                 return (
                     <g key={b.label}>
                         <rect x={x0 + (i ? 1 : 0)} y={top} width={Math.max(0, x1 - x0 - (i ? 1 : 0))} height={barH} rx={i === 0 || i === bands.length - 1 ? 6 : 0} fill={b.color} opacity={on ? 1 : 0.45} />
-                        <text x={nomi[i] + largo[i] / 2} y={top + barH + px + 5} textAnchor="middle" style={{ font: `${on ? 700 : 500} ${px}px Inter, system-ui, sans-serif`, fill: on ? '#18181b' : '#71717a' }}>
+                        {scritti[i] && <text x={nomi[i] + largo[i] / 2} y={top + barH + px + 5} textAnchor="middle" style={{ font: `${on ? 700 : 500} ${px}px Inter, system-ui, sans-serif`, fill: on ? '#18181b' : '#71717a' }}>
                             {b.label}
-                        </text>
+                        </text>}
                     </g>
                 );
             })}
@@ -89,12 +115,11 @@ export const BandGauge = ({ value, bands, min = 0, max, unit = '', digits = 1, l
 };
 
 // Barre orizzontali con il valore in fondo. rows: [{ label, value, value2?, color? }] (value2 = secondo lato, es. sinistro)
-export const HBars = ({ rows, unit = '', color = '#0ea5e9', color2 = '#94a3b8', legend, rowH = 22, px = 10.5 }) => {
-    const W = 320;
+export const HBars = ({ rows, unit = '', color = '#0ea5e9', color2 = '#94a3b8', legend, rowH = 22, px = 10.5, W = 320 }) => {
     const L = Math.round(px * 8.2);
     const max = Math.max(...rows.map((r) => Math.max(r.value || 0, r.value2 || 0)), 1);
     const pair = rows.some((r) => r.value2 > 0);
-    const R = Math.round(px * (pair ? 7.6 : 4.4)); // con destra e sinistra i numeri sono due
+    const R = Math.round(px * (pair ? 7.6 : 5.2)); // con destra e sinistra i numeri sono due
     const H = rows.length * rowH + (legend && pair ? 18 : 2);
     const bw = (v) => ((v || 0) / max) * (W - L - R);
     return (
@@ -135,8 +160,7 @@ export const HBars = ({ rows, unit = '', color = '#0ea5e9', color2 = '#94a3b8', 
 };
 
 // Andamento di una grandezza nel tempo: pts [{ date, v }], l'ultimo punto è evidenziato
-export const MiniTrend = ({ pts, unit = '', color = '#4f46e5', height = 110, px = 8.5 }) => {
-    const W = 300;
+export const MiniTrend = ({ pts, unit = '', color = '#4f46e5', height = 110, px = 8.5, W = 300 }) => {
     const P = { l: px * 4, r: 10, t: px + 9.5, b: px + 11.5 };
     const vals = pts.map((p) => p.v);
     let lo = Math.min(...vals);

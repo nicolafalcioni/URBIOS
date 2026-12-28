@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { guidedCss } from '../guided/guidedStyles';
-import { analyzePlan } from './drvEngine';
+import { analyzePlan, cosaManca } from './drvEngine';
 import { planIndices } from './indices';
 import { IndicesPanel } from './IndicesPanel';
 import { NutrientsPanel } from './NutrientsPanel';
@@ -77,7 +77,7 @@ export const AnalysisModal = ({ isOpen, onClose, patient, calcData, targets, die
                         </div>
                     )}
                     </div>
-                    {a.missingProfile.length > 0 && <p className="dg-warn">Manca {a.missingProfile.join(' e ')} del paziente: uso valori da adulto standard. Completali negli Obiettivi per un confronto preciso.</p>}
+                    {a.missingProfile.length > 0 && <p className="dg-warn">{cosaManca(a.missingProfile)} Completa i dati negli Obiettivi per un confronto preciso.</p>}
 
                     {!a.ready ? (
                         <div className="text-center py-14">

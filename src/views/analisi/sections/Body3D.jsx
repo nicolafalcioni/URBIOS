@@ -234,10 +234,16 @@ export const layoutColumn = (items, Hpx, lh, gap, padTop, padBottom = padTop) =>
     return sorted.map((it, i) => ({ ...it, ly: ys[i] }));
 };
 
-const placeLabels = (projected, W, Hpx, lh, gap, padTop, padBottom) => [
-    ...layoutColumn(projected.filter((p) => p.side < 0), Hpx, lh, gap, padTop, padBottom),
-    ...layoutColumn(projected.filter((p) => p.side > 0), Hpx, lh, gap, padTop, padBottom),
-];
+// più di cinque etichette su un lato coprono il corpo: quelle più vicine al centro passano dall'altra parte
+const bilancia = (projected) => {
+    const sx = projected.filter((p) => p.side < 0).sort((a, b) => b.sx - a.sx);
+    const dx = projected.filter((p) => p.side > 0).sort((a, b) => a.sx - b.sx);
+    const [tanti, pochi] = sx.length > dx.length ? [sx, dx] : [dx, sx];
+    while (tanti.length > 5 && pochi.length < 5) pochi.push({ ...tanti[0], side: -tanti.shift().side });
+    return [sx, dx];
+};
+
+const placeLabels = (projected, W, Hpx, lh, gap, padTop, padBottom) => bilancia(projected).flatMap((lato) => layoutColumn(lato, Hpx, lh, gap, padTop, padBottom));
 
 // ---------- immagini fisse per il report ----------
 
@@ -498,7 +504,7 @@ export const Body3D = ({ model, showRings = true, showPliche = false, interactiv
             const list = s.anchors;
             const svg = svgRef.current;
             if (!svg) return;
-            const lh = 26;
+            const lh = labelRefs.current[list[0]?.id]?.offsetHeight || 26; // sul telefono le etichette sono più alte
             const placed = placeLabels(projectAnchors(list, camera, s.W, s.Hpx), s.W, s.Hpx, lh, 6, 10, views ? 50 : 10);
             let d = '';
             placed.forEach((a) => {

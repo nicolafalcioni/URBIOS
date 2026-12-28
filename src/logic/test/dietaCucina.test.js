@@ -22,6 +22,18 @@ test('fabbisogno: metabolismo, LAF e variazione', () => {
     assert.deepEqual(G.macroGrams(2000, { c: 50, p: 20, f: 30 }), { c: 250, p: 100, f: 67 });
 });
 
+test('obiettivi pronti: le quote fanno 100 e nessuna è negativa', () => {
+    const pronti = (macroTargets, quote) => G.goalsReady({ ...CALC, macroTargets, distribution: quote.map((value) => ({ value })) });
+    const giusti = { c: 50, p: 20, f: 30 };
+    assert.equal(pronti(giusti, [40, 60]), true);
+    assert.equal(pronti({ c: 100, p: 0, f: 0 }, [100, 0]), true, 'zero è ammesso');
+    assert.equal(pronti({ c: -10, p: 80, f: 30 }, [40, 60]), false);
+    assert.equal(pronti(giusti, [-20, 120]), false);
+    assert.equal(pronti({ c: 50, p: 20, f: 29 }, [40, 60]), false);
+    assert.equal(pronti(giusti, [40, 59]), false);
+    assert.equal(pronti(giusti, []), false);
+});
+
 test('fabbisogno: le scelte rapide sono quelle del README', () => {
     assert.deepEqual(G.ACTIVITY.map((x) => x.laf), [1.2, 1.375, 1.55, 1.725, 1.9]);
     assert.deepEqual(G.GOALS.map((x) => x.adj), [-15, 0, 10]);

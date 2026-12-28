@@ -9,7 +9,7 @@ import { RecipeModal } from './RecipeModal';
 import { PlanLinkModal } from './PlanLinkModal';
 import { DietBookModal } from './DietBookModal';
 import { MeasuresModal } from '../../MeasuresModal';
-import { addItems, applyGoals, applyTargets, goalsReady, makeIndependentVisit, planDateInfo, planLabel, planName, planSummaryOf, statusOf, todayIso, patchVisit, visiteConMisure, sumPct, sumDist, MEAL_PRESETS, isIndependent } from './guidedLogic';
+import { addItems, applyGoals, applyTargets, goalsReady, makeIndependentVisit, planDateInfo, planLabel, planName, planSummaryOf, statusOf, todayIso, patchVisit, visiteConMisure, macroPronti, distPronta, MEAL_PRESETS, isIndependent } from './guidedLogic';
 import { PlanHome } from '../../../../stile/PatientNav';
 import { guidedCss } from './guidedStyles';
 import { AiPage } from '../../../../ai/aiPage';
@@ -207,8 +207,8 @@ export const DietGuided = ({
             ...calcData,
             laf: activity.laf,
             kcalAdjustPct: goal.adj,
-            macroTargets: sumPct(calcData.macroTargets) === 100 ? calcData.macroTargets : { c: 50, p: 20, f: 30 },
-            distribution: sumDist(calcData.distribution) === 100 ? calcData.distribution : MEAL_PRESETS[5],
+            macroTargets: macroPronti(calcData.macroTargets) ? calcData.macroTargets : { c: 50, p: 20, f: 30 },
+            distribution: distPronta(calcData.distribution) ? calcData.distribution : MEAL_PRESETS[5],
             guided: { ...(calcData.guided || {}), activity: activity.id, goal: goal.id },
         },
         setCalcData,

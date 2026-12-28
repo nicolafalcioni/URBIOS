@@ -115,9 +115,12 @@ export const prefillCalc = (calc, known) => {
     return out;
 };
 
-export const goalsReady = (calc) => computeTdee(calc) > 0 && sumPct(calc.macroTargets) === 100 && sumDist(calc.distribution) === 100;
+export const goalsReady = (calc) => computeTdee(calc) > 0 && macroPronti(calc.macroTargets) && distPronta(calc.distribution);
 export const sumPct = (m) => (Number(m?.c) || 0) + (Number(m?.p) || 0) + (Number(m?.f) || 0);
 export const sumDist = (d) => (d || []).reduce((a, x) => a + (Number(x.value) || 0), 0);
+// somma 100 e nessuna quota negativa: -10, 80 e 30 fanno 100 ma non sono una ripartizione
+export const macroPronti = (m) => sumPct(m) === 100 && ['c', 'p', 'f'].every((k) => !(Number(m?.[k]) < 0));
+export const distPronta = (d) => sumDist(d) === 100 && d.every((x) => !(Number(x.value) < 0));
 
 // Allinea i pasti di un giorno a una ripartizione, senza perdere alimenti.
 const syncMeals = (day, distribution) => {

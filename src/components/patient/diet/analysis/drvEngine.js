@@ -241,6 +241,13 @@ export const STATUS = {
     nodata: { label: 'Non valutabile', color: '#6E6D69', bg: '#EDEBE6', rank: 5 },
 };
 
+// Che cosa manca e quali riferimenti valgono al suo posto, in una frase ('' se c'è tutto)
+export const cosaManca = (m) => {
+    if (!m.length) return '';
+    const chi = [m.includes('sesso') && 'dell’uomo', m.includes('età') && 'dei 30 anni'].filter(Boolean).join(' e ');
+    return `Manca ${new Intl.ListFormat('it').format(m)}: ${[chi && `valgono i riferimenti ${chi}`, m.includes('peso') && 'i riferimenti per chilo di peso restano vuoti'].filter(Boolean).join(' e ')}.`;
+};
+
 export const analyzePlan = ({ days, foodDB, drvDB, profile, mode = 'standard', targets = null }) => {
     const sex = profile.sex === 'F' ? 'F' : 'M';
     const age = Number(profile.age) > 0 ? Number(profile.age) : null;
@@ -312,7 +319,7 @@ export const analyzePlan = ({ days, foodDB, drvDB, profile, mode = 'standard', t
     return {
         ready: intake.totalWeight > 0 || intake.kcal > 0,
         reference: describeReference({ age: age ?? 30, sex, mode }),
-        missingProfile: [!age && 'età', !weight && 'peso'].filter(Boolean),
+        missingProfile: [!/^[MF]$/.test(profile.sex) && 'sesso', !age && 'età', !weight && 'peso'].filter(Boolean),
         macros,
         nutrients,
         problems: sorted.filter((n) => ['low', 'mid', 'high'].includes(n.status)).sort((a, b) => STATUS[a.status].rank - STATUS[b.status].rank || a.pct - b.pct),

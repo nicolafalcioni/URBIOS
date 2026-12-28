@@ -5,8 +5,9 @@ import { useCompact } from '../hooks/useCompact';
 import { PrintCenterProvider, usePrintCenter } from '../components/reports/printCenter/PrintCenterProvider';
 import { professionalFor } from '../storage/example/example';
 import { InvoiceModal } from './InvoiceModal';
-import { daysTo, expensesOf, rowsOf, unbilledMenus, unbilledVisits } from './accountingLogic';
-import { allInvoices, computeTotals, label, nextNumber, stateOf } from './invoiceLogic';
+import { todayIso } from '../components/patient/shared/planCommon.js';
+import { daysTo, expensesOf, incassateIn, rowsOf, unbilledMenus, unbilledVisits } from './accountingLogic';
+import { allInvoices, computeTotals, label, nextNumber, num, stateOf } from './invoiceLogic';
 import { Overview } from './parts/Overview';
 import { InvoiceList } from './parts/InvoiceList';
 import { Expenses } from './parts/Expenses';
@@ -56,13 +57,13 @@ export const InvoicesView = ({ db, onUpdateDb, onBack, onOpenPatient }) => {
     const freshPatient = (p) => db.pazienti.find((x) => x.id === p.id) || p;
 
     const markPaid = ({ inv, patient }) =>
-        onUpdateDb((prev) => ({ ...prev, pazienti: prev.pazienti.map((p) => (p.id !== patient.id ? p : { ...p, fatture: p.fatture.map((x) => (x.id === inv.id ? { ...x, stato: 'pagata', dataPag: new Date().toISOString().slice(0, 10) } : x)) })) }));
+        onUpdateDb((prev) => ({ ...prev, pazienti: prev.pazienti.map((p) => (p.id !== patient.id ? p : { ...p, fatture: p.fatture.map((x) => (x.id === inv.id ? { ...x, stato: 'pagata', dataPag: todayIso() } : x)) })) }));
 
     const kindOf = (inv) => (inv.menuId ? 'Servizio menù' : inv.visitaId ? 'Visita' : 'Altra prestazione');
     const exportInvoices = () =>
         download(`fatture-${year}.csv`, ['Numero', 'Data', 'Scadenza', 'Paziente', 'Codice fiscale', 'Indirizzo', 'Tipo', 'Prestazioni', 'Imponibile', 'Rivalsa %', 'Rivalsa', 'IVA %', 'IVA', 'Bollo', 'Totale', 'Nota in fattura', 'Stato', 'Metodo', 'Incassata il'],
             registry.map(({ inv, patient }) => { const t = computeTotals(inv); const c = inv.cliente || {}; return [label(inv), inv.data, inv.scadenza || '', c.nome || `${patient.nome} ${patient.cognome}`, c.cf ?? patient.cf ?? '', c.indirizzo || '', kindOf(inv), (inv.righe || []).filter((r) => String(r.desc).trim()).map((r) => `${r.desc}${Number(r.qta) > 1 ? ` x${r.qta}` : ''}`).join(' + '), t.imponibile, inv.rivalsaPerc || 0, t.rivalsa, inv.ivaPerc || 0, t.iva, t.bollo, t.totale, inv.note || '', stateOf(inv).label, inv.metodo || '', inv.dataPag || ''].map(cell).join(';'); }));
-    const exportExpenses = () => download(`spese-${year}.csv`, ['Data', 'Descrizione', 'Categoria', 'Importo'], expenses.map((e) => [e.data, e.descrizione, e.categoria, Number(String(e.importo).replace(',', '.')) || 0].map(cell).join(';')));
+    const exportExpenses = () => download(`spese-${year}.csv`, ['Data', 'Descrizione', 'Categoria', 'Importo'], expenses.map((e) => [e.data, e.descrizione, e.categoria, num(e.importo)].map(cell).join(';')));
 
     const todo = <TodoRail visits={visitsToBill} menus={menusToBill} open={openAll} missingCf={missingCf}
         onBillVisit={({ patient, visit, service }) => setEdit({ patient, invoice: null, visit, service })}
@@ -122,7 +123,7 @@ export const InvoicesView = ({ db, onUpdateDb, onBack, onOpenPatient }) => {
                             {showExport && !compact && <button className="vw-chip" onClick={exporter}><i className="ph ph-download-simple"></i><span>{exportLabel}</span></button>}
                         </div>
                         <div className="xl:flex-1 xl:min-h-0 xl:overflow-y-auto" style={{ scrollbarWidth: 'thin' }}>
-                            {tab === 'panoramica' && <Overview rows={rows} prevRows={rowsOf(db, year - 1)} expenses={expenses} year={year} prof={prof} nextNumber={nextNumber(db, year)} compact={compact} />}
+                            {tab === 'panoramica' && <Overview rows={rows} prevRows={rowsOf(db, year - 1)} incassate={incassateIn(db, year)} expenses={expenses} year={year} prof={prof} nextNumber={nextNumber(db, year)} compact={compact} />}
                             {tab === 'fatture' && <InvoiceList rows={registry} onPaid={markPaid} onEdit={({ inv, patient }) => setEdit({ patient: freshPatient(patient), invoice: inv })} onPrint={({ inv, patient }) => setPrint({ patient: freshPatient(patient), id: inv.id, n: Date.now() })} />}
                             {tab === 'spese' && <Expenses expenses={expenses} onAdd={(e) => onUpdateDb((prev) => ({ ...prev, spese: [...(prev.spese || []), e] }))} onRemove={async (id) => (await ask('Eliminare questa spesa?')) && onUpdateDb((prev) => ({ ...prev, spese: (prev.spese || []).filter((s) => s.id !== id) }))} />}
                             {tab === 'dafare' && todo}

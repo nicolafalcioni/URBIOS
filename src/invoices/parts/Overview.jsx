@@ -1,6 +1,6 @@
 import React from 'react';
-import { MESI, SOGLIA_FORFETTARIO, byKind, byMethod, byPatient, delta, monthly, summarize } from '../accountingLogic';
-import { euro } from '../invoiceLogic';
+import { MESI, SOGLIA_FORFETTARIO, byKind, byMethod, byPatient, delta, monthly, ricavi, summarize } from '../accountingLogic';
+import { euro, num } from '../invoiceLogic';
 
 const Kpi = ({ label, value, sub, tone }) => (
     <div className="panel" style={{ padding: 14 }}>
@@ -43,22 +43,23 @@ const MonthChart = ({ data }) => {
     );
 };
 
-export const Overview = ({ rows, prevRows, expenses, year, prof, nextNumber, compact }) => {
+export const Overview = ({ rows, prevRows, incassate, expenses, year, prof, nextNumber, compact }) => {
     const top = 5;
     const s = summarize(rows);
     const p = summarize(prevRows);
     const d = delta(s.fatturato, p.fatturato);
-    const spese = expenses.reduce((t, e) => t + (Number(String(e.importo).replace(',', '.')) || 0), 0);
-    const margine = s.ricavi - spese;
+    const spese = expenses.reduce((t, e) => t + num(e.importo), 0);
+    const entrate = ricavi(incassate);
+    const margine = entrate - spese;
     const forf = prof.regime_fiscale === 'Forfettario';
-    const pct = Math.min(100, (s.ricavi / SOGLIA_FORFETTARIO) * 100);
+    const pct = Math.min(100, (entrate / SOGLIA_FORFETTARIO) * 100);
     return (
         <div className="flex flex-col gap-3 xl:h-full">
             <div className="grid gap-3 shrink-0" style={{ gridTemplateColumns: compact ? 'repeat(2, 1fr)' : 'repeat(4, minmax(0, 1fr))' }}>
                 <Kpi label="Fatturato" value={euro(s.fatturato)} sub={d === null ? `${s.n} fatture` : `${d >= 0 ? '+' : ''}${d.toFixed(0)}% sul ${year - 1} · ${s.n} fatt.`} />
                 <Kpi label="Incassato" value={euro(s.incassato)} sub={s.fatturato ? `${Math.round((s.incassato / s.fatturato) * 100)}% del fatturato` : ' '} />
                 <Kpi label="Da incassare" value={euro(s.daIncassare)} tone={s.daIncassare ? 'warn' : ''} sub={s.n ? `media ${euro(s.media)}` : ' '} />
-                <Kpi label="Margine indicativo" value={euro(margine)} sub={`ricavi ${euro(s.ricavi)} − spese ${euro(spese)}`} />
+                <Kpi label="Margine indicativo" value={euro(margine)} sub={`ricavi ${euro(entrate)} − spese ${euro(spese)}`} />
             </div>
 
             <div className="panel flex flex-col shrink-0" style={{ padding: 14 }}>
@@ -69,7 +70,7 @@ export const Overview = ({ rows, prevRows, expenses, year, prof, nextNumber, com
                         <span className="flex items-center gap-1.5"><i style={{ width: 9, height: 9, borderRadius: 2, background: 'var(--ink)' }} />Incassato</span>
                     </span>
                 </div>
-                <MonthChart data={monthly(rows)} />
+                <MonthChart data={monthly(rows, incassate)} />
             </div>
 
             <div className={`grid gap-3 ${rows.length ? 'xl:flex-1 xl:min-h-0 xl:items-stretch' : ''}`} style={{ gridTemplateColumns: compact ? '1fr' : 'repeat(3, minmax(0, 1fr))' }}>

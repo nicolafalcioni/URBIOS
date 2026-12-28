@@ -79,6 +79,7 @@ test('le modifiche scrivono il dato giusto', () => {
     if (conLatte) assert.match(JSON.stringify(conLatte), /"weight":200/);
     assert.match(JSON.stringify(dopo('carico squat 90').allenamento), /"load":"90"/);
     assert.equal(dopo('fattura 1 pagata').fatture[0].stato, 'pagata');
+    assert.equal(dopo('fattura 1 pagata').fatture[0].dataPag, new Date().toLocaleDateString('en-CA'));
     assert.equal(dopo('conferma appuntamento') !== undefined, true);
     assert.equal(fai('g').apri, giulia.id);
 });

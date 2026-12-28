@@ -5,7 +5,7 @@ import { BivaGrafici, Legenda, Riquadri } from '../../../components/charts/BivaG
 import { graficiCorpo, storiaCorpo } from '../../../logic/corpoGrafici';
 import { ageAt } from '../../../dataExchange/util';
 import { sessoNoto } from '../../../logic/sesso';
-import { BandGauge, Donut, HBars, MiniTrend, fmt } from './svgCharts';
+import { AMisura, BandGauge, Donut, HBars, MiniTrend, fmt } from './svgCharts';
 
 // Grafici della composizione corporea: stessi componenti nella finestra di Analisi e nelle pagine del report.
 // `only`: elenco dei riquadri da mostrare; `compact`: versione per la stampa (riquadri piccoli, quelli vuoti spariscono).
@@ -13,6 +13,9 @@ import { BandGauge, Donut, HBars, MiniTrend, fmt } from './svgCharts';
 const num = (v) => parseFloat(String(v ?? '').replace(',', '.')) || 0;
 
 const C = { fat: '#f43f5e', lean: '#10b981', blue: '#bfdbfe', green: '#86efac', mint: '#bbf7d0', yellow: '#FFE600', red: '#fecaca' };
+
+// nella finestra le quantità hanno un colore solo, quello dei disegni della bioimpedenza; verde, giallo e rosso restano ai giudizi
+const VIOLA = '#5B54D6', VIOLA2 = '#CBC8F3';
 
 const FM_BANDS = {
     M: { min: 2, bands: [{ label: 'Essenziale', max: 5, color: C.blue }, { label: 'Atletico', max: 13, color: C.green }, { label: 'Fitness', max: 17, color: C.mint }, { label: 'Media', max: 24, color: C.yellow }, { label: 'Eccesso', max: 40, color: C.red }] },
@@ -64,22 +67,23 @@ const CIRC = [
 
 const DIAMETRI = [['dm_omero', 'Omero'], ['dm_femore', 'Femore'], ['dm_polso', 'Polso'], ['dm_biacrom', 'Biacromiale'], ['dm_biiliaco', 'Bi-iliaco'], ['dm_torace_trasv', 'Torace trasv.']];
 
-const Card = ({ icon, title, sub, children, compact, className = '' }) => (
-    <div className={`bg-white border border-zinc-200 h-full flex flex-col ${compact ? 'cr-card rounded-xl px-3 py-2.5 gap-2' : 'rounded-2xl p-4 gap-3 shadow-[0_1px_2px_rgba(0,0,0,.03)]'} ${className}`} style={compact ? { breakInside: 'avoid' } : null}>
+const Card = ({ icon, title, sub, extra, children, compact, className = '' }) => (
+    <div className={`bg-white border border-zinc-200 h-full flex flex-col ${compact ? 'cr-card rounded-xl px-3 py-2.5 gap-2' : 'ac-card rounded-2xl p-4 gap-3'} ${className}`} style={compact ? { breakInside: 'avoid' } : null}>
         <div className="flex items-start gap-2.5">
             <span className={`rounded-full bg-zinc-100 text-zinc-700 grid place-items-center flex-none ${compact ? 'w-6 h-6' : 'w-8 h-8'}`}>
                 <i className={`ph-bold ${icon} ${compact ? 'text-[13px]' : 'text-[15px]'}`}></i>
             </span>
             <div className="min-w-0">
                 <h4 className={`font-bold text-zinc-900 leading-tight text-[14px]`}>{title}</h4>
-                {sub && <p className={`text-zinc-500 leading-snug ${compact ? 'text-[11px]' : 'text-[11.5px] mt-0.5'}`}>{sub}</p>}
+                {sub && <p className={`text-zinc-500 leading-snug ${compact ? 'text-[11px]' : 'text-[12px] mt-0.5'}`}>{sub}</p>}
             </div>
+            {extra && <div className="ml-auto">{extra}</div>}
         </div>
         {children}
     </div>
 );
 
-const Empty = ({ children }) => <p className="text-zinc-400 text-[12px] text-center py-5 px-3 leading-relaxed">{children}</p>;
+const Empty = ({ children }) => <p className="text-zinc-500 text-[13px] text-center py-5 px-3 leading-relaxed">{children}</p>;
 
 const Gauge = ({ title, note, compact, ...g }) => (
     <div>
@@ -87,37 +91,41 @@ const Gauge = ({ title, note, compact, ...g }) => (
             <span className="font-semibold text-zinc-700">{title}</span>
             {note && <span className="text-zinc-500">{note}</span>}
         </div>
-        <BandGauge {...g} px={compact ? 11 : 9} height={compact ? 60 : 54} />
+        {compact ? <BandGauge {...g} px={11} height={60} /> : <AMisura>{(w) => <BandGauge {...g} W={w} px={12} height={62} sotto />}</AMisura>}
     </div>
 );
 
+// barre orizzontali: sul foglio nei colori di sempre, nella finestra a misura e con un colore solo
+const Barre = ({ compact, color, ...r }) => (compact ? <HBars {...r} color={color} rowH={20} px={12} /> : <AMisura>{(w) => <HBars {...r} color={VIOLA} color2={VIOLA2} rowH={24} px={12} W={w} />}</AMisura>);
+
 // indicatori affiancati nei riquadri larghi, uno sotto l'altro in stampa e sul telefono
-const Affianca = ({ compact, tre, children }) => (compact ? children : <div className={`grid gap-x-6 gap-y-3 grid-cols-1 ${tre ? 'xl:grid-cols-3' : 'sm:grid-cols-2'}`}>{children}</div>);
+const Affianca = ({ compact, children }) => (compact ? children : <div className={`grid gap-x-6 gap-y-3 grid-cols-1 ${['', 'sm:grid-cols-2', 'sm:grid-cols-3'][React.Children.toArray(children).length - 1]}`}>{children}</div>);
 
 // nella finestra: righe sempre piene, due riquadri che si equivalgono oppure uno largo
 const ORDINE = ['composizione', 'magra', 'grasso', 'rischio', 'pliche', 'circ', 'bia', 'forma', 'metodi', 'trend'];
-const LARGHI = ['grasso', 'rischio', 'bia', 'forma', 'metodi', 'trend'];
-const DALLA_BIA = ['tbw', 'bcm', 'smm']; // i loro andamenti stanno nel riquadro della bioimpedenza
+const LARGHI = ['grasso', 'rischio', 'bia', 'forma', 'trend'];
+const DALLA_BIA = ['tbw', 'bcm', 'smm'];
+const NEI_DISEGNI = ['pha', 'tbw', 'ecw', 'icw', 'bcm', 'smm', 'asmm', 'asmi', 'liq', 'cel']; // già scritti sotto i disegni: non si ripetono
 
 const Andamenti = ({ serie, compact, alto = 106 }) => (
-    <div className={`grid ${compact ? 'cr-riempi grid-cols-2 gap-x-6 gap-y-1' : `grid-cols-1 gap-x-4 gap-y-2 ${serie.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}`}>
+    <div className={`grid ${compact ? 'cr-riempi grid-cols-2 gap-x-6 gap-y-1' : `grid-cols-1 gap-x-4 gap-y-2 ${serie.length === 1 ? '' : serie.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}`}>
         {serie.map((s) => (
             <div key={s.key}>
-                <div className={`font-semibold text-zinc-700 ${compact ? 'text-[13px] -mb-[17px]' : 'text-[12px]'}`}>{s.label}</div>
-                <MiniTrend pts={s.pts} unit={s.unit} color={s.color} height={compact ? alto : 110} px={compact ? 10.5 : 8.5} />
+                <div className={`font-semibold text-zinc-700 ${compact ? 'text-[13px] -mb-[17px]' : `text-[13px] ${serie.length === 3 ? '' : '-mb-[18px]'}`}`}>{s.label}</div>
+                {compact ? <MiniTrend pts={s.pts} unit={s.unit} color={s.color} height={alto} px={10.5} /> : <AMisura>{(w) => <MiniTrend pts={s.pts} unit={s.unit} color={VIOLA} height={alto} px={11.5} W={w} />}</AMisura>}
             </div>
         ))}
     </div>
 );
 
 const Stat = ({ label, value, unit, note, compact, strong }) => (
-    <div className={`border rounded-xl text-center ${strong ? 'bg-zinc-900 border-zinc-900' : 'bg-white border-zinc-200'} ${compact ? 'px-1 py-2' : 'px-2 py-2.5'}`}>
-        <div className={compact ? `font-semibold text-[11px] ${strong ? 'text-zinc-300' : 'text-zinc-600'}` : 'font-bold uppercase tracking-[.08em] text-zinc-400 text-[9.5px]'}>{label}</div>
-        <div className={`font-extrabold leading-tight tabular-nums ${strong ? 'text-white' : 'text-zinc-900'} text-[22px]`}>
+    <div className={`${compact ? '' : 'ac-num '}border rounded-xl text-center ${strong ? 'bg-zinc-900 border-zinc-900' : 'bg-white border-zinc-200'} ${compact ? 'px-1 py-2' : 'px-2 py-2.5'}`}>
+        <div className={compact ? `font-semibold text-[11px] ${strong ? 'text-zinc-300' : 'text-zinc-600'}` : `text-[12px] truncate ${strong ? 'text-zinc-300' : 'text-zinc-500'}`}>{label}</div>
+        <div className={`${compact ? 'font-extrabold' : 'font-semibold'} leading-tight tabular-nums ${strong ? 'text-white' : 'text-zinc-900'} text-[22px]`}>
             {value}
-            {unit && <span className={unit === '°' && compact ? '' : `font-semibold ml-0.5 ${compact ? `text-[12px] ${strong ? 'text-zinc-300' : 'text-zinc-600'}` : 'text-[11px] text-zinc-400'}`}>{unit}</span>}
+            {unit && <span className={unit === '°' ? '' : `font-semibold ml-0.5 ${compact ? `text-[12px] ${strong ? 'text-zinc-300' : 'text-zinc-600'}` : `text-[13px] ${strong ? 'text-zinc-300' : 'text-zinc-500'}`}`}>{unit}</span>}
         </div>
-        {note && <div className={`font-semibold truncate ${strong ? 'text-zinc-300' : 'text-zinc-500'} ${compact ? 'text-[11px]' : 'text-[10.5px]'}`}>{note}</div>}
+        {note && <div className={`truncate ${strong ? 'text-zinc-300' : 'text-zinc-500'} ${compact ? 'font-semibold text-[11px]' : 'text-[12px]'}`}>{note}</div>}
     </div>
 );
 
@@ -178,7 +186,7 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
     const cards = [];
     const push = (id, node, ok, wide) => {
         if (!show(id)) return;
-        if (!ok && compact) return;
+        if (!ok && (compact || id === 'pliche' || id === 'circ')) return; // nella finestra una misura mancante lascia la riga all'altra
         cards.push({ id, node, wide });
     };
 
@@ -187,27 +195,34 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
         <Card key="composizione" compact={compact} icon="ph-chart-donut" title="Composizione corporea" sub={hasFm ? srcNote : 'Massa grassa e massa magra'}>
             {hasFm ? (
                 <div className={`flex items-center ${compact ? 'gap-3' : 'gap-4'}`}>
-                    <div style={{ width: compact ? 'min(104px, 36%)' : 132, flex: 'none' }}>
-                        <Donut size={150} thick={22} parts={[{ value: comp.fmKg || comp.fm, color: C.fat }, { value: comp.ffmKg || 100 - comp.fm, color: C.lean }]} center={`${fmt(comp.fm)}%`} sub={compact ? 'grasso' : 'GRASSO'} subK={compact ? 0.1 : 0.07} />
+                    <div style={{ width: compact ? 'min(104px, 36%)' : 'min(128px, 38%)', flex: 'none' }}>
+                        <Donut size={150} thick={22} parts={[{ value: comp.fmKg || comp.fm, color: compact ? C.fat : VIOLA2 }, { value: comp.ffmKg || 100 - comp.fm, color: compact ? C.lean : VIOLA }]} center={`${fmt(comp.fm)}%`} sub="grasso" subK={0.1} />
                     </div>
                     <div className={`flex-1 grid gap-2 text-[12.5px]`}>
                         {[
-                            ['Massa grassa', comp.fmKg, C.fat, `${fmt(comp.fm)}%`],
-                            ['Massa magra', comp.ffmKg, C.lean, `${fmt(100 - comp.fm)}%`],
+                            ['Massa grassa', comp.fmKg, compact ? C.fat : VIOLA2, `${fmt(comp.fm)}%`],
+                            ['Massa magra', comp.ffmKg, compact ? C.lean : VIOLA, `${fmt(100 - comp.fm)}%`],
                         ].map(([l, kg, c, p]) => (
                             <div key={l} className="flex items-center gap-2">
                                 <span className="w-2.5 h-2.5 rounded-full flex-none" style={{ background: c }} />
-                                <span className={`text-zinc-600 whitespace-nowrap ${compact ? 'w-[6.4em]' : 'w-[8em]'}`}>{l}</span>
+                                <span className={`text-zinc-600 whitespace-nowrap w-[6.4em]`}>{l}</span>
                                 <b className="tabular-nums text-zinc-900 whitespace-nowrap">{kg ? `${fmt(kg)} kg` : p}</b>
                             </div>
                         ))}
                         {k.peso > 0 && (
                             <div className="flex items-center gap-2 pt-1 border-t border-zinc-100 text-zinc-500">
                                 <span className="w-2.5 flex-none" />
-                                <span className={`whitespace-nowrap ${compact ? 'w-[6.4em]' : 'w-[8em]'}`}>Peso totale</span>
+                                <span className={`whitespace-nowrap w-[6.4em]`}>Peso totale</span>
                                 <b className="tabular-nums text-zinc-900 whitespace-nowrap">{fmt(k.peso)} kg</b>
                             </div>
                         )}
+                        {!compact && comp.A && comp.B && [['A', comp.A], ['B', comp.B]].map(([m, r]) => (
+                            <div key={m} className="flex items-center gap-2 text-zinc-500">
+                                <span className="w-2.5 flex-none" />
+                                <span className="whitespace-nowrap w-[6.4em]">Metodo {m}</span>
+                                <b className="tabular-nums text-zinc-900 whitespace-nowrap">{fmt(r.fm)}%</b>
+                            </div>
+                        ))}
                     </div>
                 </div>
             ) : (
@@ -237,10 +252,10 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
         'rischio',
         <Card key="rischio" compact={compact} icon="ph-heartbeat" title="Indici di rischio" sub="Peso, girovita e salute cardiometabolica">
             {risk ? (
-                <Affianca compact={compact} tre>
-                    {k.bmi > 0 && <Gauge compact={compact} W={compact ? 320 : 260} title="BMI" note={bandOf(k.bmi, BMI_BANDS).label} value={k.bmi} min={BMI_BANDS.min} bands={BMI_BANDS.bands} />}
-                    {k.whtr > 0 && <Gauge compact={compact} W={compact ? 320 : 260} title="Vita / altezza" note={bandOf(k.whtr, WHTR_BANDS).label} value={k.whtr} digits={2} min={WHTR_BANDS.min} bands={WHTR_BANDS.bands} />}
-                    {k.whr > 0 && <Gauge compact={compact} W={compact ? 320 : 260} title="Vita / fianchi" note={bandOf(k.whr, WHR_BANDS[sx]).label} value={k.whr} digits={2} min={WHR_BANDS[sx].min} bands={WHR_BANDS[sx].bands} />}
+                <Affianca compact={compact}>
+                    {k.bmi > 0 && <Gauge compact={compact} title="BMI" note={bandOf(k.bmi, BMI_BANDS).label} value={k.bmi} min={BMI_BANDS.min} bands={BMI_BANDS.bands} />}
+                    {k.whtr > 0 && <Gauge compact={compact} title="Vita / altezza" note={bandOf(k.whtr, WHTR_BANDS).label} value={k.whtr} digits={2} min={WHTR_BANDS.min} bands={WHTR_BANDS.bands} />}
+                    {k.whr > 0 && <Gauge compact={compact} title="Vita / fianchi" note={bandOf(k.whr, WHR_BANDS[sx]).label} value={k.whr} digits={2} min={WHR_BANDS[sx].min} bands={WHR_BANDS[sx].bands} />}
                 </Affianca>
             ) : (
                 <Empty>Servono peso, altezza e circonferenza vita.</Empty>
@@ -255,7 +270,7 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
             {k.ffmi > 0 ? (
                 <>
                     <Gauge compact={compact} title="Indice di massa magra (FFMI)" note={`${fmt(comp.ffmKg)} kg`} value={k.ffmi} min={FFMI_BANDS[sx].min} bands={FFMI_BANDS[sx].bands} />
-                    {!compact && <p className="text-[11.5px] text-zinc-500 leading-relaxed">FFMI = massa magra / altezza². Utile per seguire il mantenimento muscolare durante il dimagrimento.</p>}
+                    {!compact && <p className="text-[12px] text-zinc-500 leading-relaxed">FFMI = massa magra / altezza². Utile per seguire il mantenimento muscolare durante il dimagrimento.</p>}
                 </>
             ) : (
                 <Empty>Serve la massa grassa per calcolare la massa magra.</Empty>
@@ -267,17 +282,17 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
     push(
         'pliche',
         <Card key="pliche" compact={compact} icon="ph-ruler" title="Pliche" sub={pliche.length ? `Somma di ${pliche.length}: ${fmt(sumPl)} mm` : 'Spessore in millimetri'}>
-            {pliche.length ? <HBars rows={pliche} unit="mm" color="#FFE600" rowH={compact ? 20 : 22} px={compact ? 12 : 10.5} /> : <Empty>Nessuna plica inserita.</Empty>}
+            {pliche.length ? <Barre compact={compact} rows={pliche} unit="mm" color="#FFE600" /> : <Empty>Nessuna plica inserita.</Empty>}
         </Card>,
-        pliche.length > 0
+        pliche.length > 0 || (!compact && !circ.length)
     );
 
     push(
         'circ',
         <Card key="circ" compact={compact} icon="ph-arrows-out-line-horizontal" title="Circonferenze" sub={circ.some((r) => r.value2) ? 'Centimetri · destra e sinistra' : 'Centimetri per distretto'}>
-            {circ.length ? <HBars rows={circ} unit="cm" color="#0ea5e9" legend={['Destra', 'Sinistra']} rowH={compact ? 20 : 22} px={compact ? 12 : 10.5} /> : <Empty>Nessuna circonferenza inserita.</Empty>}
+            {circ.length ? <Barre compact={compact} rows={circ} unit="cm" color="#0ea5e9" legend={['Destra', 'Sinistra']} /> : <Empty>Nessuna circonferenza inserita.</Empty>}
         </Card>,
-        circ.length > 0
+        circ.length > 0 || (!compact && !pliche.length)
     );
 
     // solo sul foglio: nell'app i diametri si leggono nella visita
@@ -297,7 +312,7 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                 <>
                     <div className={biva?.stime ? `grid items-center ${compact ? 'grid-cols-2 gap-6' : 'grid-cols-1 sm:grid-cols-2 gap-4'}` : 'contents'}>
                     <Gauge compact={compact} title="Angolo di fase" note={bandOf(k.pha, PHA_BANDS[sx]).label} value={k.pha} unit="°" min={PHA_BANDS[sx].min} bands={PHA_BANDS[sx].bands} />
-                    <div className={`grid gap-1.5 text-center ${compact ? 'grid-cols-3 text-[12px]' : 'grid-cols-4 text-[11px]'}`}>
+                    <div className={`grid gap-1.5 text-center ${compact ? 'grid-cols-3 text-[12px]' : 'grid-cols-4 text-[13px]'}`}>
                         {[
                             ['Rz', k.rz, 'Ω'],
                             ['Xc', k.xc, 'Ω'],
@@ -306,20 +321,19 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                             ...(compact && biva?.stime ? [['Massa magra', biva.stime.ffm, 'kg', 1], ['Massa grassa', biva.stime.fm, 'kg', 1]] : []),
                         ].map(([l, v, u, d = 0]) => (
                             <div key={l} className="bg-zinc-50 rounded-lg py-1">
-                                <div className={`${compact ? 'text-zinc-600 text-[11px]' : 'text-zinc-400'} font-semibold`}>{l}</div>
-                                <b className="text-zinc-900 tabular-nums">{fmt(v, d)}</b> <span className={compact ? 'text-zinc-600' : 'text-zinc-400'}>{u}</span>
+                                <div className={`${compact ? 'text-zinc-600 text-[11px] font-semibold' : 'text-zinc-500 text-[12px]'}`}>{l}</div>
+                                <b className="text-zinc-900 tabular-nums">{fmt(v, d)}</b> <span className={compact ? 'text-zinc-600' : 'text-zinc-500'}>{u}</span>
                             </div>
                         ))}
                     </div>
                     </div>
-                    {biva?.stime && <BivaGrafici biva={biva} className={compact ? 'bv-stampa' : ''} />}
-                    {!compact && trendBia.length > 0 && <Andamenti serie={trendBia} />}
+                    {biva?.stime && <BivaGrafici biva={biva} className={compact ? 'bv-stampa' : 'ac-bia'} />}
                     {!compact && biva?.stime && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 text-[13px]">
-                            {gruppiBiva(biva).flatMap((g) => g.righe).filter((r) => r.k !== 'pha').map((r) => (
-                                <div key={r.k} className="flex items-baseline gap-3 py-1 border-b border-zinc-100">
-                                    <span className="text-zinc-500 w-[14em] flex-none">{r.l}</span>
-                                    <b className={`text-zinc-900 tabular-nums ${r.u ? 'whitespace-nowrap' : ''}`}>{r.v} <span className="font-normal text-zinc-400">{r.u}</span></b>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 text-[13px]">
+                            {gruppiBiva(biva).flatMap((g) => g.righe).filter((r) => !NEI_DISEGNI.includes(r.k)).map((r) => (
+                                <div key={r.k} className="py-1 xl:py-0.5 xl:flex xl:items-baseline xl:gap-2">
+                                    <span className="block text-[12px] text-zinc-500">{r.l}</span>
+                                    <b className={`font-semibold text-zinc-900 tabular-nums ${r.u ? 'whitespace-nowrap' : ''}`}>{r.v} <span className="font-normal text-zinc-500">{r.u}</span></b>
                                 </div>
                             ))}
                         </div>
@@ -335,19 +349,19 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
     );
 
     // il somatotipo ha la sua scheda; sulla carta la pagina ha già il suo riquadro
-    const forma = useMemo(() => (compact || only ? [] : graficiCorpo(storiaCorpo(patient, visitData, report, date), patient || {}, sx).filter((g) => !g.k.startsWith('somato'))), [compact, only, patient, visitData, report, date, sx]);
+    const forma = useMemo(() => (compact || (only && !only.includes('forma')) ? [] : graficiCorpo(storiaCorpo(patient, visitData, report, date), patient || {}, sx).filter((g) => !g.k.startsWith('somato'))), [compact, only, patient, visitData, report, date, sx]);
     if (forma.length)
         push(
             'forma',
-            <Card key="forma" icon="ph-chart-scatter" title="Forma del corpo e percentili">
-                <Legenda svg={forma.map((g) => g.svg)} />
-                <Riquadri lista={forma} />
+            <Card key="forma" icon="ph-chart-scatter" title="Forma del corpo e percentili" extra={<Legenda svg={forma.map((g) => g.svg)} />}>
+                <Riquadri lista={forma} className="ac-forma" />
             </Card>,
             true,
             true
         );
 
-    if (comp.A && comp.B)
+    // solo sul foglio: nella finestra i due metodi stanno accanto alla ciambella
+    if (compact && comp.A && comp.B)
         push(
             'metodi',
             <Card key="metodi" compact={compact} icon="ph-scales" title="Confronto dei metodi" sub="% massa grassa con le due formule scelte">
@@ -357,8 +371,8 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                         { label: 'Metodo B', value: comp.B.fm, color: '#a78bfa' },
                     ]}
                     unit="%"
-                    rowH={compact ? 22 : 24}
-                    px={compact ? 12 : 10.5}
+                    rowH={22}
+                    px={12}
                 />
                 <p className={`text-zinc-500 text-[11px]`}>Differenza: {fmt(Math.abs(comp.A.fm - comp.B.fm))} punti percentuali.</p>
                 {compact && [['A', comp.A], ['B', comp.B]].map(([m, r]) => (
@@ -374,7 +388,10 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
         'trend',
         <Card key="trend" compact={compact} icon="ph-chart-line-up" title="Andamento nel tempo" sub={trend.length ? `${trend[0].pts.length} rilevazioni` : 'Servono almeno due visite'}>
             {trend.length ? (
-                <Andamenti serie={trend} compact={compact} alto={k.pha > 0 ? 106 : 230} />
+                <>
+                    <Andamenti serie={trend} compact={compact} alto={!compact ? 160 : k.pha > 0 ? 106 : 230} />
+                    {!compact && trendBia.length > 0 && <Andamenti serie={trendBia} alto={130} />}
+                </>
             ) : (
                 <Empty>Con la prossima visita qui vedrai come cambiano peso, massa grassa e girovita.</Empty>
             )}
@@ -394,16 +411,16 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                 <div className={`grid ${compact ? 'grid-cols-6 gap-1.5' : 'grid-cols-3 sm:grid-cols-6 gap-2'}`}>
                     <Stat compact={compact} strong label="Peso" value={k.peso ? fmt(k.peso) : '--'} unit="kg" />
                     <Stat compact={compact} label="BMI" value={k.bmi ? fmt(k.bmi) : '--'} note={k.bmi ? bandOf(k.bmi, BMI_BANDS).label : ''} />
-                    <Stat compact={compact} label="Massa grassa" value={hasFm ? fmt(comp.fm) : '--'} unit="%" note={hasFm ? (comp.source === 'stima' ? (compact ? 'dalle pliche' : 'stima dalle pliche') : bandOf(comp.fm, fmDef).label) : 'servono le pliche'} />
+                    <Stat compact={compact} label="Massa grassa" value={hasFm ? fmt(comp.fm) : '--'} unit="%" note={hasFm ? (comp.source === 'stima' ? 'dalle pliche' : bandOf(comp.fm, fmDef).label) : 'servono le pliche'} />
                     <Stat compact={compact} label="Grasso" value={comp.fmKg ? fmt(comp.fmKg) : '--'} unit="kg" />
                     <Stat compact={compact} label="Massa magra" value={comp.ffmKg ? fmt(comp.ffmKg) : '--'} unit="kg" />
                     <Stat compact={compact} label="Angolo di fase" value={k.pha ? fmt(k.pha) : '--'} unit="°" note={k.pha ? bandOf(k.pha, PHA_BANDS[sx]).label : ''} />
                 </div>
             )}
             {cards.length > 0 && (
-                <div className={compact ? `grid gap-2 ${columns === 1 ? 'grid-cols-1' : columns === 2 ? 'grid-cols-2' : 'grid-cols-3'}` : 'grid grid-cols-1 md:grid-cols-2 gap-3'}>
+                <div className={compact ? `grid gap-2 ${columns === 1 ? 'grid-cols-1' : columns === 2 ? 'grid-cols-2' : 'grid-cols-3'}` : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                     {cards.map((c) => (
-                        <div key={c.id} className={!compact ? (LARGHI.includes(c.id) ? 'min-w-0 md:col-span-2' : 'min-w-0') : !c.wide || columns === 1 ? '' : columns === 2 ? 'col-span-2' : 'col-span-3'}>
+                        <div key={c.id} className={!compact ? (LARGHI.includes(c.id) || cards.length === 1 || (['pliche', 'circ'].includes(c.id) && !(pliche.length && circ.length)) ? 'min-w-0 sm:col-span-2' : 'min-w-0') : !c.wide || columns === 1 ? '' : columns === 2 ? 'col-span-2' : 'col-span-3'}>
                             {c.node}
                         </div>
                     ))}

@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { useCompact } from '../../../../hooks/useCompact';
 import { FootSlot } from '../../shared/GuidedParts';
 import { createPortal } from 'react-dom';
-import { ACTIVITY, GOALS, MACRO_PRESETS, MEAL_PRESETS, typeName, computeRmr, computeTdee, distFor, macroGrams, dayLaf, prefillCalc, sumDist, sumPct, typeTargetKcal, datiDaVisita, visiteConMisure, fmtLong, genId } from './guidedLogic';
+import { ACTIVITY, GOALS, MACRO_PRESETS, MEAL_PRESETS, typeName, computeRmr, computeTdee, distFor, macroGrams, dayLaf, prefillCalc, sumDist, sumPct, distPronta, macroPronti, typeTargetKcal, datiDaVisita, visiteConMisure, fmtLong, genId } from './guidedLogic';
 import { dietContext } from '../../../../ai/dietSection';
 import { calculateIdealWeight, notaEta } from '../logic/clinicalFormulas';
 
@@ -135,10 +135,10 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     const katch = calcData.formula === 'katch';
     const eta = notaEta(calcData.formula, calcData.age);
     const senzaGrasso = katch && !(n(calcData.fatPct) >= 2 && n(calcData.fatPct) <= 75);
-    const macroOk = sumPct(calcData.macroTargets) === 100;
+    const macroOk = macroPronti(calcData.macroTargets);
     // con LAF differenziato l'obiettivo si vede giornata per giornata, non solo per la giornata media
     const perDay = diff && dayList.length > 1 && base > 0;
-    const distOk = cols.every((c) => sumDist(c ? distFor(calcData, c) : calcData.distribution) === 100);
+    const distOk = cols.every((c) => distPronta(c ? distFor(calcData, c) : calcData.distribution));
 
     const grams = useMemo(() => (tdee ? macroGrams(tdee, calcData.macroTargets) : null), [tdee, calcData.macroTargets]);
     const bmi = n(calcData.weight) > 0 && n(calcData.height) > 0 ? n(calcData.weight) / Math.pow(n(calcData.height) / 100, 2) : null;
@@ -556,7 +556,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                         Su {tdee} kcal: carboidrati <b>{grams.c} g</b>, proteine <b>{grams.p} g</b>, grassi <b>{grams.f} g</b>
                     </p>
                 )}
-                {!macroOk && <p className="dg-warn">Le percentuali sommano {sumPct(calcData.macroTargets)}: devono fare 100.</p>}
+                {!macroOk && <p className="dg-warn">{sumPct(calcData.macroTargets) === 100 ? 'Una percentuale è negativa: devono essere tutte da zero in su.' : `Le percentuali sommano ${sumPct(calcData.macroTargets)}: devono fare 100.`}</p>}
             </section>
 
             <section className="dg-card gs-meals">
@@ -644,10 +644,10 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                     <p className="mt-3 text-[14px]">
                         Totale{' '}
                         {cols.map((c) => {
-                            const t = sumDist(c ? distFor(calcData, c) : calcData.distribution);
+                            const d = c ? distFor(calcData, c) : calcData.distribution;
                             return (
-                                <b key={c || 'all'} className="mr-3" style={{ color: t === 100 ? 'var(--ok)' : 'var(--bad)' }}>
-                                    {c ? `${typeName(calcData, c)} ` : ''}{t}%
+                                <b key={c || 'all'} className="mr-3" style={{ color: distPronta(d) ? 'var(--ok)' : 'var(--bad)' }}>
+                                    {c ? `${typeName(calcData, c)} ` : ''}{sumDist(d)}%
                                 </b>
                             );
                         })}

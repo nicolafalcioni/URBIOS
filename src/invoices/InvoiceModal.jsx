@@ -91,7 +91,7 @@ export const InvoiceModal = ({ patient, prof, visit = null, menu = null, service
                         <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))' }}>
                             <div><label className="fld-label">IVA %</label><input className="fld" inputMode="decimal" value={inv.ivaPerc} onChange={(e) => setIva(e.target.value)} /></div>
                             <div><label className="fld-label">Rivalsa %</label><input className="fld" inputMode="decimal" value={inv.rivalsaPerc} onChange={(e) => set('rivalsaPerc', e.target.value)} /></div>
-                            <div><label className="fld-label">Bollo 2 €</label><div className="seg">{[true, false].map((b) => <button key={String(b)} type="button" className={!!inv.bollo === b ? 'on' : ''} onClick={() => set('bollo', b)}>{b ? 'Sì' : 'No'}</button>)}</div></div>
+                            <div><label className="fld-label">Bollo 2 €</label><div className="seg">{[true, false].map((b) => <button key={String(b)} type="button" className={t.bollo > 0 === b ? 'on' : ''} onClick={() => set('bollo', b)}>{b ? 'Sì' : 'No'}</button>)}</div></div>
                         </div>
                         {conIva && !forfettario && !menu && <p className="text-[12.5px] text-[color:var(--muted)] mt-2">Le prestazioni sanitarie di solito sono esenti IVA (art. 10, n. 18): controlla col commercialista.</p>}
                     </Sec>

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { percentile, percentilePhaAtleti, valoreA } from '../crescita.js';
-import { graficiCorpo, storiaCorpo } from '../corpoGrafici.js';
+import { graficiCorpo, percentiliSvg, storiaCorpo } from '../corpoGrafici.js';
 import { somatotipoBia } from '../somatotipoBia.js';
 import { categoriaSomatotipo, computeSomatotype, somatotipoDi } from '../../views/analisi/logic/somatotype.js';
 
@@ -18,10 +18,24 @@ test('percentili OMS: tornano con le tabelle pubblicate', () => {
     assert.equal(percentile('altezza', 'M', 400, 180), null);
 });
 
+test('a 24 mesi si passa dalla lunghezza da distesi alla statura in piedi', () => {
+    // mediane OMS 2006 all'ultimo giorno da distesi (730) e al primo in piedi (731)
+    [['M', 87.8018, 87.1303], ['F', 86.4008, 85.7299]].forEach(([s, disteso, inPiedi]) => {
+        vicino(valoreA('altezza', s, 23.99, 0), disteso, 1e-3);
+        vicino(valoreA('altezza', s, 24, 0), inPiedi, 1e-3);
+        assert.ok(valoreA('altezza', s, 23, 0) < valoreA('altezza', s, 23.9, 0), 'prima dei 24 mesi la curva sale');
+    });
+    vicino(valoreA('altezza', 'M', 23, 0), 86.94, 0.1); // giorno 700
+});
+
 test('percentili adulti: BMI in crescita con il valore, niente oltre gli 82 anni', () => {
     assert.ok(percentile('bmi', 'M', 456, 22) < percentile('bmi', 'M', 456, 26));
     vicino(percentile('bmi', 'M', 456, 26), 50, 8);
-    assert.equal(percentile('bmi', 'F', 83 * 12, 26), null);
+    // lo studio comprende le persone fino a 81 anni compiuti: 82 è già fuori
+    assert.ok(percentile('bmi', 'F', 82 * 12 - 0.1, 26) > 0);
+    [82 * 12, 83 * 12].forEach((m) => assert.equal(percentile('bmi', 'F', m, 26), null));
+    const svg = percentiliSvg('bmi', 'M', [{ mesi: 81.9 * 12, v: 27 }]);
+    assert.ok(!/NaN|>0</.test(svg), 'la curva si disegna fino al limite, senza cadere a zero');
     [[5, 6.3], [50, 7.6], [95, 9.0], [15, 6.8], [85, 8.5]].forEach(([p, v]) => vicino(percentilePhaAtleti('M', v), p, 2));
 });
 

@@ -2,8 +2,9 @@
 // Stessi campi di sempre (visita.dettagli.diet_*): archivio, centro stampa e app paziente non cambiano.
 import React, { useEffect, useMemo, useState } from 'react';
 import { addMeal, addSub, computeRmr, duplicateDay, moveMeal, removeMeal, removeSub, renameMeal, suggestSubs, swapSub } from '../../components/patient/diet/guided/guidedLogic';
-import { analyzePlan } from '../../components/patient/diet/analysis/drvEngine';
+import { analyzePlan, cosaManca } from '../../components/patient/diet/analysis/drvEngine';
 import { foodValues } from '../../ai/foodMatcher';
+import { inMenopausa, situazione } from '../../logic/womenStatus';
 import { aggiornaDettagli, aggiornaVisita, archivioAlimenti, archivioDrv, conGrammi, dayTotals, genId, giornoVuoto, grammiDi, kcalObiettivo, nomePiano, obiettivoGiorno, percentualiDa, pianiDieta, scala, scriviObiettivi, STATUSES, valori, voceDa } from '../logic/dieta';
 import { confrontaDiete } from '../logic/confronto';
 import { Cartella } from './Percorso';
@@ -56,13 +57,13 @@ const Voce = ({ i, chiuso, foodDB, su, setSu, scrivi, togli, sub, scambia, togli
 };
 
 const Nutrienti = ({ x, p, db }) => {
-    const r = useMemo(() => { try { return analyzePlan({ days: x.giorni, foodDB: archivioAlimenti(db), drvDB: archivioDrv(db), profile: { sex: sessoDi(p), age: etaAl(p) ?? 30, weight: num(x.calc?.weight) || 70 } }); } catch { return null; } }, [x.giorni, x.calc, db, p]);
+    const r = useMemo(() => { try { return analyzePlan({ days: x.giorni, foodDB: archivioAlimenti(db), drvDB: archivioDrv(db), profile: { sex: sessoDi(p), age: etaAl(p), weight: num(x.calc?.weight), menopause: inMenopausa(p) }, mode: { gravidanza: 'pregnant', allattamento: 'lactating' }[situazione(p)] || 'standard' }); } catch { return null; } }, [x.giorni, x.calc, db, p]);
     const l = (r?.nutrients || []).filter((n) => Number.isFinite(n.value) && n.value > 0);
     if (!l.length) return <p className="rt-g">Nessun valore: i nutrienti si leggono dagli alimenti dell’archivio.</p>;
     return (
         <>
             <table className="rt-tab largo"><thead><tr><th>Nutriente</th><th>nel piano</th><th>riferimento</th><th /></tr></thead><tbody>{l.map((n) => { const parz = n.status === 'partial' || n.status === 'nodata', t = !parz && Number.isFinite(n.target) && n.target ? n.target : 0; return <tr key={n.def.key || n.def.id || n.def.label}><th scope="row">{n.def.label}</th><td>{it(n.value, n.value < 10 ? 1 : 0)} {n.def.unit}</td><td>{t > 0 ? <>{it(t, t < 10 ? 1 : 0)} {n.def.unit}{n.basis ? <small> {n.basis}</small> : null}</> : parz ? <small>valore noto per il {it((n.knownShare || 0) * 100)}% del peso</small> : ''}</td><td>{!parz && <Barretta v={n.value} max={Math.max(n.value, t) * 1.05} rif={t} />}</td></tr>; })}</tbody></table>
-            <p className="rt-g">Media dei giorni scritti. Le tacche sono riferimenti di popolazione per sesso ed età, dalla tabella dell’app (EFSA, LARN).</p>
+            <p className="rt-g">Media dei giorni scritti. Le tacche sono riferimenti di popolazione per sesso ed età, dalla tabella dell’app (EFSA, LARN). {cosaManca(r.missingProfile)}</p>
         </>
     );
 };

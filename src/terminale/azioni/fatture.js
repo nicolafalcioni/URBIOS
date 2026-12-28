@@ -1,5 +1,6 @@
 // Hacker mode, azioni — le fatture: si emettono dal listino, si segnano incassate, si correggono.
 import { allInvoices, computeTotals, draftInvoice, euro, label, nextNumber, snapshotParties, stateOf } from '../../invoices/invoiceLogic';
+import { todayIso } from '../../components/patient/shared/planCommon.js';
 import { az, azP, conferma, data, dire, errore, giornoBreve, leggo, nomePaziente, num, r, scriviP, sotto, tabella } from './comune';
 
 const fatturaDi = (c, numero) => {
@@ -20,6 +21,7 @@ const emetti = (c, servizio, prezzo, descrizione) => {
     if (!(num(inv.righe[0].prezzo) > 0)) return errore('Nel listino non c’è il prezzo', 'scrivilo tu: fattura prima visita 80 (il listino è in impostazioni fatturazione)');
     inv = { ...inv, numero: nextNumber(c.db, inv.anno), prefisso: prof.fatt_prefisso || '', ...snapshotParties(c.p, prof) };
     const t = computeTotals(inv);
+    inv.bollo = t.bollo > 0;
     return scriviP(c.p, { ...c.p, fatture: [...(c.p.fatture || []), inv] }, `fattura ${label(inv)}`, `Emessa la fattura ${label(inv)} a ${nomePaziente(c.p)}: ${inv.righe[0].desc}, ${euro(t.totale)}`,
         [`prestazione ${euro(t.imponibile)}${t.rivalsa ? ` · rivalsa ${euro(t.rivalsa)}` : ''}${t.iva ? ` · IVA ${euro(t.iva)}` : ''}${t.bollo ? ` · bollo ${euro(t.bollo)}` : ''}`, 'da incassare · vai fatture  per stamparla']);
 };
@@ -39,7 +41,7 @@ const elencoFatture = (c, filtro, titolo) => {
 
 export const FATTURE_AZIONI = [
     suFattura(/^(?=.*(?:pagata|incassata))(?:segna )?(?:(?:pagata|incassata) )?(?:la )?fattura (\d+(?:\/\d{4})?)(?: (?:come )?(?:pagata|incassata))?$/i, 'fattura 1 pagata', 'segnare una fattura incassata', 1,
-        (m, c, x) => cambia(x, { stato: 'pagata' }, 'pagata')),
+        (m, c, x) => cambia(x, { stato: 'pagata', dataPag: todayIso() }, 'pagata')),
     suFattura(/^fattura (\d+(?:\/\d{4})?) (?:da incassare|non pagata)$/i, 'fattura 1 da incassare', 'rimettere da incassare', 1, (m, c, x) => cambia(x, { stato: 'da_incassare' }, 'da incassare')),
     suFattura(/^annulla (?:la )?fattura (\d+(?:\/\d{4})?)$/i, 'annulla fattura 1', 'annullare una fattura (chiede conferma)', 1,
         (m, c, x) => conferma(cambia(x, { stato: 'annullata' }, 'annullata'), `Annullo la fattura ${label(x.inv)} di ${nomePaziente(x.patient)}?`, 'Resta in elenco come annullata, con il suo numero.')),

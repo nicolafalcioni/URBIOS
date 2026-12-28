@@ -10,7 +10,7 @@ const LEAD = {
     F: [[22.6, 4.1], [23.6, 4.6], [25.0, 4.9], [26.0, 5.1], [27.3, 5.1], [27.7, 4.9]],
 };
 export const FINE_OMS = 228; // 19 anni
-export const FINE_ADULTI = 82 * 12;
+export const FINE_ADULTI = 82 * 12; // escluso: lo studio si ferma a 81 anni compiuti
 const adulti = (sesso, mesi) => {
     const r = LEAD[sesso].map(([m, sd], i) => { const q = 1 + (sd / m) ** 2; return [FASCE[i] * 12, 0, m / Math.sqrt(q), Math.sqrt(Math.log(q))]; });
     const i = r.findIndex((x) => x[0] >= mesi);
@@ -20,7 +20,7 @@ const adulti = (sesso, mesi) => {
 };
 
 const lms = (k, sesso, mesi) => {
-    if (k === 'bmi' && mesi > FINE_OMS && mesi <= FINE_ADULTI) return adulti(sesso, mesi);
+    if (k === 'bmi' && mesi > FINE_OMS && mesi < FINE_ADULTI) return adulti(sesso, mesi);
     const righe = OMS[k][sesso];
     if (!(mesi >= 0) || mesi > righe[righe.length - 1][0]) return null;
     const i = Math.max(1, righe.findIndex((r) => r[0] >= mesi));

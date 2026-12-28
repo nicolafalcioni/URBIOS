@@ -49,7 +49,37 @@ test('fattura: imponibile, rivalsa, IVA sulla rivalsa e bollo', () => {
 test('nuova fattura: scadenza a 30 giorni, IVA e bollo secondo il regime', () => {
     const f = F.draftInvoice({}, { regime_fiscale: 'Forfettario' }), o = F.draftInvoice({}, {});
     assert.equal((new Date(f.scadenza) - new Date(f.data)) / 864e5, 30);
-    assert.deepEqual([f.ivaPerc, f.bollo, o.ivaPerc, o.bollo], ['0', true, '22', false]);
+    assert.deepEqual([f.ivaPerc, o.ivaPerc], ['0', '22']);
+    const bollo = (x, prezzo, altro) => F.computeTotals({ ...x, righe: [{ qta: 1, prezzo }], ...altro }).bollo;
+    assert.deepEqual([bollo(f, '77,47'), bollo(f, '77,48'), bollo(o, 100), bollo(o, 100, { ivaPerc: '0' })], [0, 2, 0, 2], 'senza IVA, oltre 77,47 €');
+    assert.deepEqual([bollo(f, 75, { rivalsaPerc: 4 }), bollo(f, 100, { bollo: false }), bollo(f, 10, { bollo: true })], [2, 0, 2], 'conta la rivalsa; vince la scelta del professionista');
+});
+
+test('fattura salvata: il bollo resta quello scritto e la data è quella di qui', () => {
+    let db = { pazienti: [{ id: 1, fatture: [] }] };
+    const aggiorna = (fn) => { db = fn(db); };
+    F.saveInvoice(aggiorna, 1, { ...F.draftInvoice({}, { regime_fiscale: 'Forfettario' }), righe: [{ qta: 1, prezzo: 80 }] }, {}, { id: 1 });
+    assert.equal(db.pazienti[0].fatture[0].bollo, true);
+    assert.equal(F.draftInvoice({}, {}).data, new Date().toLocaleDateString('en-CA'));
+    assert.deepEqual([F.addDays('2026-01-31', 30), F.addDays('2026-10-20', 30)], ['2026-03-02', '2026-11-19'], 'anche a cavallo dell’ora legale');
+});
+
+test('fattura: le voci stampate sommate danno il totale stampato', () => {
+    for (let c = 1; c < 30000; c += 7) for (const [rivalsaPerc, ivaPerc] of [[4, 22], [2, 22], [4, 0], [0, 10]]) {
+        const t = F.computeTotals({ righe: [{ qta: 1, prezzo: c / 100 }, { qta: 1.5, prezzo: 33.33 }], rivalsaPerc, ivaPerc, bollo: true, alCentesimo: true });
+        const cent = [t.imponibile, t.rivalsa, t.iva, t.bollo].map((x) => Math.round(x * 100));
+        assert.equal(cent.reduce((a, b) => a + b, 0), Math.round(t.totale * 100), `prezzo ${c / 100}`);
+        assert.ok([t.imponibile, t.rivalsa, t.iva, t.totale].every((x) => Math.abs(x * 100 - Math.round(x * 100)) < 1e-6));
+    }
+    assert.equal(F.computeTotals({ righe: [{ qta: 1, prezzo: 1.005 }], alCentesimo: true }).imponibile, 1.01, 'mezzo centesimo per eccesso');
+    // emessa prima della 1.0.24: il totale resta quello già consegnato
+    const prima = { righe: [{ qta: 1, prezzo: 0.12 }], rivalsaPerc: 4, ivaPerc: 22 };
+    assert.equal(F.computeTotals(prima).totale, (0.12 + 0.12 * 4 / 100) * 1 + ((0.12 + 0.12 * 4 / 100) * 22) / 100);
+    assert.equal(F.draftInvoice({}, {}).alCentesimo, true);
+});
+
+test('importi scritti a mano: il punto delle migliaia non diventa una virgola', () => {
+    assert.deepEqual(['1.200,50', '1.200', '12.345.678', '1200.50', '50,5', '0.500', 1.234, '', null].map(F.num), [1200.5, 1200, 12345678, 1200.5, 50.5, 0.5, 1.234, 0, 0]);
 });
 
 const fatt = (numero, stato, prezzo, altro = {}) => ({ id: `f${numero}`, numero, anno: 2026, data: '2026-03-10', stato, ivaPerc: 22, rivalsaPerc: 4, righe: [{ qta: 1, prezzo }], ...altro });
@@ -62,9 +92,13 @@ const DB = {
 };
 test('contabilità: le annullate non contano, i ricavi sono imponibile più rivalsa delle pagate', () => {
     const righe = C.rowsOf(DB, 2026), s = C.summarize(righe), tondo = (x) => Math.round(x * 100) / 100;
-    assert.deepEqual([s.n, tondo(s.fatturato), tondo(s.incassato), tondo(s.daIncassare), tondo(s.ricavi), tondo(s.iva), tondo(s.media)], [2, 380.64, 126.88, 253.76, 104, 68.64, 190.32]);
-    const mesi = C.monthly(righe);
+    assert.deepEqual([s.n, tondo(s.fatturato), tondo(s.incassato), tondo(s.daIncassare), tondo(C.ricavi(C.incassateIn(DB, 2026))), tondo(s.iva), tondo(s.media)], [2, 380.64, 126.88, 253.76, 104, 68.64, 190.32]);
+    const mesi = C.monthly(righe, C.incassateIn(DB, 2026));
     assert.deepEqual([tondo(mesi[2].fatturato), tondo(mesi[2].incassato), tondo(mesi[3].incassato)], [380.64, 0, 126.88], 'l’incasso va nel mese del pagamento');
+    // emessa a dicembre e pagata a gennaio: è un ricavo dell'anno in cui arrivano i soldi
+    const cavallo = { pazienti: [{ id: 1, fatture: [fatt(8, 'pagata', 500, { anno: 2025, data: '2025-12-20', dataPag: '2026-01-10' })] }] };
+    assert.deepEqual([2025, 2026].map((a) => tondo(C.ricavi(C.incassateIn(cavallo, a)))), [0, 520]);
+    assert.equal(tondo(C.monthly(C.rowsOf(cavallo, 2026), C.incassateIn(cavallo, 2026))[0].incassato), 634.4);
     assert.equal(C.expensesOf(DB, 2026).length, 1);
     assert.equal(C.summarize([]).media, 0);
     assert.equal(C.SOGLIA_FORFETTARIO, 85000);

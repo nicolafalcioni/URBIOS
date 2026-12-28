@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fattyAcids, inflammationPart, planIndices, pralOf } from '../analysis/indices.js';
 import { INFLAMMATION, giOf, maiGroupOf, oracOf } from '../data/indexTables.js';
-import { normName } from '../analysis/drvEngine.js';
+import { analyzePlan, cosaManca, normName } from '../analysis/drvEngine.js';
 
 const leggi = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
 const foodDB = leggi('foodDB.json');
@@ -16,6 +16,16 @@ const vicino = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) < e, `${a} invece d
 
 const OLIO = 'Olio di oliva extra vergine';
 const PARMIGIANO = 'Parmigiano Reggiano DOP';
+
+test('copertura dei nutrienti: un dato che manca è sempre dichiarato', () => {
+    const manca = (profile) => analyzePlan({ days: piano([[OLIO, 10]]), foodDB, drvDB, profile }).missingProfile;
+    assert.deepEqual(manca({ age: 40, weight: 70 }), ['sesso']);
+    assert.deepEqual(manca({ sex: 'F', age: 40, weight: 70 }), []);
+    assert.deepEqual(manca({}), ['sesso', 'età', 'peso']);
+    assert.equal(cosaManca([]), '');
+    assert.equal(cosaManca(['sesso', 'età', 'peso']), 'Manca sesso, età e peso: valgono i riferimenti dell’uomo e dei 30 anni e i riferimenti per chilo di peso restano vuoti.');
+    assert.equal(cosaManca(['peso']), 'Manca peso: i riferimenti per chilo di peso restano vuoti.');
+});
 
 test('aterogenicità e trombogenicità dell’olio extravergine', () => {
     const { ai, ti } = indici(piano([[OLIO, 100]]));
