@@ -157,6 +157,7 @@ L'archivio è un documento JSON cifrato, con intestazione versionata. La passwor
 - Ogni chiave di protezione è derivata con PBKDF2-SHA256, sale casuale di 16 byte e 600.000 iterazioni.
 - Il codice di recupero è composto da 20 simboli in alfabeto Crockford Base32, pari a 100 bit di entropia.
 - I parametri di derivazione letti dal file sono verificati prima dell'uso: valori fuori dai limiti ammessi vengono rifiutati.
+- Un'impronta SHA-256 del blocco `keys` è conservata tra i dati cifrati: durante l'unione tra dispositivi, chiavi danneggiate o sostituite vengono riconosciute e scartate.
 - Il cambio della password richiede di proteggere di nuovo la sola chiave master, senza cifrare di nuovo i dati.
 - Le operazioni usano la Web Crypto API. La copia di lavoro in IndexedDB contiene solo testo cifrato.
 
@@ -226,6 +227,7 @@ L'archivio usa un'unione a tre vie, deterministica e senza richieste all'utente.
 | Pazienti diversi creati con lo stesso codice | Restano entrambi, con codici distinti; appuntamenti e menù seguono la persona giusta |
 | Paziente eliminato da un lato, dati o appuntamenti aggiunti dall'altro | Il paziente viene mantenuto con i suoi appuntamenti |
 | Antenato comune assente | Nessuna eliminazione |
+| File privo della chiave o del codice dell'archivio | Non viene unito e resta dov'è |
 | Scomparsa simultanea di almeno 3 pazienti e di oltre metà dell'archivio | Eliminazioni sospese |
 
 ### Composizione corporea
@@ -334,6 +336,23 @@ GIRI=2500 SEME=1 node --test src/storage/sync/test/stessoPaziente.test.js
 
 Con tre dispositivi, il test di riferimento produce lo stesso archivio in tutti i $3! = 6$ ordini di unione.
 
+### Cartella condivisa con iCloud Drive
+
+iCloud Drive trasporta i file, mentre l'unione dei dati è svolta da URBIOS. Il test simula due Mac e un iPad, ciascuno con la propria copia della cartella: periodi senza rete, file trasferiti singolarmente e in ordine sparso, conflitti sullo stesso file e un archivio che arriva mentre un altro viene salvato.
+
+Detti $E_j$ i dati salvati dal dispositivo $j$ e $D_0$ l'archivio iniziale, al ritorno della rete ogni Mac $i$ deve contenere tutto, una sola volta:
+
+```math
+D_i = D_0 \cup \bigcup_{j} E_j \qquad \forall i
+```
+
+| Esito del conflitto in iCloud | Storie simulate | Dati persi o duplicati |
+|---|---|---|
+| Resta una seconda copia del file | 2.000 | 0 |
+| Una delle due versioni scompare | 2.000 | 0 |
+
+Nel secondo caso i dati vengono recuperati dalla cartella Storico, in cui ogni versione è scritta con un nome proprio prima di aggiornare l'archivio.
+
 ### Codici dei pazienti
 
 I codici hanno 12 cifre e sono generati con il generatore crittografico del browser, su $M = 9 \cdot 10^{11}$ valori. La probabilità che $n$ codici creati senza comunicare tra loro contengano almeno un duplicato è:
@@ -397,6 +416,7 @@ Nel programma, dall'inserimento della password alla schermata dei pazienti, serv
 |---|---|
 | Archivi scritti con il codice di 24 versioni precedenti, da ottobre 2026 | Tutti riaperti con password e con codice di recupero, dati identici |
 | Archivio troncato o alterato | Rilevato; si apre la copia di riserva |
+| Versione del formato più recente, parametri di derivazione fuori dai limiti, sale o contenuto modificati | Rifiutati prima dell'importazione |
 | Spazio del browser esaurito | Errore segnalato, ultima copia salvata intatta |
 | Totali giornalieri nel piano e nell'app paziente, sui piani dimostrativi | Scarto massimo di 1 kcal e 3 g per macronutriente, dovuto agli arrotondamenti |
 
@@ -449,7 +469,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.7, in sviluppo attivo.
+Versione 1.0.8, in sviluppo attivo.
 
 ## Avvertenza
 

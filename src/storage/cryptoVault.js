@@ -81,7 +81,7 @@ const importMaster = (masterRaw) => crypto.subtle.importKey('raw', masterRaw, { 
 
 // Il blocco chiavi arriva da un file: si controlla prima di usarlo. Lancia Error('CORRUPTED').
 const lungo = (v, n) => { try { return typeof v === 'string' && b64.dec(v).length === n; } catch { return false; } };
-const controllaChiavi = (keyBlock, which) => {
+export const controllaChiavi = (keyBlock, which) => {
     const { name, iterations } = keyBlock?.kdf || {}, b = keyBlock?.[which];
     if (name !== 'PBKDF2-SHA256' || !Number.isInteger(iterations) || iterations < KDF_MIN || iterations > KDF_MAX
         || !b || !lungo(b.salt, 16) || !lungo(b.iv, 12) || !lungo(b.wrapped, 48)) throw new Error('CORRUPTED'); // 48 = chiave di 32 byte + tag di 16

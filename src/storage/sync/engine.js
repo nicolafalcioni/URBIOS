@@ -1,8 +1,8 @@
 // Mac: raccoglie tutto ciò che è cambiato nella cartella (archivio sostituito da un altro dispositivo, file
 // salvati lì accanto, versioni che qualcuno ha sovrascritto), lo unisce a ciò che è aperto e lo scrive
 // senza cancellare niente. Nessuna dipendenza da React: provato in test/engine.test.js con una cartella finta.
-import { buildEncryptedText, buildPlainText, parseArchiveText, openEncrypted } from '../archiveFile.js';
-import { decryptJson } from '../cryptoVault.js';
+import { buildEncryptedText, buildPlainText, impronta, parseArchiveText, openEncrypted } from '../archiveFile.js';
+import { controllaChiavi, decryptJson } from '../cryptoVault.js';
 import { normalizeDb, SCHEMA_VERSION } from '../schema.js';
 import { MAIN, BACKUP, writeFolder } from '../folder.js';
 import { merge3, equal, warnings } from './merge.js';
@@ -92,6 +92,28 @@ export const sameArchive = (mine, other) => {
     return !other.data.pazienti.length || (other.data.pazienti || []).some((p) => ours.has(person(p)));
 };
 
+// Un archivio con la password non si fida di un file in chiaro: potrebbe averlo messo lì chiunque.
+// Vale solo se porta il codice dell'archivio, che sta dentro i dati cifrati e da fuori non si vede.
+const fidato = (mine, other, inChiaro, crypt) => (crypt.master && inChiaro ? !!mine.sync.id && mine.sync.id === other.sync.id : sameArchive(mine, other));
+
+// versione dello Storico, se è nostra
+const versione = async (dir, v, crypt, mine) => {
+    const raw = await readVersion(dir, v, crypt.master);
+    const s = raw && clean(raw, crypt);
+    return s && fidato(mine, s, !v.encrypted, crypt) ? s : null;
+};
+
+// Le chiavi arrivate con un file sono intere? (un dispositivo fermo alla 1.0.7 cambia password senza rifare l'impronta: lì si guarda solo la forma)
+const chiaviIntere = async ({ keys, sync }) => {
+    try {
+        controllaChiavi(keys, 'pwd');
+        controllaChiavi(keys, 'rec');
+        return sync.chiavi?.rev !== (sync.keysRev || 0) || sync.chiavi.impronta === (await impronta(keys));
+    } catch {
+        return false;
+    }
+};
+
 const fileNames = async (dir) => {
     const out = [];
     for await (const [name, h] of dir.entries()) if (h.kind === 'file' && /\.json$/i.test(name) && name !== MAIN && name !== BACKUP && !SKIP.test(name) && !name.startsWith('.')) out.push(name);
@@ -119,7 +141,7 @@ export const collect = async ({ dir, crypt, data, sync, mtime }) => {
     if (!file && mtime != null) throw fail('MANCA');
     if (file && file.lastModified !== mtime) {
         const s = await readSource(await file.text(), crypt); // se non si legge ci si ferma: mai sovrascrivere alla cieca
-        if (!sameArchive(mine, s)) throw fail('ALTRO_ARCHIVIO');
+        if (!fidato(mine, s, !s.keys, crypt)) throw fail('ALTRO_ARCHIVIO');
         main.push({ kind: 'main', key: 'main', name: MAIN, ...s });
     }
 
@@ -130,7 +152,7 @@ export const collect = async ({ dir, crypt, data, sync, mtime }) => {
         const text = await extra.text();
         try {
             const s = await readSource(text, crypt);
-            if (!sameArchive(mine, s)) foreign.push(name);
+            if (!fidato(mine, s, !s.keys, crypt)) foreign.push(name);
             else extras.push({ kind: 'extra', key: name, name, text, ...s });
         } catch {
             foreign.push(name); // non nostro, o ancora in arrivo da iCloud: resta dov'è
@@ -143,10 +165,8 @@ export const collect = async ({ dir, crypt, data, sync, mtime }) => {
     const versions = await listVersions(dir);
     for (const v of versions.reverse()) { // dalla più recente: contiene già le precedenti
         if (chain.has(v.rev)) continue;
-        const raw = await readVersion(dir, v, crypt.master);
-        if (!raw) continue;
-        const s = clean(raw, crypt);
-        if (!sameArchive(mine, s)) continue;
+        const s = await versione(dir, v, crypt, mine);
+        if (!s) continue;
         lost.push({ kind: 'version', key: v.rev, name: 'una versione sovrascritta', ...s });
         (s.sync.chain || []).forEach((r) => chain.add(r));
     }
@@ -164,16 +184,18 @@ export const mergeSources = async ({ dir, crypt, data, sync, sources }) => {
         for (const rev of [...(source.sync.chain || [])].reverse()) {
             if (!out.chain.includes(rev)) continue;
             const v = byRev.get(rev);
-            const raw = v && (await readVersion(dir, v, crypt.master));
-            const other = !raw && sources.find((s) => s !== source && head(s.sync) === rev);
-            base = raw ? clean(raw, crypt).data : other ? other.data : undefined;
+            const nostra = v && (await versione(dir, v, crypt, { data, sync }));
+            const other = !nostra && sources.find((s) => s !== source && head(s.sync) === rev);
+            base = nostra ? nostra.data : other ? other.data : undefined;
             if (base) break;
         }
         const r = merge3(base, out.data, source.data, source.key, deleted);
         out.data = r.data;
         out.chain = union(out.chain, source.sync.chain);
         out.id = out.id || source.sync.id;
-        if (source.keys && (source.sync.keysRev || 0) > out.keysRev) {
+        const intere = !source.keys || (await chiaviIntere(source));
+        if (!intere) out.chiaviRotte = true; // si tengono le nostre: la chiave dei dati è la stessa
+        else if (source.keys && (source.sync.keysRev || 0) > out.keysRev) {
             out.keysRev = source.sync.keysRev; // password cambiata sull'altro dispositivo
             out.keyBlock = source.keys;
         }
@@ -207,7 +229,7 @@ export const commit = async ({ dir, crypt, data, sync, collected, merged }) => {
 
     // l'archivio contiene già tutto (es. salvato da un altro Mac): si adotta senza riscriverlo
     const [only] = sources;
-    if (sources.length === 1 && only.kind === 'main' && head(only.sync) && equal(merged.data, only.data)) {
+    if (!merged.chiaviRotte && sources.length === 1 && only.kind === 'main' && head(only.sync) && equal(merged.data, only.data)) {
         const chain = union((sync.chain || []).filter((r) => !only.sync.chain.includes(r)), only.sync.chain);
         return { mtime: mainMtime, sync: { ...only.sync, chain, keysRev: merged.keysRev }, keyBlock: merged.keyBlock };
     }

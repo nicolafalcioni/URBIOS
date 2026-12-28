@@ -2,13 +2,20 @@
 //   in chiaro : { format:'URBIOS', formatVersion:1, encrypted:false, savedAt, data:{...db} }
 //   cifrato   : { format:'URBIOS', formatVersion:1, encrypted:true,  savedAt, keys:{kdf,pwd,rec}, payload:{iv,ct} }
 // I vecchi file (solo il database, senza `format`) vengono ancora letti ("legacy").
-import { encryptJson, decryptJson, unlockVault } from './cryptoVault.js';
+import { b64, encryptJson, decryptJson, unlockVault } from './cryptoVault.js';
 
 export const FORMAT = 'URBIOS';
 export const FORMAT_VERSION = 1;
 
 export const buildPlainText = (db, { pretty = false } = {}) =>
     JSON.stringify({ format: FORMAT, formatVersion: FORMAT_VERSION, encrypted: false, savedAt: new Date().toISOString(), data: db }, null, pretty ? 2 : 0);
+
+// Il blocco chiavi sta fuori dai dati cifrati: la sua impronta, dentro, dice agli altri dispositivi se è arrivato intero.
+export const impronta = async (keyBlock) => {
+    const { kdf, pwd, rec } = keyBlock;
+    const campi = [kdf.name, kdf.iterations, ...[pwd, rec].flatMap((b) => [b.salt, b.iv, b.wrapped])];
+    return b64.enc(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(campi.join('|'))));
+};
 
 export const buildEncryptedText = async (db, master, keyBlock) =>
     JSON.stringify({
@@ -17,7 +24,7 @@ export const buildEncryptedText = async (db, master, keyBlock) =>
         encrypted: true,
         savedAt: new Date().toISOString(),
         keys: keyBlock,
-        payload: await encryptJson(master, db),
+        payload: await encryptJson(master, db.sync ? { ...db, sync: { ...db.sync, chiavi: { rev: db.sync.keysRev || 0, impronta: await impronta(keyBlock) } } } : db),
     });
 
 // Restituisce { encrypted:false, data } oppure { encrypted:true, keys, payload }. Lancia Error('NOT_URBIOS') se non è un archivio.
