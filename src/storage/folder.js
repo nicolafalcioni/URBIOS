@@ -114,9 +114,18 @@ export const readFolder = async (dir) => {
     return { dir, testo: main ? await main.text() : null, riserva: backup ? await backup.text() : null, mtime: main ? main.lastModified : null };
 };
 
-export const writeText = async (dir, name, text) => {
+// `prima` si chiama a testo già scritto, un attimo prima di sostituire il file: se lancia, il file resta com'era
+export const writeText = async (dir, name, text, prima) => {
     const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
     await w.write(text);
+    if (prima) {
+        try {
+            await prima();
+        } catch (e) {
+            await w.abort();
+            throw e;
+        }
+    }
     await w.close();
 };
 
@@ -124,14 +133,17 @@ export const writeText = async (dir, name, text) => {
 // `precedente` = archivio di prima, quando nello Storico non c'è: resta lui nella copia di riserva.
 export const writeFolder = async (dir, text, mtime, precedente = null) => {
     if (!(await exists(dir))) throw err('MANCA');
-    if (mtime != null) {
+    const invariato = async () => {
+        if (mtime == null) return;
         const now = await getFile(dir, MAIN);
         if (!now) throw err('MANCA');
         if (now.lastModified !== mtime) throw err('CAMBIATO');
-    }
+    };
+    await invariato();
     if (precedente) await writeText(dir, BACKUP, precedente);
-    await writeText(dir, MAIN, text);
+    await writeText(dir, MAIN, text, invariato); // iCloud può sostituirlo mentre si scrive: si riguarda all'ultimo
+    const scritto = (await getFile(dir, MAIN)).lastModified; // subito: un file arrivato durante la riserva deve risultare cambiato
     if (!precedente) await writeText(dir, BACKUP, text);
     if (!(await getFile(dir, README))) await writeText(dir, README, TESTO);
-    return (await getFile(dir, MAIN)).lastModified;
+    return scritto;
 };

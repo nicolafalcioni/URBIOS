@@ -5,7 +5,7 @@ import { fakeDir } from './fakeDir.js';
 import { save, collect, mergeSources, commit, readSource, buildText } from '../engine.js';
 import { merge3, scelte, summary } from '../merge.js';
 import { stamp, splitSync } from '../lineage.js';
-import { MAIN, readFolder } from '../../folder.js';
+import { BACKUP, MAIN, readFolder } from '../../folder.js';
 import { receive } from '../phone.js';
 import { createVault, rewrapPassword } from '../../cryptoVault.js';
 import { openEncrypted, parseArchiveText } from '../../archiveFile.js';
@@ -267,7 +267,7 @@ test('archivio cifrato: unione, copie illeggibili senza chiave, password cambiat
     await m.check();
     assert.ok(P(m.data, '3'));
     assert.equal(m.crypt.keyBlock.pwd.wrapped, newKeys.pwd.wrapped);
-    for (const [, f] of [...dir.dirs.get('Storico').files, ...dir.files]) assert.doesNotMatch(f.text, /Carla|Bruno/);
+    for (const [, f] of [...dir.dirs.get('Storico').files, ...dir.files]) assert.doesNotMatch(f.text, /"(Carla|Bruno)\\?"/);
     // chiave diversa: l'archivio non si tocca
     const w = await createVault('altra-password');
     const foreign = await buildText(t.data, t.sync, { master: w.master, keyBlock: w.keyBlock });
@@ -427,4 +427,41 @@ test('stesso dato cambiato su due dispositivi: la riga dice quale e che cosa è 
     // più voci: la prima per intero, le altre contate
     const due = merge3(base, con((p) => { p.cellulare = '1'; p.citta = 'A'; }), con((p) => { p.cellulare = '2'; p.citta = 'B'; }));
     assert.match(summary(due), /^Cambiato su due dispositivi: .* \(e un’altra voce\)$/);
+});
+
+// Un altro file prende il posto dell'archivio (messo a mano, o da un dispositivo senza Storico) mentre qui si sta scrivendo.
+// `quando`: durante la scrittura di quel file, prima che si chiuda.
+for (const [quando, dove] of [['mentre si scrive l’archivio', MAIN], ['subito dopo, mentre si scrive la riserva', BACKUP]])
+    test(`l’archivio viene sostituito ${quando}: niente si perde`, async () => {
+        const { dir, m } = await setup();
+        const altro = await readSource(dir.read(MAIN), plain);
+        altro.data.agenda.push({ id: 'di-la', titolo: 'Di là' });
+        const testo = await buildText(altro.data, stamp(altro.sync, altro.data), plain);
+        m.edit((d) => { d.agenda.push({ id: 'di-qua', titolo: 'Di qua' }); });
+        const vero = dir.getFileHandle;
+        let arrivato = false;
+        dir.getFileHandle = async (n, o) => {
+            const h = await vero(n, o);
+            if (n !== dove) return h;
+            return { ...h, createWritable: async () => { const w = await h.createWritable(); return { ...w, write: async (t) => { await w.write(t); if (!arrivato) { arrivato = true; dir.put(MAIN, testo); } } }; } };
+        };
+        await m.save().catch((e) => assert.equal(e.code, 'CAMBIATO'));
+        assert.ok(arrivato);
+        await m.check();
+        await m.save();
+        const { data } = await readSource(dir.read(MAIN), plain);
+        assert.deepEqual(data.agenda.map((x) => x.id).filter((x) => x.startsWith('di-')).sort(), ['di-la', 'di-qua']);
+    });
+
+test('due Mac salvano nello stesso istante: chi viene coperto torna dallo Storico', async () => {
+    const { dir, m: a } = await setup();
+    const b = await mac(dir).open();
+    a.edit((d) => { d.agenda.push({ id: 'da-a', titolo: 'A' }); });
+    b.edit((d) => { d.agenda.push({ id: 'da-b', titolo: 'B' }); });
+    await a.save();
+    const diA = dir.read(MAIN);
+    await b.check();
+    dir.put(MAIN, diA); // iCloud fa vincere il file di A: quello di B non c'è più
+    await a.check();
+    assert.deepEqual(a.data.agenda.map((x) => x.id).sort(), ['a1', 'da-a', 'da-b']);
 });

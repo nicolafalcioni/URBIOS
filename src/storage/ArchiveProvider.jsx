@@ -451,18 +451,20 @@ export const ArchiveProvider = ({ children }) => {
         if (folderRef.current) return writeToFolder();
         if (PHONE_SYNC && !ephemeralRef.current) { phone.open(); return { ok: false, cancelled: true }; } // su iPhone si manda al Mac
         const name = `URBIOS_${LAB ? 'Laboratorio_' : ''}${todayStamp()}${encryptedRef.current ? '_cifrato' : ''}.json`;
+        const chiavi = keyBlockRef.current;
         syncRef.current = stamp(syncRef.current, d); // così il Mac sa da che versione era partito questo file
         const full = { ...d, sync: syncRef.current };
         const text = encryptedRef.current ? await buildEncryptedText(full, masterRef.current, keyBlockRef.current) : buildPlainText(full, { pretty: true });
         const res = await saveTextFile(text, { suggestedName: name, handle: handleRef.current });
         if (!res.ok) return res;
         handleRef.current = res.handle;
-        fileHashRef.current = dbHash(d);
+        // mentre si sceglieva o si scriveva il file può essere cambiato altro: password o dati restano da salvare
+        fileHashRef.current = keyBlockRef.current === chiavi ? dbHash(d) : STALE;
         fileNameRef.current = res.name;
         setFileName(res.name);
         setLastSavedAt(Date.now());
-        setDirty(false);
-        await persistNow(d);
+        setDirty(dbHash(dbRef.current) !== fileHashRef.current);
+        await persistNow(dbRef.current);
         return res;
     };
 

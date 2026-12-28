@@ -1,10 +1,16 @@
+// Ellissi del vettore (R/h e Xc/h in Ω/m). `nome` = come si scrive accanto alla posizione.
+//  1, 2  Piccoli 1995 (15-85 anni)   doi 10.1093/ajcn/61.2.269
+//  5, 7  Campa 2019, tabella 1 e figure 4 e 5: 1116 atleti e 440 atlete   doi 10.3390/ijerph16245066
+//  6, 8  Campa 2025, figura 1: 363 uomini e 472 donne da 65 anni in su   doi 10.3389/fnut.2025.1640407
 export const POPULATIONS = [
-    { id: 1, desc: 'Maschi Adulti (16-85y, BMI 31) - Piccoli 1995', mx: 298.6, my: 30.8, sx: 43.2, sy: 7.2, corr: 0.47 },
-    { id: 2, desc: 'Femmine Adulte (16-85y, BMI 31) - Piccoli 1995', mx: 371.9, my: 34.4, sx: 49.0, sy: 7.7, corr: 0.41 },
-    { id: 3, desc: 'Maschi USA (20-69y) - NHANES III', mx: 277.2, my: 38.1, sx: 33.6, sy: 6.2, corr: 0.6 },
-    { id: 4, desc: 'Femmine USA (20-69y) - NHANES III', mx: 372.9, my: 46.9, sx: 44.0, sy: 7.1, corr: 0.61 },
-    { id: 5, desc: 'Sportivi Maschi (Elite Soccer)', mx: 230.5, my: 40.0, sx: 25.0, sy: 5.0, corr: 0.55 },
-    { id: 6, desc: 'Anziani Maschi (>75y)', mx: 330.0, my: 28.0, sx: 50.0, sy: 8.0, corr: 0.45 },
+    { id: 1, nome: 'uomini adulti', desc: 'Maschi Adulti (15-85y) - Piccoli 1995', mx: 298.6, my: 30.8, sx: 43.2, sy: 7.2, corr: 0.47 },
+    { id: 2, nome: 'donne adulte', desc: 'Femmine Adulte (15-85y) - Piccoli 1995', mx: 371.9, my: 34.4, sx: 49.0, sy: 7.7, corr: 0.41 },
+    { id: 3, nome: 'uomini USA', desc: 'Maschi USA (20-69y) - NHANES III', mx: 277.2, my: 38.1, sx: 33.6, sy: 6.2, corr: 0.6 },
+    { id: 4, nome: 'donne USA', desc: 'Femmine USA (20-69y) - NHANES III', mx: 372.9, my: 46.9, sx: 44.0, sy: 7.1, corr: 0.61 },
+    { id: 5, nome: 'uomini sportivi', desc: 'Sportivi Maschi - Campa 2019', mx: 251.6, my: 33.9, sx: 32.5, sy: 4.8, corr: 0.7 },
+    { id: 7, nome: 'donne sportive', desc: 'Sportive Femmine - Campa 2019', mx: 318.1, my: 38.3, sx: 42.8, sy: 6.4, corr: 0.7 },
+    { id: 6, nome: 'uomini da 65 anni', desc: 'Anziani Maschi (da 65y) - Campa 2025', mx: 280.2, my: 26.8, sx: 47.9, sy: 4.1, corr: 0.6 },
+    { id: 8, nome: 'donne da 65 anni', desc: 'Anziane Femmine (da 65y) - Campa 2025', mx: 363.8, my: 30.6, sx: 63.9, sy: 6.1, corr: 0.7 },
 ];
 
 export const DEFAULT_RANGE_EMATO = {

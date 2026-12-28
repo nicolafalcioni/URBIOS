@@ -1,7 +1,7 @@
 // Rotta — scrivere una visita. Stessi campi e stessa forma della Nuova visita: archivio, stampe e grafici li leggono già.
 import { isIndependent } from '../../components/patient/diet/guided/guidedLogic';
 import { fotografia } from '../../logic/womenStatus';
-import { CAMPI, daPliche, masseGrasse, METODI, misura } from './corpo';
+import { CAMPI, daPliche, DW_RAGAZZI, masseGrasse, METODI, misura } from './corpo';
 import { visiteMisurate } from './quadro';
 import { etaAl, num, oggiIso, sessoDi } from './base';
 
@@ -9,7 +9,7 @@ const f2 = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '--');
 const risultato = (fm, peso, densita, nome, conv) => ({ formula_densita: nome, formula_conv: conv, densita: densita ? densita.toFixed(4) : '--', fm_percent: f2(fm), fm_kg: f2((peso * fm) / 100), ffm_kg: f2(peso - (peso * fm) / 100) });
 const eBia = (r) => /BIA/i.test(r?.formula_densita || '');
 export const biaDi = (v) => { const r = [v?.dettagli?.risultati_metodo_A, v?.dettagli?.risultati_metodo_B].find(eBia); return r ? num(r.fm_percent) : null; };
-export const metodoDi = (v) => { const n = [v?.dettagli?.risultati_metodo_A, v?.dettagli?.risultati_metodo_B].map((r) => r?.formula_densita); return Object.keys(METODI).find((m) => n.includes(METODI[m].nome)) || null; };
+export const metodoDi = (v) => { const n = [v?.dettagli?.risultati_metodo_A, v?.dettagli?.risultati_metodo_B].map((r) => r?.formula_densita); return Object.keys(METODI).find((m) => n.includes(METODI[m].nome) || (m === 'dw4' && n.includes(DW_RAGAZZI))) || null; };
 export const plicheDi = (p, v) => (v ? Object.keys(METODI).map((m) => daPliche(m, v.dettagli, sessoDi(p), etaAl(p, v.data))).filter(Boolean) : []);
 const PLICHE = CAMPI.filter((c) => c.gruppo === 'pliche').map((c) => c.k);
 

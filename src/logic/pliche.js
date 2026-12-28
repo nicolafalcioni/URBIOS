@@ -8,6 +8,9 @@ import { sessoNoto } from './sesso.js';
 
 export const ETA_PLICHE = { jp: { M: [18, 61], F: [18, 55] }, dw: { M: [13, 72], F: [13, 68] } };
 export const etaStudiata = (metodo, sesso, eta) => { const r = ETA_PLICHE[metodo][sesso]; return !!r && eta >= r[0] && eta <= r[1]; };
+// sotto questa età i coefficienti di Durnin sono quelli del 1967, con Rahaman: il nome che si mostra e si salva è il loro
+const ADULTI_DW = { M: 17, F: 16 };
+export const daRagazzi = (sesso, eta) => eta < ADULTI_DW[sesso];
 
 const DI_SERIE = { 101: ['dw', 'M'], 102: ['dw', 'F'], 103: ['jp', 'M'], 104: ['jp', 'F'], 105: ['jp', 'M'], 106: ['jp', 'F'] };
 // la stessa equazione per l'altro sesso (101 uomo ↔ 102 donna…); le formule del professionista restano
@@ -17,13 +20,17 @@ export const perSesso = (id, sesso) => (DI_SERIE[id] && sesso && DI_SERIE[id][1]
 // Quelle di serie: sotto l'età studiata non si calcola, sopra il numero resta ma il nome che si salva dice l'età dello studio.
 export const densitaPliche = (formula, dati) => {
     if (!formula) return { dc: null, titolo: 'N/A', nota: '' };
-    const titolo = formula.titolo, vuoto = (nota) => ({ dc: null, titolo, nota });
+    let titolo = formula.titolo;
+    const vuoto = (nota) => ({ dc: null, titolo, nota });
     if (!(dati.sommaPliche > 0)) return vuoto('');
     const serie = DEFAULT_FORMULAS.find((f) => f.id === formula.id)?.equazione === formula.equazione && DI_SERIE[formula.id];
     if (!sessoNoto(dati.sesso) && (serie || /\bsesso\b/.test(formula.equazione))) return vuoto('Questa formula dipende dal sesso: indicalo in anagrafica.');
     if (!(dati.eta > 0) && /\beta\b/.test(formula.equazione)) return vuoto('Questa formula dipende dall’età: aggiungi la data di nascita in anagrafica.');
     const [da, a] = serie ? ETA_PLICHE[serie[0]][serie[1]] : [0, Infinity];
     if (dati.eta < da) return vuoto(`Equazione studiata a ${da}-${a} anni: sotto i ${da} non si calcola.`);
-    const dc = calculateEquation(formula.equazione, dati);
-    return dati.eta > a ? { dc, titolo: `${titolo}, studiata a ${da}-${a} anni`, nota: `Equazione studiata a ${da}-${a} anni: a ${dati.eta} il risultato è indicativo.` } : { dc, titolo, nota: '' };
+    const dc = calculateEquation(formula.equazione, dati), durnin = serie && serie[0] === 'dw';
+    if (durnin && daRagazzi(serie[1], dati.eta)) titolo = titolo.replace('Womersley', 'Rahaman');
+    if (!(dati.eta > a)) return { dc, titolo, nota: '' };
+    const studio = `studiata a ${durnin ? ADULTI_DW[serie[1]] : da}-${a} anni`;
+    return { dc, titolo: `${titolo}, ${studio}`, nota: `Equazione ${studio}: a ${dati.eta} il risultato è indicativo.` };
 };

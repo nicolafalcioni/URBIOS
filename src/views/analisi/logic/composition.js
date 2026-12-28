@@ -1,7 +1,7 @@
 // Composizione corporea di una visita: usa i risultati salvati (Metodo A, poi B); se mancano ma ci sono le pliche
 // la stima con Jackson-Pollock (7 o 3 pliche) o Durnin-Womersley (4 pliche) e Siri, dichiarando da dove viene.
 
-import { etaStudiata } from '../../../logic/pliche.js';
+import { daRagazzi, etaStudiata } from '../../../logic/pliche.js';
 import { sessoNoto } from '../../../logic/sesso.js';
 
 const num = (v) => {
@@ -43,7 +43,7 @@ export const estimateFromSkinfolds = (d, sesso, eta) => {
     const dw = ['pl_bicipite', 'pl_tricipite', 'pl_sottoscap', 'pl_sovrailiaca'];
     if (etaStudiata('dw', s, eta) && has(dw)) {
         const [, c, m] = DW[s].find(([max]) => age <= max);
-        return { fm: siri(c - m * Math.log10(sum(dw))), method: 'Durnin-Womersley 4 pliche' };
+        return { fm: siri(c - m * Math.log10(sum(dw))), method: `Durnin-${daRagazzi(s, eta) ? 'Rahaman' : 'Womersley'} 4 pliche` };
     }
     return null;
 };

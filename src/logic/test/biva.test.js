@@ -1,7 +1,7 @@
 // node --test src/logic/test/biva.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stimaBiva, gruppiBiva, leggiVettore, notaBiva } from '../biva.js';
+import { stimaBiva, gruppiBiva, leggiVettore, notaBiva, popolazioneDi } from '../biva.js';
 import { graficiBiva, colonneSvg, vettoreSvg } from '../bivaGrafici.js';
 import { POPULATIONS } from '../db_defaults.js';
 
@@ -49,6 +49,25 @@ test('vettore: corto = più liquidi, in alto a sinistra = più cellule', () => {
     assert.equal(leggiVettore(p.mx - 2 * p.sx, p.my - 2 * p.sy, p).liquidi, 'più della media');
     assert.equal(leggiVettore(p.mx + 2 * p.sx, p.my + 2 * p.sy, p).liquidi, 'meno della media');
     assert.equal(leggiVettore(p.mx - 1.5 * p.sx, p.my + 1.5 * p.sy, p).cellule, 'più della media');
+});
+test('popolazione di confronto: sesso, sport ed età, scritta accanto alla posizione', () => {
+    [['M', 30, 0, 1], ['F', 30, 0, 2], ['M', 64, 0, 1], ['F', 64, 0, 2], ['M', 65, 0, 6], ['F', 65, 0, 8], ['F', 90, 0, 8], ['M', 30, 1, 5], ['F', 30, 1, 7]].forEach(([s, eta, sport, id]) => assert.equal(popolazioneDi(s, eta, !!sport), id, `${s} ${eta} ${sport}`));
+    const nota = (d, sesso, eta) => gruppiBiva(stimaBiva(d, { sesso, eta })).at(-1).righe.find((r) => r.k === 'pos').nota;
+    assert.equal(nota({ ...donna, biva_sport: '1' }, 'F', 25), 'confronto con donne sportive');
+    assert.equal(nota(donna, 'F', 88), 'confronto con donne da 65 anni');
+    // l'angolo di fase al centro di ogni ellisse deve essere quello di persone vere (prima gli sportivi erano a 9,8°)
+    for (const p of POPULATIONS) { const a = (Math.atan2(p.my, p.mx) * 180) / Math.PI; assert.ok(a > 4.5 && a < 8, `${p.desc}: ${a}`); }
+});
+test('resistenza e reattanza scambiate, peso o altezza negativi: nessuna stima', () => {
+    const b = stimaBiva({ ...uomo, biva_rz: 55, biva_xc: 480 }, { sesso: 'M', eta: 35 });
+    assert.match(b.manca, /scambiate/);
+    assert.equal(b.vettore, null);
+    for (const d of [{ peso: -75 }, { altezza: -178 }, { peso: -75, altezza: -178 }]) {
+        const x = stimaBiva({ ...uomo, ...d }, { sesso: 'M', eta: 35 });
+        assert.equal(x.stime, null);
+        assert.match(x.manca, /peso e altezza/);
+    }
+    assert.equal(stimaBiva({ ...uomo, altezza: -178 }, { sesso: 'M', eta: 35 }).vettore, null);
 });
 test('disegni: completi per gli adulti, mai numeri rotti', () => {
     const casi = [[uomo, 'M', 35, 6], [donna, 'F', 70, 6], [{ ...donna, biva_sport: '1' }, 'F', 25, 6], [uomo, 'M', 15, 2], [{ ...uomo, peso: '' }, 'M', 35, 2]];

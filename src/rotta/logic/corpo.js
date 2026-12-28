@@ -33,12 +33,13 @@ export const METODI = {
     jp3: { nome: 'Jackson–Pollock, 3 pliche', fonte: 'Jackson e Pollock 1978 (uomo); Jackson, Pollock e Ward 1980 (donna); conversione di Siri 1961', siti: (s) => (s === 'F' ? ['pl_tricipite', 'pl_sovrailiaca', 'pl_coscia'] : ['pl_pettorale', 'pl_addome', 'pl_coscia']) },
     dw4: { nome: 'Durnin–Womersley, 4 pliche', fonte: 'Durnin e Womersley 1974 (ragazzi: Durnin e Rahaman 1967); conversione di Siri 1961', siti: () => ['pl_bicipite', 'pl_tricipite', 'pl_sottoscap', 'pl_sovrailiaca'] },
 };
+export const DW_RAGAZZI = 'Durnin–Rahaman, 4 pliche'; // stesso metodo, coefficienti dei più giovani
 // massa grassa % con UN metodo: alla funzione dell'app si passano solo i siti di quel metodo. Senza età non si calcola.
 export const daPliche = (metodo, d, sesso, eta) => {
     const siti = METODI[metodo].siti(sesso);
     if (!(eta > 0) || siti.some((k) => !(num(d?.[k]) > 0))) return null;
     const r = estimateFromSkinfolds(Object.fromEntries(siti.map((k) => [k, d[k]])), sesso, eta);
-    return r && r.fm > 0 && r.fm < 75 ? { fm: r.fm, densita: 495 / (r.fm + 450), metodo, nome: METODI[metodo].nome } : null;
+    return r && r.fm > 0 && r.fm < 75 ? { fm: r.fm, densita: 495 / (r.fm + 450), metodo, nome: /Rahaman/.test(r.method) ? DW_RAGAZZI : METODI[metodo].nome } : null;
 };
 export const siti = (metodo, sesso) => METODI[metodo].siti(sesso);
 

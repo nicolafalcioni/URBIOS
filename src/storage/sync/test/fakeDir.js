@@ -14,7 +14,7 @@ export const fakeDir = (name = 'Archivio URBIOS') => {
         },
         createWritable: async () => {
             let text = '';
-            return { write: async (t) => { text += t; }, close: async () => { files.set(n, { text, mtime: ++clock }); } };
+            return { write: async (t) => { text += t; }, close: async () => { files.set(n, { text, mtime: ++clock }); }, abort: async () => {} };
         },
     });
     return {

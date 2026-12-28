@@ -273,6 +273,7 @@ Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato 
 - [Fatture e contabilità](#fatture-e-contabilità)
 - [Conversioni di unità](#conversioni-di-unità)
 - [Formule personalizzate](#formule-personalizzate)
+- [Scelte, fonti ed esempi](#scelte-fonti-ed-esempi)
 - [Dove si trovano nel codice](#dove-si-trovano-nel-codice)
 
 ### Indici corporei
@@ -387,7 +388,9 @@ D = c - m \log_{10} S
 
 Età in anni compiuti. Durnin e Rahaman hanno misurato ragazzi di 12.7-15.7 anni e ragazze di 13.2-16.4; a 16 anni, tra i due campioni maschili, valgono i coefficienti dei ragazzi.
 
-Se la visita non ha un risultato salvato, la stima usa nell'ordine 7 pliche, 3 pliche e Durnin-Womersley, secondo le misure presenti e solo alle età del campione, e indica il metodo. Con la formula scelta nella visita, sotto l'età studiata non c'è risultato; sopra, il valore riporta accanto le età dello studio. Senza sesso o data di nascita non c'è stima. Le stime automatiche fuori dall'intervallo 2-70% non vengono mostrate.
+Se la visita non ha un risultato salvato, la stima usa nell'ordine 7 pliche, 3 pliche e Durnin-Womersley, secondo le misure presenti e solo alle età del campione, e indica il metodo. Quando valgono i coefficienti dei più giovani, il metodo indicato è Durnin-Rahaman. Con la formula scelta nella visita, sotto l'età studiata non c'è risultato; sopra, il valore riporta accanto le età dello studio. Senza sesso o data di nascita non c'è stima. Le stime automatiche fuori dall'intervallo 2-70% non vengono mostrate.
+
+<p align="center"><img src="docs/formule/pliche-eta.svg" alt="Massa grassa stimata dalla somma di quattro pliche a 15, 25 e 55 anni" width="440"><br><sub>A parità di pliche la massa grassa stimata cambia con età e sesso. Curve di Durnin-Rahaman (15 anni) e Durnin-Womersley (25 e 55) con Siri.</sub></p>
 
 ### Bioimpedenza
 
@@ -453,12 +456,18 @@ Z = \exp\!\left(-\frac{z_R^2 + z_X^2 - 2\rho\,z_R z_X}{2(1 - \rho^2)}\right)
 
 | Popolazione | $R/h$ | DS | $X_c/h$ | DS | $\rho$ | Quando si usa |
 |---|---:|---:|---:|---:|---:|---:|
-| Maschi Adulti (16-85 anni, BMI 31) - Piccoli 1995 | 298.6 | 43.2 | 30.8 | 7.2 | 0.47 | uomini |
-| Femmine Adulte (16-85 anni, BMI 31) - Piccoli 1995 | 371.9 | 49 | 34.4 | 7.7 | 0.41 | donne |
+| Maschi Adulti (15-85 anni) - Piccoli 1995 | 298.6 | 43.2 | 30.8 | 7.2 | 0.47 | uomini fino a 64 anni |
+| Femmine Adulte (15-85 anni) - Piccoli 1995 | 371.9 | 49 | 34.4 | 7.7 | 0.41 | donne fino a 64 anni |
 | Maschi USA (20-69 anni) - NHANES III | 277.2 | 33.6 | 38.1 | 6.2 | 0.6 | confronto a scelta |
 | Femmine USA (20-69 anni) - NHANES III | 372.9 | 44 | 46.9 | 7.1 | 0.61 | confronto a scelta |
-| Sportivi Maschi (Elite Soccer) | 230.5 | 25 | 40 | 5 | 0.55 | uomini sportivi |
-| Anziani Maschi (oltre 75 anni) | 330 | 50 | 28 | 8 | 0.45 | uomini oltre 75 anni |
+| Sportivi Maschi - Campa 2019 | 251.6 | 32.5 | 33.9 | 4.8 | 0.7 | uomini sportivi |
+| Sportive Femmine - Campa 2019 | 318.1 | 42.8 | 38.3 | 6.4 | 0.7 | donne sportive |
+| Anziani Maschi (da 65 anni) - Campa 2025 | 280.2 | 47.9 | 26.8 | 4.1 | 0.6 | uomini da 65 anni |
+| Anziane Femmine (da 65 anni) - Campa 2025 | 363.8 | 63.9 | 30.6 | 6.1 | 0.7 | donne da 65 anni |
+
+La popolazione usata è scritta accanto alla posizione del vettore.
+
+<p align="center"><img src="docs/formule/ellissi.svg" alt="Ellissi di tolleranza del 95% per adulti, sportivi e persone da 65 anni, uomini e donne" width="580"><br><sub>Ellissi del 95% ricalcolate dai valori pubblicati. Figure originali: sportivi, <a href="https://doi.org/10.3390/ijerph16245066">Campa 2019, figure 4 e 5</a>; da 65 anni, <a href="https://doi.org/10.3389/fnut.2025.1640407">Campa 2025, figura 1</a>.</sub></p>
 
 **Angolo di fase mediano** per decennio (Campa 2023) e negli sportivi (Campa 2022, percentili 5, 50 e 95):
 
@@ -467,7 +476,9 @@ Z = \exp\!\left(-\frac{z_R^2 + z_X^2 - 2\rho\,z_R z_X}{2(1 - \rho^2)}\right)
 | Uomo (°) | 7.1 | 7.3 | 7.4 | 7.2 | 6.9 | 6.2 | 6.3 / 7.6 / 9.0 |
 | Donna (°) | 6.2 | 6.2 | 6.3 | 6.2 | 5.9 | 5.8 | 5.4 / 6.8 / 8.2 |
 
-Riferimenti: Sun 2003 [10.1093/ajcn/77.2.331](https://doi.org/10.1093/ajcn/77.2.331) · Lukaski 1988, da Coratella 2021 [10.1111/sms.14033](https://doi.org/10.1111/sms.14033) · Matias 2016 e 2021, da Campa 2024 [10.1186/s12967-024-05272-x](https://doi.org/10.1186/s12967-024-05272-x) · Janssen 2000 [10.1152/jappl.2000.89.2.465](https://doi.org/10.1152/jappl.2000.89.2.465) · Kyle 2003 [10.1016/s0261-5614(03)00048-7](https://doi.org/10.1016/s0261-5614%2803%2900048-7) · Sergi 2015 [10.1016/j.clnu.2014.07.010](https://doi.org/10.1016/j.clnu.2014.07.010) · Wang 2004 [10.1152/ajpendo.00227.2003](https://doi.org/10.1152/ajpendo.00227.2003) · Campa 2023 [10.1016/j.clnu.2023.07.025](https://doi.org/10.1016/j.clnu.2023.07.025) · Campa 2022 [10.3390/biology11020264](https://doi.org/10.3390/biology11020264)
+<p align="center"><img src="docs/formule/angolo-di-fase.svg" alt="Angolo di fase mediano per età in uomini e donne e valore degli sportivi" width="420"><br><sub>Mediane di Campa 2023 per decennio; tratteggiate, quelle degli sportivi (Campa 2022).</sub></p>
+
+Riferimenti: Sun 2003 [10.1093/ajcn/77.2.331](https://doi.org/10.1093/ajcn/77.2.331) · Lukaski 1988, da Coratella 2021 [10.1111/sms.14033](https://doi.org/10.1111/sms.14033) · Matias 2016 e 2021, da Campa 2024 [10.1186/s12967-024-05272-x](https://doi.org/10.1186/s12967-024-05272-x) · Janssen 2000 [10.1152/jappl.2000.89.2.465](https://doi.org/10.1152/jappl.2000.89.2.465) · Kyle 2003 [10.1016/s0261-5614(03)00048-7](https://doi.org/10.1016/s0261-5614%2803%2900048-7) · Sergi 2015 [10.1016/j.clnu.2014.07.010](https://doi.org/10.1016/j.clnu.2014.07.010) · Wang 2004 [10.1152/ajpendo.00227.2003](https://doi.org/10.1152/ajpendo.00227.2003) · Piccoli 1995 [10.1093/ajcn/61.2.269](https://doi.org/10.1093/ajcn/61.2.269) · Campa 2019 [10.3390/ijerph16245066](https://doi.org/10.3390/ijerph16245066) · Campa 2025 [10.3389/fnut.2025.1640407](https://doi.org/10.3389/fnut.2025.1640407) · Campa 2023 [10.1016/j.clnu.2023.07.025](https://doi.org/10.1016/j.clnu.2023.07.025) · Campa 2022 [10.3390/biology11020264](https://doi.org/10.3390/biology11020264)
 
 ### Somatotipo
 
@@ -1107,6 +1118,102 @@ Il professionista può aggiungere le proprie equazioni. Il testo non viene esegu
 
 I test confrontano le formule di serie e 3.000 espressioni generate casualmente con il risultato di riferimento.
 
+### Scelte, fonti ed esempi
+
+Criteri seguiti per scegliere le equazioni e per decidere quando mostrarne il risultato.
+
+1. **Ogni equazione vale per le persone su cui è stata costruita.** Contano sesso, età e livello di allenamento del campione, non solo la correttezza dei coefficienti.
+2. **Un dato mancante non viene sostituito.** Senza sesso, età o una misura necessaria il risultato non c'è, e dove possibile è indicato che cosa manca.
+3. **Fuori dal campione si dichiara.** Il numero resta solo se l'estrapolazione ha un senso, con l'età studiata scritta accanto.
+4. **Un risultato impossibile non viene mostrato.** Le parti devono tornare tra loro: acqua minore della massa magra, massa magra più massa grassa uguale al peso.
+5. **Il metodo è sempre indicato**, perché due stime ottenute con equazioni diverse non sono confrontabili tra una visita e l'altra.
+
+<p align="center"><img src="docs/formule/eta-studiate.svg" alt="Età studiate da ogni equazione ed età in cui il programma la usa" width="460"><br><sub>Età delle persone studiate ed età in cui l'equazione è disponibile. Nel tratto tratteggiato il valore riporta le età dello studio.</sub></p>
+
+**Pliche**
+
+| Scelta | Motivo |
+|---|---|
+| Ordine 7 pliche, 3 pliche, quattro pliche di Durnin | La stima automatica usa il metodo con più siti tra quelli misurati per intero e valido all'età del paziente |
+| Coefficienti separati per uomo e donna | A parità di pliche la densità corporea è diversa: con il sesso sbagliato l'errore è di diversi punti percentuali |
+| Coefficienti del 1967 fino a 16 anni (uomo) e 15 (donna) | Il campione del 1974 parte da 17 e 16 anni. Il nome mostrato è quello dello studio usato, Durnin-Rahaman |
+| Nessun risultato sotto l'età studiata, valore con avviso sopra | Nella crescita la densità della massa magra cambia e l'equazione degli adulti non vale; oltre il limite superiore il valore resta come indicazione |
+| Siri come conversione iniziale, Brozek a scelta | Le due equazioni danno valori vicini alle percentuali di grasso più comuni e si allontanano agli estremi |
+
+*Esempio.* Uomo di 35 anni, pliche 5, 10, 12 e 13 mm, somma $S = 40$:
+
+```math
+D = 1.1422 - 0.0544 \log_{10} 40 = 1.0550 \qquad FM\% = \frac{495}{1.0550} - 450 = 19.2\%
+```
+
+Le stesse pliche danno 16.5% a 17 anni e 21.3% a 16 anni: il salto dipende dal cambio di campione, non dal paziente. Per questo nel seguito di un ragazzo conta la somma delle pliche oltre alla percentuale.
+
+**Bioimpedenza**
+
+| Scelta | Motivo |
+|---|---|
+| Sun 2003 per acqua totale e massa magra | Campione ampio per età (12-94 anni), con equazioni separate per sesso |
+| Equazioni di Matias per gli sportivi, da 18 anni | Le equazioni della popolazione generale non sono state costruite su atleti |
+| Kyle fino a 59 anni, Sergi da 60 | Lo studio di Kyle copre 22-94 anni, ma Sergi è costruito su italiani di 60-85 anni: da 60 anni è il campione più vicino |
+| Equazione di Sergi 1994 per l'acqua extracellulare non usata | Le fonti ne riportano due versioni diverse |
+| Somatotipo: ectomorfia sempre con Heath-Carter | Dipende solo da peso e statura, quindi non va stimata |
+| Vettore letto senza equazioni | Usa solo $R$, $X_c$ e statura: non risente degli errori di stima della composizione corporea |
+| Nessuna stima con $X_c \ge R$ o con peso o statura non positivi | A 50 kHz la reattanza è molto minore della resistenza: il caso opposto indica valori scambiati |
+
+*Esempio.* Uomo di 35 anni, 75 kg, 178 cm, $R = 480$ Ω, $X_c = 55$ Ω:
+
+```math
+RI = \frac{178^2}{480} = 66.01 \qquad XI = \frac{178^2}{55} = 576.1 \qquad \varphi = 6.5^\circ
+```
+
+| Grandezza | Calcolo | Risultato |
+|---|---|---:|
+| Acqua totale | 1.2 + 0.45·66.01 + 0.18·75 | 44.4 L |
+| Massa magra | -10.68 + 0.65·66.01 + 0.26·75 + 0.02·480 | 61.3 kg |
+| Massa grassa | 75 - 61.3 | 13.7 kg (18.2%) |
+| Acqua extracellulare | 1.03 + 0.189·66.01 + 0.052·75 - 0.0002·576.1 | 17.3 L |
+| Massa cellulare | (44.4 - 17.3) / 0.70 | 38.7 kg |
+| Muscolo scheletrico | 0.401·66.01 + 3.825 - 0.071·35 + 5.102 | 32.9 kg |
+| Vettore | $R/h$ = 269.7, $X_c/h$ = 30.9, $z_R$ = -0.67, $z_X$ = 0.01, $d^2$ = 0.59 | nell'ellisse del 50% |
+
+**Ellissi di riferimento.** Una popolazione di confronto è accettabile solo se il suo centro corrisponde a persone reali. Il controllo è l'angolo di fase al centro dell'ellisse, $\arctan(\mu_X / \mu_R)$:
+
+| Popolazione | Uomini | Donne |
+|---|---:|---:|
+| Adulti, Piccoli 1995 | 5.9° | 5.3° |
+| NHANES III | 7.8° | 7.2° |
+| Sportivi, Campa 2019 | 7.7° | 6.9° |
+| Da 65 anni, Campa 2025 | 5.5° | 4.8° |
+
+Con questo controllo è stata sostituita, nella versione 1.0.20, la vecchia ellisse degli sportivi: il centro (230.5; 40.0) corrispondeva a 9.8°, oltre il 95° percentile degli atleti, e il valore medio di 1116 sportivi (251.6; 33.9) risultava con meno cellule della media. Nella stessa versione sono state aggiunte le ellissi per le donne sportive e per le donne da 65 anni, prima confrontate con le adulte, ed è stata sostituita quella degli uomini anziani, che non aveva una fonte documentata. La correlazione $\rho$ di Campa 2019 e 2025 è pubblicata con un solo decimale.
+
+Lo studio del 2025 indica come superate le ellissi del 1995, che uniscono età molto diverse. Per gli adulti fino a 64 anni restano il riferimento iniziale; dal menu del grafico si può scegliere un'altra popolazione o scrivere i propri valori.
+
+**Metabolismo basale**
+
+| Scelta | Motivo |
+|---|---|
+| Più equazioni, scelte dal professionista | Usano dati diversi: peso, statura ed età, oppure la sola massa magra |
+| Katch-McArdle solo con una percentuale di grasso tra 2 e 75 | Dipende interamente dalla massa magra: senza una misura credibile il risultato sarebbe arbitrario |
+| Katch-McArdle sempre sul peso attuale | Peso ideale e aggiustato non hanno una massa magra misurata |
+| Schofield con peso e statura in kcal e centimetri | La fonte usa MJ e metri: i coefficienti sono convertiti con 1 kcal = 4.184 kJ |
+
+*Esempio.* Lo stesso uomo, con la massa magra della bioimpedenza:
+
+```math
+\text{Mifflin} = 10 \cdot 75 + 6.25 \cdot 178 - 5 \cdot 35 + 5 = 1692.5 \qquad \text{Katch} = 370 + 21.6 \cdot 61.325 = 1694.6 \text{ kcal}
+```
+
+**Origine dei coefficienti**
+
+| Provenienza | Equazioni |
+|---|---|
+| Articolo ad accesso libero, valori e figure confrontati con il codice | ellissi di Campa 2019 e 2025 |
+| Riportate da un articolo successivo | Lukaski 1988 (Coratella 2021), Matias 2016 e 2021 (Campa 2024), Schofield con statura (Kruizenga 2016) |
+| Secondo controllo sulle tabelle originali da completare | Jackson-Pollock 1978 e 1980, Durnin 1967 e 1974, Janssen 2000, Kyle 2003, Sun 2003, Sergi 2015 |
+
+I grafici di questa sezione sono ridisegnati dai valori pubblicati con le stesse funzioni usate dal programma.
+
 ### Dove si trovano nel codice
 
 La colonna Test indica le prove automatiche dedicate a ogni gruppo di formule.
@@ -1353,11 +1460,12 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 | [`src/storage/`](src/storage) | Archivio, cifratura e sincronizzazione |
 | [`src/esercizi3d/`](src/esercizi3d) | Movimenti in 3D |
 | [`site/`](site) | Sito web |
+| [`docs/formule/`](docs/formule) | Grafici delle formule |
 | [`docs/licenze/`](docs/licenze) | Licenze dei materiali di terzi |
 
 ## Stato del progetto
 
-Versione 1.0.19, in sviluppo attivo.
+Versione 1.0.20, in sviluppo attivo.
 
 ## Avvertenza
 

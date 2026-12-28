@@ -166,9 +166,12 @@ test('password messa sul Mac: il telefono manda in chiaro, poi prende la stessa 
     w.mac.sync = { ...w.mac.sync, keysRev: 1 };
     await w.merge();
     assert.deepEqual(names(w.mac), ['Anna', 'Bruno', 'Carla']);
+    // tra virgolette, com'è in chiaro: «Anna» da solo ogni tanto esce per caso tra le lettere del testo cifrato
+    const inChiaro = /"(Anna|Carla)\\?"/;
+    assert.match(await buildText(w.phone.data, w.phone.sync, plain), inChiaro);
     const testo = w.dir.read(MAIN);
-    assert.doesNotMatch(testo, /Anna|Carla/);
-    for (const [, f] of w.dir.dirs.get('Storico').files) assert.doesNotMatch(f.text, /Anna|Carla/);
+    assert.doesNotMatch(testo, inChiaro);
+    for (const [, f] of w.dir.dirs.get('Storico').files) assert.doesNotMatch(f.text, inChiaro);
 
     w.phoneEdit((d) => d.pazienti.push(paz('4', 'Dario'))); // scritto prima di avere la password
     await assert.rejects(readWithPassword(testo, plain), { code: 'SERVE_PASSWORD' });

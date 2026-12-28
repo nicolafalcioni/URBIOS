@@ -23,7 +23,10 @@ export const phaAtteso = (sesso, eta, sport) => {
 };
 
 // la popolazione di confronto giusta per il grafico (id in POPULATIONS)
-export const popolazioneDi = (sesso, eta, sport) => (sesso === 'F' ? 2 : sport ? 5 : eta > 75 ? 6 : 1);
+export const popolazioneDi = (sesso, eta, sport) => {
+    const donna = sesso === 'F';
+    return sport ? (donna ? 7 : 5) : eta >= 65 ? (donna ? 8 : 6) : donna ? 2 : 1;
+};
 
 // Posizione del vettore nelle ellissi: lungo l'asse maggiore si leggono i liquidi, sul minore le cellule
 export const leggiVettore = (rH, xcH, pop) => {
@@ -59,14 +62,15 @@ export const stimaBiva = (d = {}, { sesso, eta } = {}) => {
     const H = num(d.altezza);
     const s = String(sesso || '').trim().toUpperCase().charAt(0);
     const sport = d.biva_sport === '1';
-    const m = H / 100;
+    const m = H > 0 ? H / 100 : 0;
     const pha = (Math.atan2(Xc, R) * 180) / Math.PI;
     const base = { rz: R, xc: Xc, pha, sport, rzH: m ? R / m : 0, xcH: m ? Xc / m : 0, atteso: 0, vettore: null, stime: null, manca: '' };
     if (s !== 'M' && s !== 'F') return { ...base, manca: 'Indica il sesso del paziente per avere le stime.' };
+    if (Xc >= R) return { ...base, manca: 'La reattanza è sempre molto più bassa della resistenza: controlla di non averle scambiate.' };
     base.atteso = phaAtteso(s, eta, sport);
     base.pop = popolazioneDi(s, eta, sport);
     if (m && eta >= 16) base.vettore = leggiVettore(base.rzH, base.xcH, POPULATIONS.find((p) => p.id === base.pop));
-    if (!W || !H) return { ...base, manca: 'Per le stime servono peso e altezza, nel passo Misure.' };
+    if (!(W > 0 && H > 0)) return { ...base, manca: 'Per le stime servono peso e altezza, nel passo Misure.' };
     if (!(eta >= 12)) return { ...base, manca: eta > 0 ? 'Sotto i 12 anni queste equazioni non valgono: restano i valori misurati.' : 'Per le stime serve la data di nascita.' };
 
     const M = s === 'M' ? 1 : 0;
@@ -122,7 +126,7 @@ export const gruppiBiva = (b) => {
         titolo: 'Vettore',
         righe: [
             r('pha', 'Angolo di fase', b.pha, '°', b.atteso ? `mediana ${b.sport ? 'degli sportivi' : 'per età'} ${it(b.atteso)}°` : ''),
-            v && { k: 'pos', l: 'Posizione', v: v.posizione, u: '', nota: '' },
+            v && { k: 'pos', l: 'Posizione', v: v.posizione, u: '', nota: `confronto con ${POPULATIONS.find((p) => p.id === b.pop).nome}` },
             v && { k: 'liq', l: 'Liquidi', v: v.liquidi, u: '', nota: '' },
             v && { k: 'cel', l: 'Cellule', v: v.cellule, u: '', nota: '' },
         ],
