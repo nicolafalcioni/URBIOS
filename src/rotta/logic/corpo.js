@@ -31,7 +31,7 @@ const JP7 = ['pl_pettorale', 'pl_ascellare', 'pl_tricipite', 'pl_sottoscap', 'pl
 export const METODI = {
     jp7: { nome: 'Jackson–Pollock, 7 pliche', fonte: 'Jackson e Pollock 1978 (uomo); Jackson, Pollock e Ward 1980 (donna); conversione di Siri 1961', siti: () => JP7 },
     jp3: { nome: 'Jackson–Pollock, 3 pliche', fonte: 'Jackson e Pollock 1978 (uomo); Jackson, Pollock e Ward 1980 (donna); conversione di Siri 1961', siti: (s) => (s === 'F' ? ['pl_tricipite', 'pl_sovrailiaca', 'pl_coscia'] : ['pl_pettorale', 'pl_addome', 'pl_coscia']) },
-    dw4: { nome: 'Durnin–Womersley, 4 pliche', fonte: 'Durnin e Womersley 1974; conversione di Siri 1961', siti: () => ['pl_bicipite', 'pl_tricipite', 'pl_sottoscap', 'pl_sovrailiaca'] },
+    dw4: { nome: 'Durnin–Womersley, 4 pliche', fonte: 'Durnin e Womersley 1974 (ragazzi: Durnin e Rahaman 1967); conversione di Siri 1961', siti: () => ['pl_bicipite', 'pl_tricipite', 'pl_sottoscap', 'pl_sovrailiaca'] },
 };
 // massa grassa % con UN metodo: alla funzione dell'app si passano solo i siti di quel metodo. Senza età non si calcola.
 export const daPliche = (metodo, d, sesso, eta) => {

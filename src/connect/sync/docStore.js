@@ -29,6 +29,7 @@ export const createDocStore = ({ allowedSenders }) => {
                 const prev = d.versions.get(msg.rev);
                 if (prev) {
                     if (same(prev, content)) return { status: 'duplicate' };
+                    if (d.conflicts.some((c) => c.rev === msg.rev && same(c.content, content))) return { status: 'conflict' };
                     d.conflicts.push({ rev: msg.rev, content });
                     events.push({ type: 'conflict', docId: msg.docId, rev: msg.rev });
                     return { status: 'conflict' };
@@ -53,7 +54,8 @@ export const createDocStore = ({ allowedSenders }) => {
             return { docId, kind: d.kind, rev: d.current, ...d.versions.get(d.current) };
         },
         list: () => [...docs.keys()].map((id) => get(id) && { docId: id, kind: get(id).kind, rev: get(id).current }),
-        conflicts: () => [...docs].flatMap(([id, d]) => d.conflicts.map((c) => ({ docId: id, ...c }))),
+        // solo sul documento in uso: una versione più nuova chiude la questione
+        conflicts: () => [...docs].flatMap(([id, d]) => d.conflicts.filter((c) => c.rev === d.current).map((c) => ({ docId: id, ...c }))),
         events: () => events.slice(),
         snapshot: () => ({ docs: [...docs].map(([id, d]) => [id, d.kind, [...d.versions], d.current, [...d.withdrawn], d.conflicts]), gone: [...gone] }),
         restore(s) {

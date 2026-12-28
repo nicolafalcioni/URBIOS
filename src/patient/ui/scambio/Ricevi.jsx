@@ -39,7 +39,7 @@ export const Ricevi = ({ rt, daRecuperare, foto, onGuarda }) => {
             if (r.cambio) { setCambio({ ...r.cambio, bytes }); setFase('cambio'); }
             // c'è un diario da riavere (anche se il piano era già qui)
             else if (r.ripristino) setFase('recupero');
-            else if (!r.nuovi && destinatario !== 'nuovo') { setFase('pronto'); setErr(r.vecchi ? 'Hai già un piano più nuovo di questo.' : 'Questo piano ce l’hai già.'); }
+            else if (!r.nuovi && destinatario !== 'nuovo') { setFase('pronto'); setErr(r.diversi ? 'Questo piano non coincide con quello che hai. Tengo il primo: chiedi conferma al professionista.' : r.vecchi ? 'Hai già un piano più nuovo di questo.' : 'Questo piano ce l’hai già.'); }
             else { setEsito({ ...r, destinatario }); setFase('fatto'); mondo.scoppio(1.3); }
         } catch { setFase('pronto'); setErr(daFoglio ? ROVINATO : PEZZO); }
         occupato.current = false;

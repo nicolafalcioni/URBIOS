@@ -49,6 +49,21 @@ test('chi aveva la passphrase la scrive un’ultima volta e ritrova il diario', 
     assert.ok(dopo.consensoDaRinnovare());
 });
 
+test('stessa versione ma contenuto diverso: resta il primo, si segnala, e il piano dopo chiude la questione', async () => {
+    const { rt } = await telefono();
+    const uno = await impacchetta([doc(7, 'Dieta', 100)]), altro = await impacchetta([doc(7, 'Dieta', 200)]);
+    await rt.importa(uno);
+    assert.deepEqual([(await rt.importa(uno)).diversi, rt.docs.conflicts().length], [0, 0]);
+    for (let k = 0; k < 2; k++) {
+        const r = await rt.importa(altro);
+        assert.deepEqual([r.nuovi, r.vecchi, r.diversi, rt.docs.conflicts().length], [0, 0, 1, 1]);
+    }
+    assert.equal(rt.docs.get('c1.' + 'd'.repeat(22)).body.giorni[0].pasti[0].voci[0].kcal, 100);
+    await rt.importa(await impacchetta([doc(8, 'Dieta', 300)]));
+    assert.equal(rt.docs.conflicts().length, 0);
+    await rt.stop();
+});
+
 test('piano dal QR: entra, non raddoppia, l’aggiornamento sostituisce, resta dopo la riapertura', async () => {
     const { rt, apriApp } = await telefono();
     const uno = await impacchetta([doc(10, 'Prima')]);

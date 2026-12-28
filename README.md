@@ -37,7 +37,7 @@ Entrambe funzionano nel browser, senza account e senza un server applicativo. Do
 | Area | Contenuto |
 |---|---|
 | Visita | Anamnesi, antropometria, plicometria, bioimpedenza, esami ematochimici |
-| Composizione corporea | Jackson-Pollock (3 e 7 pliche), Durnin-Womersley, BIVA, somatotipo Heath-Carter |
+| Composizione corporea | Jackson-Pollock (3 e 7 pliche), Durnin-Womersley (Durnin-Rahaman per i ragazzi), BIVA, somatotipo Heath-Carter |
 | Dieta | Fabbisogno con Mifflin-St Jeor, Harris-Benedict o Katch-McArdle; 900 alimenti; calcolo di energia, macro e micronutrienti; sostituzioni |
 | Allenamento | Schede settimanali, gruppi muscolari, 680 movimenti in 3D |
 | Studio | Agenda, documenti, fatture, report e grafici in formato A4 |
@@ -324,7 +324,7 @@ Se entrambi i valori sono cambiati in modo diverso, il conflitto deve essere reg
 \forall a \in A : \; \mathrm{pid}(a) \in \mathrm{ID}(P) \qquad\qquad M(t, R, t) = R
 ```
 
-Le proprietà sono verificate su modifiche casuali ai dati dimostrativi: 10.000 coppie con semi da 1 a 4, nessuna violazione. Con $n$ prove indipendenti senza errori, il limite superiore della probabilità di errore per questo tipo di modifiche, al 95% di confidenza, è:
+Le proprietà sono verificate su modifiche casuali ai dati dimostrativi: 10.000 coppie con semi da 1 a 4, nessuna violazione. Con $n$ prove indipendenti senza errori, il limite superiore al 95% di confidenza della probabilità di errore, riferito alle sole modifiche prodotte da questo generatore, è:
 
 ```math
 p \le 1 - 0.05^{1/n} \approx \frac{3}{n} = 0.03\%
@@ -438,6 +438,8 @@ Nel programma, dall'inserimento della password alla schermata dei pazienti, serv
 |---|---|
 | Archivi scritti con il codice di 24 versioni precedenti, da ottobre 2026 | Tutti riaperti con password e con codice di recupero, dati identici |
 | Archivio troncato o alterato | Rilevato; si apre la copia di riserva |
+| Cartella Storico non scrivibile | L'archivio viene salvato; la versione precedente resta nella copia di riserva |
+| Cifratura dello Storico interrotta | Ripresa alla riapertura; ogni originale viene rimosso solo dopo la rilettura della copia cifrata |
 | Versione del formato più recente, parametri di derivazione fuori dai limiti, sale o contenuto modificati | Rifiutati prima dell'importazione |
 | Spazio del browser esaurito | Errore segnalato, ultima copia salvata intatta |
 | Totali giornalieri nel piano e nell'app paziente, sui piani dimostrativi | Scarto massimo di 1 kcal e 3 g per macronutriente, dovuto agli arrotondamenti |
@@ -491,7 +493,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.9, in sviluppo attivo.
+Versione 1.0.10, in sviluppo attivo.
 
 ## Avvertenza
 

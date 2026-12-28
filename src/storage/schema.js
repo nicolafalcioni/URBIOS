@@ -4,8 +4,10 @@ import { DEFAULT_FORMULAS, DEFAULT_RANGE_EMATO, EMPTY_DB } from '../logic/db_def
 
 export const SCHEMA_VERSION = 1;
 
-// Gli archivi già salvati ricevono le formule di pliche aggiunte dopo; le due Durnin iniziali (solo 17-19 anni) si aggiornano se non modificate.
-const OLD_DURNIN = ['1.1620 - 0.0630 * data.logSomma', '1.1549 - 0.0678 * data.logSomma'];
+// Gli archivi già salvati ricevono le formule di pliche aggiunte dopo; le due Durnin delle versioni precedenti (solo 17-19 anni,
+// poi senza la fascia dei ragazzi) si aggiornano se non modificate.
+const senzaRagazzi = (id) => DEFAULT_FORMULAS.find((d) => d.id === id).equazione.replace(/data\.eta > 0 && data\.eta < 1[67] \? .*? : /, '');
+const OLD_DURNIN = ['1.1620 - 0.0630 * data.logSomma', '1.1549 - 0.0678 * data.logSomma', senzaRagazzi(101), senzaRagazzi(102)];
 const withDefaultFormulas = (list) => {
     if (!Array.isArray(list) || !list.length) return DEFAULT_FORMULAS;
     const kept = list.map((f) => (OLD_DURNIN.includes(f.equazione) && DEFAULT_FORMULAS.find((d) => d.id === f.id)) || f);

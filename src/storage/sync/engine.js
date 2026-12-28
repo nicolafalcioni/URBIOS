@@ -65,16 +65,25 @@ export const save = async ({ dir, crypt, data, sync, mtime }) => {
     const main = await fileOf(dir, MAIN);
     if (mtime != null && !main) throw fail('MANCA');
     if (main && main.lastModified !== mtime) throw fail('CAMBIATO'); // mai sopra un archivio che non si è letto
-    const next = accorcia(stamp(sync, data), await listVersions(dir).catch(() => []));
+    const versions = await listVersions(dir).catch(() => []);
+    const next = accorcia(stamp(sync, data), versions);
+    let storico = true;
     try {
         await saveVersion(dir, { ...data, sync: next }, crypt.master);
         await dailyCopy(dir, MAIN);
     } catch (e) {
-        console.error('Storico non aggiornato', e); // il salvataggio va avanti: senza antenato l'unione è solo più prudente
+        console.error('Storico non aggiornato', e); // fermarsi vorrebbe dire non salvare il lavoro di adesso
+        storico = false;
     }
-    const written = await writeFolder(dir, await buildText(data, next, crypt), mtime);
+    // l'archivio che si sta per coprire è nello Storico? Se no resta nella copia di riserva (mai in chiaro, se c'è la password)
+    let precedente = null;
+    if (main && !(storico && versions.some((v) => v.rev === head(sync)))) {
+        const text = await main.text();
+        try { if (!crypt.master || parseArchiveText(text).encrypted) precedente = text; } catch { /* rovinato: non è una copia da tenere */ }
+    }
+    const written = await writeFolder(dir, await buildText(data, next, crypt), mtime, precedente);
     await prune(dir, next.chain).catch((e) => console.error('Storico non sfoltito', e));
-    return { mtime: written, sync: next };
+    return { mtime: written, sync: next, storico };
 };
 
 // Quando non si può unire: il lavoro aperto va nello Storico, sia per l'unione (versione) sia da aprire a mano.

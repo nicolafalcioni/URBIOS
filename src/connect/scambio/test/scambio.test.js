@@ -5,7 +5,7 @@ import { nuovaChiave, assicuraChiave, chiaviDi } from '../chiavi.js';
 import { vociStudio, leggiStudio, numeroWhatsApp, impostazioniApp } from '../studio.js';
 import { sigillaRapporto, trovaRapporti, apriRapporto } from '../rapporto.js';
 import { chiaveRipristino, sigillaRipristino, apriRipristino } from '../ripristino.js';
-import { pulisci } from '../validare.js';
+import { pulisci, dataOk } from '../validare.js';
 import { unisciRapporto, diarioPerRipristino } from '../unisci.js';
 import { pidDi, pskDi } from '../chiavi.js';
 
@@ -115,4 +115,9 @@ test('orologio avanti e messaggi ostili: non congelano l’archivio e non lo svu
 test('un invio accorciato si segnala', () => {
     const r = unisciRapporto(null, pulisci(dati({ dal: '2027-02-01', tagliato: '2027-02-01' })), ORA);
     assert.equal(r.dallApp.tagliato, '2027-02-01');
+});
+
+test('date: il giorno deve esistere davvero', () => {
+    ['2026-02-28', '2028-02-29', '2026-12-31', '2026-01-01'].forEach((d) => assert.ok(dataOk(d), d));
+    ['2026-02-29', '2026-02-31', '2026-04-31', '2100-02-29', '2026-13-01', '2026-00-10', '2026-01-00', '2026-1-1', '', null, 20260101].forEach((d) => assert.ok(!dataOk(d), String(d)));
 });

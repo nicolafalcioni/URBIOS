@@ -91,17 +91,30 @@ export const prune = async (dir, chain) => {
     for (const n of [...versions.map((v) => v.name).filter((n) => !keep.has(n)), ...old('giorno_'), ...old('prima_di_unire_'), ...old('importato_', `_${DA_IPHONE}`)]) await h.removeEntry(n);
 };
 
-// password appena attivata: le copie in chiaro nello Storico vanno cifrate, non lasciate leggibili
+// password appena attivata: le copie in chiaro nello Storico vanno cifrate, non lasciate leggibili.
+// Si può interrompere e rifare: l'originale si toglie solo dopo aver riaperto la copia cifrata, e un file che non va
+// non ferma gli altri. true = in chiaro non è rimasto niente.
 export const protect = async (dir, master, keyBlock) => {
     const h = await historyDir(dir);
+    let tutte = true;
     for (const n of await names(h)) {
-        if (n.endsWith('.ver')) {
-            await writeEntry(h, n.replace(/ver$/, 'vec'), JSON.stringify(await encryptJson(master, JSON.parse(await readEntry(h, n)))));
-            await h.removeEntry(n);
-        } else if (n.endsWith('.json')) {
-            let parsed;
-            try { parsed = parseArchiveText(await readEntry(h, n)); } catch { continue; }
-            if (!parsed.encrypted) await writeEntry(h, n, await buildEncryptedText(parsed.data, master, keyBlock));
+        try {
+            if (n.endsWith('.ver')) {
+                const chiaro = JSON.parse(await readEntry(h, n));
+                const cifrato = n.replace(/ver$/, 'vec');
+                await writeEntry(h, cifrato, JSON.stringify(await encryptJson(master, chiaro)));
+                const riletto = await decryptJson(master, JSON.parse(await readEntry(h, cifrato)));
+                if (JSON.stringify(riletto) !== JSON.stringify(chiaro)) throw new Error('copia cifrata diversa');
+                await h.removeEntry(n);
+            } else if (n.endsWith('.json')) {
+                let parsed;
+                try { parsed = parseArchiveText(await readEntry(h, n)); } catch { continue; } // non è un archivio
+                if (!parsed.encrypted) await writeEntry(h, n, await buildEncryptedText(parsed.data, master, keyBlock));
+            }
+        } catch (e) {
+            console.error('Copia non ancora cifrata', n, e);
+            tutte = false;
         }
     }
+    return tutte;
 };

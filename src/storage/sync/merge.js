@@ -30,7 +30,7 @@ const keyed = (list) => {
     return new Map(list.map((x) => {
         const n = seen.get(String(x.id)) || 0;
         seen.set(String(x.id), n + 1);
-        return [n ? `${x.id}#${n}` : String(x.id), x];
+        return [n ? `${x.id}\u0000${n}` : String(x.id), x]; // separatore che in un codice non c'è
     }));
 };
 
@@ -82,31 +82,36 @@ const separa = (base, mine, theirs) => {
     return [base && conCodici(base, nuovi.b, via), conCodici(mine, nuovi.m), conCodici(theirs, nuovi.t)];
 };
 
-// Eliminare un paziente toglie anche i suoi appuntamenti. Se intanto l'altro dispositivo ci ha lavorato, torna tutto intero.
+// Eliminare un paziente toglie anche i suoi appuntamenti. Se intanto l'altro dispositivo ci ha lavorato (un appuntamento,
+// un menù), torna tutto intero.
 const ricuci = (out, base, mine, theirs, recovered) => {
     const lista = (db, k) => (Array.isArray(db?.[k]) ? db[k] : []);
-    if (!Array.isArray(out?.pazienti) || !Array.isArray(out.agenda)) return out;
+    if (!Array.isArray(out?.pazienti)) return out;
     const codice = (x) => String(x?.id);
     const [qui, la, prima, presenti] = [mine, theirs, base, out].map((db) => new Map(lista(db, 'pazienti').map((p) => [codice(p), p])));
-    const appPrima = new Map(lista(base, 'agenda').map((a) => [codice(a), a]));
     const pazienti = [...out.pazienti];
-    for (const a of out.agenda) {
-        const pid = String(a?.pid ?? '');
-        if (!pid || presenti.has(pid) || equal(a, appPrima.get(codice(a)))) continue;
-        const p = qui.get(pid) || la.get(pid);
-        if (!p) continue;
-        pazienti.push(p);
-        presenti.set(pid, p);
-        recovered.push(`Paziente ${describe(p)}`);
+    for (const [dove, campo] of RIFERIMENTI) {
+        const [vociQui, vociLa, vociPrima] = [mine, theirs, base].map((db) => new Map(lista(db, dove).map((x) => [codice(x), x])));
+        for (const x of lista(out, dove)) {
+            const pid = String(x?.[campo] ?? '');
+            const p = qui.get(pid) || la.get(pid);
+            if (!pid || !p || presenti.has(pid)) continue;
+            // conta solo il lavoro di chi il paziente ce l'ha ancora: chi l'ha eliminato può ritoccare un suo vecchio menù
+            const sua = (qui.has(pid) ? vociQui : vociLa).get(codice(x));
+            if (!sua || equal(sua, vociPrima.get(codice(x)))) continue;
+            pazienti.push(p);
+            presenti.set(pid, p);
+            recovered.push(`Paziente ${describe(p)}`);
+        }
     }
     // tornati: eliminati da una parte sola
     const tornati = new Set([...presenti.keys()].filter((id) => prima.has(id) && qui.has(id) !== la.has(id)));
-    const appunti = new Set(out.agenda.map(codice));
+    const appunti = new Set(lista(out, 'agenda').map(codice));
     const persi = [...lista(mine, 'agenda'), ...lista(theirs, 'agenda')].filter((a) => {
         const id = String(a?.pid ?? '');
         return tornati.has(id) && !appunti.has(codice(a)) && appunti.add(codice(a));
     });
-    return pazienti.length === out.pazienti.length && !persi.length ? out : { ...out, pazienti, agenda: [...out.agenda, ...persi] };
+    return pazienti.length === out.pazienti.length && !persi.length ? out : { ...out, pazienti, ...(persi.length ? { agenda: [...lista(out, 'agenda'), ...persi] } : {}) };
 };
 
 export const describe = (v) => {

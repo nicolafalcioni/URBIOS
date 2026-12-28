@@ -131,14 +131,16 @@ export const startPatient = async ({ master, kv, consent, onChange = () => {}, i
                 if (studio && rip && !(destinatario === 'lascia' && scambio.api.stato().ripristinoInAttesa)) scambio.api.attendi(rip.box, studio);
                 etichetta(logData, piano);   // prima che il piano cambi, il diario già scritto tiene i nomi di adesso
                 const kinds = new Set();
-                let nuovi = 0, vecchi = 0;
+                let nuovi = 0, vecchi = 0, diversi = 0;
                 for (const m of msgs.filter((x) => x.t === 'doc.put')) {
                     const ora = docs.current(m.docId);
-                    if (ora && ora.rev >= m.rev) { if (ora.rev > m.rev) vecchi++; continue; }   // già preso
-                    if (docs.apply(m, DAL_TELEFONO).status === 'applied') { nuovi++; kinds.add(m.kind); }
+                    if (ora && ora.rev > m.rev) { vecchi++; continue; }
+                    const esito = docs.apply(m, DAL_TELEFONO).status;   // stessa versione: già preso, o diverso e allora si segnala
+                    if (esito === 'applied') { nuovi++; kinds.add(m.kind); }
+                    if (esito === 'conflict') diversi++;
                 }
                 await save().catch(save).catch(() => { nonSalvato = true; }); onChange();
-                return { nuovi, vecchi, kinds: [...kinds], ripristino: scambio.api.stato().ripristinoInAttesa };
+                return { nuovi, vecchi, diversi, kinds: [...kinds], ripristino: scambio.api.stato().ripristinoInAttesa };
             },
             // via d'uscita se un piano non si riesce a mostrare: si tolgono i piani, il diario resta
             async togliPiani() { docs.restore({ docs: [] }); await save(); onChange(); },

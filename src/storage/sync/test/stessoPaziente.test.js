@@ -41,6 +41,26 @@ test('paziente eliminato di qua, di là un appuntamento nuovo o un dato cambiato
     assert.deepEqual([data.pazienti.length, data.agenda.length], [1, 1]);
 });
 
+test('paziente eliminato di qua, di là il suo menù cambiato o nuovo: torna; il menù ritoccato da chi l’ha eliminato no', () => {
+    const menu = (titolo, id = 'm1') => ({ id, patientId: '1', titolo });
+    const base = { pazienti: [paz('1', 'Anna'), paz('2', 'Bruno')], chef_menus: [menu('Cena')] };
+    const via = { ...base, pazienti: [base.pazienti[1]] };
+    for (const menus of [[menu('Cena nuova')], [menu('Cena'), menu('Pranzo', 'm2')]])
+        for (const [x, y] of [[via, { ...base, chef_menus: menus }], [{ ...base, chef_menus: menus }, via]]) {
+            const { data } = merge3(base, x, y);
+            assert.deepEqual(data.pazienti.map((p) => p.nome).sort(), ['Anna', 'Bruno']);
+            assert.deepEqual(data.chef_menus, menus);
+        }
+    const ritoccato = { ...via, chef_menus: [menu('Cena del 3 maggio')] };
+    for (const [x, y] of [[ritoccato, base], [base, ritoccato], [via, base]]) assert.deepEqual(merge3(base, x, y).data.pazienti.map((p) => p.nome), ['Bruno']);
+});
+
+test('codici ripetuti accanto a un codice che somiglia al numero messo dall’unione: nessuna voce sparisce', () => {
+    const db = { agenda: [{ id: 'x#1', v: 'A' }, { id: 'x', v: 'B' }, { id: 'x', v: 'C' }] };
+    const { data } = merge3(db, { agenda: [...db.agenda, { id: 'y', v: 'D' }] }, { agenda: [...db.agenda, { id: 'z', v: 'E' }] });
+    assert.deepEqual(data.agenda.map((a) => a.v).sort(), ['A', 'B', 'C', 'D', 'E']);
+});
+
 // ---- modifiche a caso ----
 const conId = (l) => l.length > 0 && l.every((x) => x && typeof x === 'object' && x.id !== undefined);
 // archivio → percorso → valore (gli elenchi con codice si seguono per codice, gli altri sono un valore solo)
@@ -57,7 +77,7 @@ const inizio = () => {
         q.visite.forEach((v) => { v.note = `${nome} ${v.note}`; });
         return q;
     };
-    return { pazienti: [uno('1', 'Anna'), uno('2', 'Bruno'), uno('3', 'Carla')], agenda: ['1', '2', '3'].flatMap((id) => [app(`a${id}`, id), app(`b${id}`, id)]) };
+    return { pazienti: [uno('1', 'Anna'), uno('2', 'Bruno'), uno('3', 'Carla')], agenda: ['1', '2', '3'].flatMap((id) => [app(`a${id}`, id), app(`b${id}`, id)]), chef_menus: ['1', '2', '3'].map((id) => ({ id: `m${id}`, patientId: id, titolo: `Menù ${id}` })) };
 };
 
 const GIRI = Number(process.env.GIRI) || 300;
@@ -72,7 +92,7 @@ test(`${GIRI} coppie di modifiche a caso: ogni cambiamento c’è, o è segnalat
             const voci = [], elenchi = [];
             (function giro(v) {
                 if (Array.isArray(v)) { if (conId(v) && v !== d.pazienti) elenchi.push(v); v.forEach((x) => x && typeof x === 'object' && giro(x)); }
-                else Object.entries(v).forEach(([c, x]) => (x && typeof x === 'object' ? giro(x) : c !== 'id' && c !== 'pid' && voci.push([v, c])));
+                else Object.entries(v).forEach(([c, x]) => (x && typeof x === 'object' ? giro(x) : !['id', 'pid', 'patientId'].includes(c) && voci.push([v, c])));
             })(d);
             const mossa = caso(10), l = elenchi[caso(elenchi.length)];
             n++;
@@ -101,6 +121,11 @@ test(`${GIRI} coppie di modifiche a caso: ogni cambiamento c’è, o è segnalat
         const ids = r.data.pazienti.map((p) => p.id);
         assert.equal(new Set(ids).size, ids.length);
         r.data.agenda.forEach((a) => assert.ok(ids.includes(a.pid), `giro ${i}: appuntamento ${a.id} senza paziente`));
+        // un menù senza paziente c'è solo se il paziente è stato eliminato e di là nessuno aveva toccato quel menù
+        const di = (db, id) => db.chef_menus.find((x) => x.id === id);
+        r.data.chef_menus.filter((x) => !ids.includes(x.patientId)).forEach((x) => [m, t].forEach((db) => {
+            if (db.pazienti.some((p) => p.id === x.patientId)) assert.ok(!di(db, x.id) || equal(di(db, x.id), di(base, x.id)), `giro ${i}: menù ${x.id} senza paziente`);
+        }));
         // il telefono riprende dal Mac: i due sono uguali e rifare l'unione non cambia niente
         assert.ok(equal(merge3(t, r.data, t).data, r.data), `giro ${i}: rifare l'unione cambia qualcosa`);
     }

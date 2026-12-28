@@ -18,10 +18,10 @@ export const useMacSync = (app) => {
     const [epoch, setEpoch] = useState(0); // dopo un'unione le schermate ripartono dai dati nuovi
     const appRef = useRef(app);
     appRef.current = app;
-    const seen = useRef({ foreign: new Map(), unreadable: 0, protected: false });
+    const seen = useRef({ foreign: new Map(), unreadable: 0, protezioni: 0, senzaStorico: 0 });
 
     const reset = useCallback(() => {
-        seen.current = { foreign: new Map(), unreadable: 0, protected: false };
+        seen.current = { foreign: new Map(), unreadable: 0, protezioni: 0, senzaStorico: 0 };
         setNews('');
         setNotice([]);
     }, []);
@@ -41,16 +41,22 @@ export const useMacSync = (app) => {
         return job;
     };
 
+    // all'apertura, o dopo aver messo la password: finisce anche un lavoro rimasto a metà. Se non riesce riprova, tre volte al massimo.
+    const proteggi = async (x) => {
+        if (!x.crypt.master || seen.current.protezioni >= 3) return;
+        seen.current.protezioni++;
+        if (await protect(x.dir, x.crypt.master, x.crypt.keyBlock).catch(() => false)) seen.current.protezioni = 3;
+    };
+
     const write = useCallback(async (data, f) => {
         const a = appRef.current;
         const x = { ...args(), data };
         const done = await save(x);
         f.mtime = done.mtime;
         a.syncRef.current = done.sync;
-        if (x.crypt.master && !seen.current.protected) {
-            seen.current.protected = true;
-            await protect(x.dir, x.crypt.master, x.crypt.keyBlock).catch((e) => console.error('Copie vecchie non cifrate', e));
-        }
+        seen.current.senzaStorico = done.storico ? 0 : seen.current.senzaStorico + 1;
+        if (seen.current.senzaStorico === 3) setNews('Salvo, ma non riesco a scrivere nella cartella Storico: controlla lo spazio sul computer');
+        await proteggi(x);
     }, []);
 
     const run = async () => {
@@ -67,6 +73,7 @@ export const useMacSync = (app) => {
             seen.current.foreign = counts;
             if (fresh.length) setNotice(fresh);
             if (!collected.sources.length) {
+                await proteggi(x);
                 a.setFolderProblem((p) => (RETRY.includes(p) ? null : p));
                 return;
             }

@@ -121,15 +121,17 @@ export const writeText = async (dir, name, text) => {
 };
 
 // mtime = data dell'archivio che conosciamo: se sul disco è diversa (o il file è sparito) ci si ferma.
-export const writeFolder = async (dir, text, mtime) => {
+// `precedente` = archivio di prima, quando nello Storico non c'è: resta lui nella copia di riserva.
+export const writeFolder = async (dir, text, mtime, precedente = null) => {
     if (!(await exists(dir))) throw err('MANCA');
     if (mtime != null) {
         const now = await getFile(dir, MAIN);
         if (!now) throw err('MANCA');
         if (now.lastModified !== mtime) throw err('CAMBIATO');
     }
+    if (precedente) await writeText(dir, BACKUP, precedente);
     await writeText(dir, MAIN, text);
-    await writeText(dir, BACKUP, text);
+    if (!precedente) await writeText(dir, BACKUP, text);
     if (!(await getFile(dir, README))) await writeText(dir, README, TESTO);
     return (await getFile(dir, MAIN)).lastModified;
 };
