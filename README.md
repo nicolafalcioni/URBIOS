@@ -230,29 +230,289 @@ L'archivio usa un'unione a tre vie, deterministica e senza richieste all'utente.
 | File privo della chiave o del codice dell'archivio | Non viene unito e resta dov'è |
 | Scomparsa simultanea di almeno 3 pazienti e di oltre metà dell'archivio | Eliminazioni sospese |
 
-### Composizione corporea
+### Movimenti in 3D
 
-In assenza di un risultato salvato, la densità corporea è stimata dalle pliche e convertita in massa grassa con l'equazione di Siri. Nei report l'età è calcolata alla data della visita. Per l'uomo, con sette pliche di somma $S$ in millimetri ed età $a$:
+I movimenti sono file binari `TTF1`: identificatore, posizione dei dati, intestazione JSON con la mappa delle sezioni e blocco numerico letto direttamente come *typed array*. Scheletri e attrezzi sono condivisi tra più movimenti e caricati una sola volta.
+
+Alle articolazioni le rotazioni sono combinate con interpolazione sferica di quaternioni (*slerp*) attorno al centro del giunto, per evitare la riduzione di volume tipica dell'interpolazione lineare tra matrici. Il rendering usa Three.js su WebGL e le risorse grafiche vengono rilasciate alla chiusura.
+
+### Lettura dei referti
+
+I referti in PDF sono elaborati interamente nel browser. Il testo viene ricostruito riga per riga e associato agli esami in base al nome e all'unità di misura. I valori sono proposti al professionista, che deve confermarli. I documenti scansionati, privi di testo, non sono supportati.
+
+## Formule
+
+Tutte le equazioni usate nei calcoli, con coefficienti, condizioni d'uso e fonte. Simboli: $P$ peso in kg, $H$ statura in cm, $h$ statura in m, $a$ età in anni alla data della visita, $S$ somma delle pliche in mm, $D$ densità corporea, $R$ e $X_c$ resistenza e reattanza in ohm a 50 kHz, $FM$ massa grassa e $FFM$ massa magra in kg, $s$ sesso ($1$ uomo, $0$ donna).
+
+Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato non viene mostrato. Senza data di nascita non si calcola nessuna formula che dipende dall'età.
+
+- [Indici corporei](#indici-corporei)
+- [Densità corporea e massa grassa dalle pliche](#densità-corporea-e-massa-grassa-dalle-pliche)
+- [Bioimpedenza](#bioimpedenza)
+- [Somatotipo](#somatotipo)
+- [Curve di crescita e percentili](#curve-di-crescita-e-percentili)
+- [Metabolismo basale](#metabolismo-basale)
+- [Fabbisogno e macronutrienti](#fabbisogno-e-macronutrienti)
+- [Ottimizzazione delle quantità](#ottimizzazione-delle-quantità)
+- [Copertura dei nutrienti](#copertura-dei-nutrienti)
+- [Indici della dieta](#indici-della-dieta)
+- [Massimale e carichi](#massimale-e-carichi)
+- [Volume e carico di allenamento](#volume-e-carico-di-allenamento)
+- [Progressioni](#progressioni)
+- [Frequenza cardiaca e VO₂max](#frequenza-cardiaca-e-vo2max)
+- [Dispendio energetico](#dispendio-energetico)
+- [Conversioni degli esami](#conversioni-degli-esami)
+- [Statistica](#statistica)
+- [Formule personalizzate](#formule-personalizzate)
+
+### Indici corporei
 
 ```math
-D = 1.112 - 0.00043499\,S + 0.00000055\,S^2 - 0.00028826\,a \qquad FM\% = \frac{495}{D} - 450
+BMI = \frac{P}{h^2} \qquad FMI = \frac{FM}{h^2} \qquad FFMI = \frac{FFM}{h^2} \qquad BMI = FMI + FFMI
 ```
-
-Per la bioimpedenza, resistenza $R$ e reattanza $X_c$ sono normalizzate per la statura e confrontate con la popolazione di riferimento. Con $z_R$ e $z_X$ scarti standardizzati e $\rho$ la loro correlazione:
 
 ```math
-d^2 = \frac{(z_R + z_X)^2}{2(1+\rho)} + \frac{(z_X - z_R)^2}{2(1-\rho)} \qquad \varphi = \arctan\frac{X_c}{R}
+WHtR = \frac{\text{vita}}{H} \qquad WHR = \frac{\text{vita}}{\text{fianchi}} \qquad FM = P \cdot \frac{FM\%}{100} \qquad FFM = P - FM
 ```
 
-Le ellissi di tolleranza al 50, 75 e 95% corrispondono ai quantili della distribuzione $\chi^2$ a due gradi di libertà: 1.386, 2.773 e 5.991.
+Limiti superiori delle fasce mostrate nei grafici:
 
-| Grandezza | Equazione di riferimento |
+| Indice | Fasce |
 |---|---|
-| Acqua totale e massa magra | Sun 2003; Matias 2016 e 2021 per gli sportivi |
-| Acqua extracellulare | Lukaski e Bolonchuk 1988; Matias 2016 per gli sportivi |
-| Muscolo scheletrico | Janssen 2000 |
-| Massa muscolare appendicolare | Kyle 2003; Sergi 2015 dai 60 anni |
-| Massa cellulare | Wang 2004 |
+| BMI (kg/m²) | sottopeso 18.5 · normopeso 25 · sovrappeso 30 · obesità oltre 30 |
+| Massa grassa, uomo (%) | essenziale 5 · atletico 13 · fitness 17 · media 24 · eccesso oltre 24 |
+| Massa grassa, donna (%) | essenziale 13 · atletico 20 · fitness 24 · media 31 · eccesso oltre 31 |
+| FFMI, uomo (kg/m²) | basso 17 · nella media 20 · elevato 23 · molto elevato oltre 23 |
+| FFMI, donna (kg/m²) | basso 14 · nella media 17 · elevato 20 · molto elevato oltre 20 |
+| FMI, uomo (kg/m²) | basso 3 · normale 6 · eccesso 9 · obesità oltre 9 |
+| FMI, donna (kg/m²) | basso 5 · normale 9 · eccesso 13 · obesità oltre 13 |
+| Vita/statura | basso 0.4 · ottimale 0.5 · rischio 0.6 · alto rischio oltre 0.6 |
+| Vita/fianchi, uomo | basso 0.9 · moderato 0.99 · alto oltre 0.99 |
+| Vita/fianchi, donna | basso 0.8 · moderato 0.85 · alto oltre 0.85 |
+| Angolo di fase, uomo (°) | basso 5 · ridotto 6 · buono 7.5 · ottimo oltre 7.5 |
+| Angolo di fase, donna (°) | basso 4.5 · ridotto 5.5 · buono 7 · ottimo oltre 7 |
+
+Nei calcoli rapidi compaiono anche i valori pubblicati per la circonferenza vita: 94 e 102 cm per l'uomo, 80 e 88 cm per la donna (OMS 2008).
+
+### Densità corporea e massa grassa dalle pliche
+
+La densità si converte in massa grassa con l'equazione di Siri (1961) o, a scelta, con quella di Brozek (1963):
+
+```math
+FM\%_{Siri} = \frac{495}{D} - 450 \qquad\qquad FM\%_{Brozek} = \frac{457}{D} - 414.2
+```
+
+**Jackson-Pollock** (uomo: Jackson e Pollock 1978; donna: Jackson, Pollock e Ward 1980)
+
+```math
+D = c_0 - c_1\,S + c_2\,S^2 - c_3\,a
+```
+
+| Metodo | Pliche | $c_0$ | $c_1$ | $c_2$ | $c_3$ |
+|---|---|---:|---:|---:|---:|
+| 7 pliche, uomo | pettorale, ascellare, tricipite, sottoscapolare, addominale, sovrailiaca, coscia | 1.112 | 0.00043499 | 0.00000055 | 0.00028826 |
+| 7 pliche, donna | le stesse | 1.097 | 0.00046971 | 0.00000056 | 0.00012828 |
+| 3 pliche, uomo | pettorale, addominale, coscia | 1.10938 | 0.0008267 | 0.0000016 | 0.0002574 |
+| 3 pliche, donna | tricipite, sovrailiaca, coscia | 1.0994921 | 0.0009929 | 0.0000023 | 0.0001392 |
+
+**Durnin-Womersley** (1974, tabella 5), quattro pliche: bicipite, tricipite, sottoscapolare, sovrailiaca. I più giovani usano Durnin e Rahaman (1967, tabella 5).
+
+```math
+D = c - m \log_{10} S
+```
+
+| Età, uomo | $c$ | $m$ | Età, donna | $c$ | $m$ |
+|---|---:|---:|---|---:|---:|
+| fino a 16 | 1.1533 | 0.0643 | fino a 15 | 1.1369 | 0.0598 |
+| 17-19 | 1.1620 | 0.0630 | 16-19 | 1.1549 | 0.0678 |
+| 20-29 | 1.1631 | 0.0632 | 20-29 | 1.1599 | 0.0717 |
+| 30-39 | 1.1422 | 0.0544 | 30-39 | 1.1423 | 0.0632 |
+| 40-49 | 1.1620 | 0.0700 | 40-49 | 1.1333 | 0.0612 |
+| da 50 | 1.1715 | 0.0779 | da 50 | 1.1339 | 0.0645 |
+
+Se la visita non ha un risultato salvato, la stima usa nell'ordine 7 pliche, 3 pliche e Durnin-Womersley, secondo le misure presenti, e indica il metodo. Le stime automatiche fuori dall'intervallo 2-70% non vengono mostrate.
+
+### Bioimpedenza
+
+```math
+RI = \frac{H^2}{R} \qquad XI = \frac{H^2}{X_c} \qquad \varphi = \arctan\frac{X_c}{R}\cdot\frac{180}{\pi}
+```
+
+| Grandezza | Popolazione | Equazione | Fonte (età studiata) |
+|---|---|---|---|
+| Acqua totale TBW (L) | uomo | 1.2 + 0.45·RI + 0.18·P | Sun 2003 (12-94) |
+| | donna | 3.75 + 0.45·RI + 0.11·P | Sun 2003 (12-94) |
+| | sportivi | 0.286 + 0.195·RI + 0.385·P + 5.086·s | Matias 2016 |
+| Massa magra FFM (kg) | uomo | -10.68 + 0.65·RI + 0.26·P + 0.02·R | Sun 2003 (12-94) |
+| | donna | -9.53 + 0.69·RI + 0.17·P + 0.02·R | Sun 2003 (12-94) |
+| | sportivi | -2.261 + 0.327·RI + 0.525·P + 5.462·s | Matias 2021 |
+| Acqua extracellulare ECW (L) | adulti | 1.03 + 0.189·RI + 0.052·P - 0.0002·XI | Lukaski e Bolonchuk 1988 (20-73) |
+| | sportivi | 1.579 + 0.055·RI + 0.127·P + 0.006·XI + 0.932·s | Matias 2016 |
+| Muscolo scheletrico SMM (kg) | adulti | 0.401·RI + 3.825·s - 0.071·a + 5.102 | Janssen 2000 (18-86) |
+| Muscolo appendicolare ASMM (kg) | 18-59 anni | -4.211 + 0.267·RI + 0.095·P + 1.909·s - 0.012·a + 0.058·Xc | Kyle 2003 (22-94) |
+| | da 60 anni | -3.964 + 0.227·RI + 0.095·P + 1.384·s + 0.064·Xc | Sergi 2015 (oltre 60) |
+
+Grandezze derivate. La massa cellulare BCM usa la quota di acqua intracellulare di Wang (2004):
+
+```math
+ICW = TBW - ECW \qquad BCM = \frac{ICW}{0.70} \qquad ECM = FFM - BCM \qquad FM = P - FFM
+```
+
+```math
+BCMI = \frac{BCM}{h^2} \qquad ASMI = \frac{ASMM}{h^2} \qquad BMR = 370 + 21.6\,FFM
+```
+
+Errore standard della stima, riportato accanto al valore:
+
+| | TBW (L) | ECW (L) | FFM (kg) | SMM (kg) | ASMM (kg) |
+|---|---:|---:|---:|---:|---:|
+| Uomo | 3.8 | 1 | 3.9 | 2.7 | 1.1 |
+| Donna | 2.6 | 1 | 2.9 | 2.7 | 1.1 |
+| Sportivi | 2.4 | 1.3 | 2.6 | 2.7 | 1.1 |
+
+Sotto i 12 anni restano i soli valori misurati. ECW, massa cellulare e muscolo si calcolano da 18 anni. Se l'età del paziente è fuori da quella dello studio, l'intervallo studiato compare accanto al valore. Le stime incoerenti (massa grassa fuori da 2-70%, acqua maggiore della massa magra, ICW o ECW non positive) vengono scartate con l'invito a ricontrollare le misure.
+
+**Vettore.** $R$ e $X_c$ divise per la statura in metri si confrontano con la popolazione di riferimento:
+
+```math
+z_R = \frac{R/h - \mu_R}{\sigma_R} \qquad z_X = \frac{X_c/h - \mu_X}{\sigma_X} \qquad d^2 = \frac{(z_R + z_X)^2}{2(1+\rho)} + \frac{(z_X - z_R)^2}{2(1-\rho)}
+```
+
+Le ellissi di tolleranza al 50, 75 e 95% corrispondono ai quantili della distribuzione $\chi^2$ a due gradi di libertà: 1.386, 2.773 e 5.991. Il primo termine legge i liquidi, il secondo la massa cellulare.
+
+| Popolazione | $R/h$ | DS | $X_c/h$ | DS | $\rho$ | Quando si usa |
+|---|---:|---:|---:|---:|---:|---:|
+| Maschi Adulti (16-85 anni, BMI 31) - Piccoli 1995 | 298.6 | 43.2 | 30.8 | 7.2 | 0.47 | uomini |
+| Femmine Adulte (16-85 anni, BMI 31) - Piccoli 1995 | 371.9 | 49 | 34.4 | 7.7 | 0.41 | donne |
+| Maschi USA (20-69 anni) - NHANES III | 277.2 | 33.6 | 38.1 | 6.2 | 0.6 | confronto a scelta |
+| Femmine USA (20-69 anni) - NHANES III | 372.9 | 44 | 46.9 | 7.1 | 0.61 | confronto a scelta |
+| Sportivi Maschi (Elite Soccer) | 230.5 | 25 | 40 | 5 | 0.55 | uomini sportivi |
+| Anziani Maschi (oltre 75 anni) | 330 | 50 | 28 | 8 | 0.45 | uomini oltre 75 anni |
+
+**Angolo di fase mediano** per decennio (Campa 2023) e negli sportivi (Campa 2022, percentili 5, 50 e 95):
+
+| | 18-19 | 20-29 | 30-39 | 40-49 | 50-59 | 60-65 | Sportivi |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Uomo (°) | 7.1 | 7.3 | 7.4 | 7.2 | 6.9 | 6.2 | 6.3 / 7.6 / 9.0 |
+| Donna (°) | 6.2 | 6.2 | 6.3 | 6.2 | 5.9 | 5.8 | 5.4 / 6.8 / 8.2 |
+
+Riferimenti: Sun 2003 [10.1093/ajcn/77.2.331](https://doi.org/10.1093/ajcn/77.2.331) · Lukaski 1988, da Coratella 2021 [10.1111/sms.14033](https://doi.org/10.1111/sms.14033) · Matias 2016 e 2021, da Campa 2024 [10.1186/s12967-024-05272-x](https://doi.org/10.1186/s12967-024-05272-x) · Janssen 2000 [10.1152/jappl.2000.89.2.465](https://doi.org/10.1152/jappl.2000.89.2.465) · Kyle 2003 [10.1016/s0261-5614(03)00048-7](https://doi.org/10.1016/s0261-5614%2803%2900048-7) · Sergi 2015 [10.1016/j.clnu.2014.07.010](https://doi.org/10.1016/j.clnu.2014.07.010) · Wang 2004 [10.1152/ajpendo.00227.2003](https://doi.org/10.1152/ajpendo.00227.2003) · Campa 2023 [10.1016/j.clnu.2023.07.025](https://doi.org/10.1016/j.clnu.2023.07.025) · Campa 2022 [10.3390/biology11020264](https://doi.org/10.3390/biology11020264)
+
+### Somatotipo
+
+**Heath-Carter.** Con $T$, $B$, $V$ e $K$ pliche di tricipite, sottoscapolare, sovrailiaca e polpaccio in mm, $o$ e $f$ diametri di omero e femore in cm, $C_b$ e $C_p$ circonferenze di braccio e polpaccio in cm:
+
+```math
+X = (T + B + V)\cdot\frac{170.18}{H} \qquad Endo = -0.7182 + 0.1451\,X - 0.00068\,X^2 + 0.0000014\,X^3
+```
+
+```math
+Meso = 0.858\,o + 0.601\,f + 0.188\left(C_b - \frac{T}{10}\right) + 0.161\left(C_p - \frac{K}{10}\right) - 0.131\,H + 4.5
+```
+
+```math
+HWR = \frac{H}{P^{0.3333}} \qquad Ecto = \begin{cases} 0.732\,HWR - 28.58 & HWR \ge 40.75 \\ 0.463\,HWR - 17.63 & 38.25 < HWR < 40.75 \\ 0.1 & HWR \le 38.25 \end{cases}
+```
+
+Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al massimo di 0.5; il tipo è centrale se la differenza tra massimo e minimo non supera 1. Nella somatocarta $x = Ecto - Endo$ e $y = 2\,Meso - (Endo + Ecto)$.
+
+**Dalla bioimpedenza** (Bertuccioli e altri 2022, 18-65 anni, [10.3390/jfmk7040086](https://doi.org/10.3390/jfmk7040086)), con TBW% acqua totale in percentuale del peso. L'ectomorfia resta quella di Heath-Carter.
+
+| | Endomorfia | Mesomorfia |
+|---|---|---|
+| Uomo | 10.44 - 0.0297·H - 0.0683·TBW% + 0.15·BMI | 11.81 - 0.0524·H - 0.00725·R + 0.23·BMI |
+| Donna | 4.313 - 0.0572·TBW% + 0.145·BMI | 8.91 - 0.0589·H - 0.00395·R + 0.317·BMI |
+
+### Curve di crescita e percentili
+
+Metodo LMS (Cole). Per un valore $v$ e i parametri $L$, $M$, $S$ interpolati linearmente tra le età in tabella:
+
+```math
+z = \begin{cases} \dfrac{(v/M)^L - 1}{L\,S} & L \ne 0 \\[2mm] \dfrac{\ln(v/M)}{S} & L = 0 \end{cases} \qquad percentile = 100\,\Phi(z) \qquad v(z) = M\,(1 + L\,S\,z)^{1/L}
+```
+
+- **0-19 anni:** standard OMS 2006 e riferimento OMS 2007 per statura e BMI; peso per età fino a 10 anni.
+- **19-82 anni, BMI:** studio LEAD (Ofenheimer 2020, [10.1038/s41430-020-0596-5](https://doi.org/10.1038/s41430-020-0596-5)). Da media $m$ e deviazione standard $\sigma$ di ogni fascia si ricava una curva log-normale: $M = m/\sqrt{q}$, $S = \sqrt{\ln q}$, con $q = 1 + (\sigma/m)^2$.
+
+| Età centrale | 24 | 35 | 45 | 55 | 65 | 75 |
+|---|---:|---:|---:|---:|---:|---:|
+| BMI uomo, media (DS) | 24.2 (3.8) | 25.9 (4.0) | 27.0 (4.2) | 27.8 (4.1) | 28.2 (4.0) | 28.1 (3.7) |
+| BMI donna, media (DS) | 22.6 (4.1) | 23.6 (4.6) | 25.0 (4.9) | 26.0 (5.1) | 27.3 (5.1) | 27.7 (4.9) |
+
+L'area normale $\Phi$ usa le approssimazioni di Abramowitz e Stegun 26.2.17 (percentili) e 7.1.26 (indice infiammatorio). Per l'angolo di fase degli sportivi $\sigma = (p_{95} - p_5)/3.28971$. L'età in mesi è la differenza in giorni divisa per 30.4375.
+
+Le curve disegnate sono il 3°, 15°, 50°, 85° e 97° percentile ($z$ = -1.88079, -1.03643, 0, 1.03643, 1.88079).
+
+### Metabolismo basale
+
+Valori in kcal al giorno.
+
+| Equazione | Uomo | Donna |
+|---|---|---|
+| Mifflin-St Jeor 1990 | 10·P + 6.25·H - 5·a + 5 | 10·P + 6.25·H - 5·a - 161 |
+| Harris-Benedict, revisione di Roza e Shizgal 1984 | 88.362 + 13.397·P + 4.799·H - 5.677·a | 447.593 + 9.247·P + 3.098·H - 4.33·a |
+| Harris-Benedict originale, tra le formule di serie | 66.5 + 13.75·P + 5.003·H - 6.75·a | |
+| Katch-McArdle | 370 + 21.6·FFM | 370 + 21.6·FFM |
+
+**FAO/OMS/UNU 1985**, per fascia di età, sul peso (nel programma indicate come Schofield):
+
+| Età | Uomo | Donna |
+|---|---|---|
+| 0-3 | 60.9·P - 54 | 61·P - 51 |
+| 3-9 | 22.7·P + 495 | 22.5·P + 499 |
+| 10-17 | 17.5·P + 651 | 12.2·P + 746 |
+| 18-29 | 15.3·P + 679 | 14.7·P + 496 |
+| 30-59 | 11.6·P + 879 | 8.7·P + 829 |
+| da 60 | 13.5·P + 487 | 10.5·P + 596 |
+
+**Schofield 1985**, sul peso, da FAO/OMS/UNU 2004 (calcoli rapidi):
+
+| Età | Uomo | Donna |
+|---|---|---|
+| 0-2 | 59.512·P - 30.4 | 58.317·P - 31.1 |
+| 3-9 | 22.706·P + 504.3 | 20.315·P + 485.9 |
+| 10-17 | 17.686·P + 658.2 | 13.384·P + 692.6 |
+| 18-29 | 15.057·P + 692.2 | 14.818·P + 486.6 |
+| 30-59 | 11.472·P + 873.1 | 8.126·P + 845.6 |
+| da 60 | 11.711·P + 587.7 | 9.082·P + 658.5 |
+
+**Schofield 1985 con peso e statura**, da Kruizenga 2016 ([10.1186/s12986-016-0145-3](https://doi.org/10.1186/s12986-016-0145-3)), convertite da MJ a kcal:
+
+| Età | Uomo | Donna |
+|---|---|---|
+| 18-29 | 15.057·P - 0.1004·H + 705.8 | 13.623·P + 2.83·H + 98.2 |
+| 30-59 | 11.472·P - 0.0263·H + 877.2 | 8.126·P + 0.0143·H + 843.7 |
+
+Per il primo anno di vita l'energia è 95 kcal/kg con latte artificiale e 85 kcal/kg con latte materno.
+
+**Peso di riferimento.** A scelta del professionista si usa il peso attuale, quello ideale di Lorentz o quello aggiustato:
+
+```math
+P_{id} = H - 100 - \frac{H - 150}{k} \quad (k = 4 \text{ uomo},\; 2 \text{ donna}) \qquad\qquad P_{agg} = P_{id} + 0.25\,(P - P_{id})
+```
+
+Katch-McArdle usa sempre la massa magra reale, cioè peso attuale e percentuale di grasso: con una percentuale assente o fuori da 2-75% non restituisce alcun valore.
+
+### Fabbisogno e macronutrienti
+
+Con $LAF$ livello di attività fisica e $\Delta$ variazione percentuale scelta dal professionista:
+
+```math
+TDEE = BMR \cdot LAF \cdot \left(1 + \frac{\Delta}{100}\right) \qquad g_k = \frac{TDEE \cdot \%_k}{100\,e_k} \qquad e_{carb} = e_{prot} = 4,\; e_{grassi} = 9 \text{ kcal/g}
+```
+
+| Livello | Sedentario | Poco attivo | Moderato | Attivo | Molto attivo |
+|---|---:|---:|---:|---:|---:|
+| LAF | 1.2 | 1.375 | 1.55 | 1.725 | 1.9 |
+
+- **LAF ora per ora:** media delle attività pesata sulle ore, $LAF = \frac{1}{24}\sum_i PAL_i\,t_i$, calcolata solo se le ore sommano a 24. Valori iniziali modificabili: sonno 0.95, sedentario 1.2, leggera 2.5, moderata 3.5, intensa 6.
+- **Giornate diverse:** riposo -0.15 e allenamento +0.2 rispetto al LAF del piano, entro 1.2-2.4. L'energia segue la proporzione $E_g = E_{piano}\cdot LAF_g / LAF_{piano}$, così deficit o surplus restano uguali.
+- **Riferimenti PAL nei calcoli rapidi:** 1.4, 1.6, 1.8 e 2.0 (EFSA 2013).
+- **Energia e peso:** $\Delta P = \dfrac{7 \cdot \text{settimane} \cdot \Delta kcal}{7700}$, costante convenzionale di Wishnofsky (1958).
+- **Acqua totale di riferimento:** 2500 mL per l'uomo e 2000 mL per la donna, alimenti compresi (EFSA 2010).
+- **Alimento equivalente:** $g_b = g_a \cdot x_a / x_b$, con $x$ energia o macronutriente per 100 g.
+
+Valori nutrizionali di ogni piano, con $q_i$ grammi e $n_i$ contenuto per 100 g: $N = \sum_i n_i\,q_i / 100$. Le ricette sono scomposte negli ingredienti in proporzione alla porzione.
 
 ### Ottimizzazione delle quantità
 
@@ -269,15 +529,291 @@ L'adattamento delle grammature agli obiettivi nutrizionali è formulato come pro
 
 Il risultato è arrotondato a multipli di 5 g e rifinito con una ricerca locale di al massimo 60 passi, che corregge l'errore introdotto dall'arrotondamento. Gli obiettivi non raggiungibili vengono segnalati.
 
-### Movimenti in 3D
+### Copertura dei nutrienti
 
-I movimenti sono file binari `TTF1`: identificatore, posizione dei dati, intestazione JSON con la mappa delle sezioni e blocco numerico letto direttamente come *typed array*. Scheletri e attrezzi sono condivisi tra più movimenti e caricati una sola volta.
+L'apporto medio giornaliero è confrontato con i valori EFSA (AR, PRI, AI, UL) scelti per età, sesso, gravidanza, allattamento e menopausa.
 
-Alle articolazioni le rotazioni sono combinate con interpolazione sferica di quaternioni (*slerp*) attorno al centro del giunto, per evitare la riduzione di volume tipica dell'interpolazione lineare tra matrici. Il rendering usa Three.js su WebGL e le risorse grafiche vengono rilasciate alla chiusura.
+```math
+\%_{rif} = 100\,\frac{\text{apporto}}{T} \qquad T = \begin{cases} PRI & \text{se esiste} \\ AI & \text{altrimenti} \end{cases}
+```
 
-### Lettura dei referti
+| Esito | Condizione |
+|---|---|
+| Sopra il limite | apporto maggiore di UL; per il sodio, oltre l'apporto sicuro e adeguato |
+| Adeguato | apporto pari ad almeno il 95% di $T$ |
+| Da migliorare | sotto il 95% di $T$ ma non sotto AR (con la sola AI: non sotto il 50%) |
+| Insufficiente | sotto AR, oppure sotto il 50% di AI |
+| Dato incompleto | il nutriente è riportato da meno del 25% degli alimenti del database o da meno del 50% del piano in peso |
 
-I referti in PDF sono elaborati interamente nel browser. Il testo viene ricostruito riga per riga e associato agli esami in base al nome e all'unità di misura. I valori sono proposti al professionista, che deve confermarli. I documenti scansionati, privi di testo, non sono supportati.
+I riferimenti per kg si moltiplicano per il peso, quelli per MJ per l'energia del piano (1 kcal = 4.184 kJ). Per vitamina A, niacina, folati e magnesio l'UL non viene applicato, perché riguarda integratori o forme specifiche.
+
+### Indici della dieta
+
+Con $q$ quantità media al giorno. Sotto il 70% di dati disponibili l'indice non esprime un giudizio.
+
+| Indice | Formula | Fonte |
+|---|---|---|
+| Qualità nutrizionale (INQ) | (apporto / riferimento) / (energia / fabbisogno), un valore per nutriente | Hansen 1979 |
+| Adeguatezza mediterranea (MAI) | energia da alimenti mediterranei / energia dagli altri | Alberti-Fidanza 1999 |
+| Carico glicemico (GL) | Σ carboidrati disponibili · GI / 100 | Atkinson 2008 |
+| Indice glicemico (GI) | 100 · GL / Σ carboidrati con GI noto | Atkinson 2008 |
+| Aterogenico (AI) | (C12:0 + 4·C14:0 + C16:0) / (MUFA + PUFA) | Ulbricht e Southgate 1991 |
+| Trombogenico (TI) | (C14:0 + C16:0 + C18:0) / (0.5·MUFA + 0.5·n6 + 3·n3 + n3/n6), in % degli acidi grassi | Ulbricht e Southgate 1991 |
+| Colesterolo e saturi (CSI) | 1.01·saturi (g) + 0.05·colesterolo (mg) | Connor 1986 |
+| Carico acido (PRAL) | 0.49·proteine + 0.037·fosforo - 0.021·potassio - 0.026·magnesio - 0.013·calcio (g e mg) | Remer e Manz 1995 |
+| Capacità antiossidante (ORAC) | Σ ORAC per 100 g · q, solo alimenti vegetali | USDA 2007, tabella ritirata nel 2012 |
+| Omega-6 / omega-3 | (C18:2 + C20:4) / (C18:3 + EPA + DHA) | |
+
+Limite di confronto del CSI: $1.01 \cdot \frac{0.1\,kcal}{9} + 0.05 \cdot 300$, cioè saturi al 10% dell'energia e 300 mg di colesterolo.
+
+**Indice infiammatorio** (Shivappa 2014, [10.1017/S1368980013002115](https://doi.org/10.1017/S1368980013002115)). Sono usati 15 dei 45 componenti; quelli senza dati sufficienti restano esclusi e il massimo teorico viene ricalcolato:
+
+```math
+DII = \sum_k e_k \left( 2\,\Phi\!\left(\frac{x_k - \mu_k}{\sigma_k}\right) - 1 \right)
+```
+
+| Componente | Effetto $e_k$ | Media $\mu_k$ | DS $\sigma_k$ |
+|---|---:|---:|---:|
+| Energia | 0.18 | 2056 | 338 |
+| Proteine | 0.021 | 79.4 | 13.9 |
+| Carboidrati | 0.097 | 272.2 | 40 |
+| Fibre | -0.663 | 18.8 | 4.9 |
+| Grassi totali | 0.298 | 71.4 | 19.4 |
+| Colesterolo | 0.11 | 279.4 | 51.2 |
+| Grassi saturi | 0.373 | 28.6 | 8 |
+| Omega-3 | -0.436 | 1.06 | 1.06 |
+| Omega-6 | -0.159 | 10.8 | 7.5 |
+| Vitamina A | -0.401 | 983.9 | 518.6 |
+| Vitamina C | -0.424 | 118.2 | 43.46 |
+| Vitamina D | -0.446 | 6.26 | 2.21 |
+| Vitamina E | -0.419 | 8.73 | 1.49 |
+| Ferro | 0.032 | 13.35 | 3.71 |
+| Niacina | -0.246 | 25.9 | 11.77 |
+
+### Massimale e carichi
+
+Stima del massimale (1RM) da un carico $w$ sollevato per $r$ ripetizioni. Il risultato è la media delle sette formule; oltre 10 ripetizioni è segnalato come meno affidabile.
+
+| Formula | 1RM |
+|---|---|
+| Epley 1985 | w · (1 + r / 30) |
+| Brzycki 1993 | 36·w / (37 - r) |
+| Lander 1985 | 100·w / (101.3 - 2.67123·r) |
+| Lombardi 1989 | w · r^0.1 |
+| Mayhew 1992 | 100·w / (52.2 + 41.9·e^(-0.055·r)) |
+| O'Conner 1989 | w · (1 + 0.025·r) |
+| Wathan 1994 | 100·w / (48.8 + 53.8·e^(-0.075·r)) |
+
+La percentuale del massimale per $r$ ripetizioni, $p(r)$, è la media delle stesse formule invertite; le ripetizioni possibili a una data percentuale si ottengono per bisezione. Con lo sforzo percepito (RPE) le ripetizioni di riserva sono $RIR = 10 - RPE$:
+
+```math
+\%1RM = 100 \cdot p(r + 10 - RPE) \qquad w = 1RM \cdot \frac{\%1RM}{100} \;\text{ arrotondato a } 2.5 \text{ kg}
+```
+
+**Riscaldamento**, in percentuale del carico di lavoro: 40% × 8, 60% × 5, 75% × 3, 88% × 1 fino a 5 ripetizioni; 40% × 10, 60% × 6, 80% × 3 oltre.
+
+### Volume e carico di allenamento
+
+| Grandezza | Calcolo |
+|---|---|
+| Tonnellaggio | Σ ripetizioni · carico, sulle serie di lavoro |
+| Serie per muscolo | 1 per il muscolo principale, 0.5 per i secondari |
+| Durata della seduta | lavoro + recuperi + 45 s per ogni cambio di esercizio + 15 s nelle superserie + 10 min di riscaldamento e defaticamento; 4 s per ripetizione se manca il tempo di esecuzione |
+| Densità | tonnellaggio / minuti di pesi |
+| Carico interno (sRPE, Foster 2001) | RPE della seduta · minuti |
+| Monotonia (Foster 1998) | media dei carichi dei 7 giorni / deviazione standard |
+| Strain (Foster 1998) | carico settimanale · monotonia |
+| Rapporto acuto:cronico | carico della settimana / media delle 4 precedenti |
+| Variazione settimanale | 100 · (carico - precedente) / precedente |
+
+Avvisi: monotonia oltre 2; rapporto acuto:cronico sotto 0.8, oltre 1.3 e oltre 1.5; aumento settimanale oltre 10% e 30%; più di 10 serie dirette per muscolo in una seduta; seduta oltre 120 minuti; spinta/trazione oltre 1.5; femorali sotto il 40% dei quadricipiti; aerobica sotto 150 minuti a settimana per salute e dimagrimento.
+
+Intervalli di programmazione (ACSM 2009 e 2011, Schoenfeld 2016-2017, Helms 2016, NSCA):
+
+| Obiettivo | Ripetizioni | % 1RM | Recupero (s) | RPE | Serie/sett. principiante | intermedio | avanzato |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Forza | 1-5 | 80-95 | 180-300 | 7-9.5 | 4-10 | 6-14 | 8-16 |
+| Ipertrofia | 6-12 | 65-80 | 60-150 | 7-9.5 | 6-12 | 10-16 | 12-22 |
+| Resistenza muscolare | 12-25 | 40-65 | 30-60 | 6-8 | 6-12 | 8-16 | 10-20 |
+| Potenza | 1-5 | 30-60 | 120-300 | 5-7 | 3-8 | 4-10 | 6-12 |
+| Dimagrimento | 8-15 | 55-75 | 30-90 | 6-8 | 4-10 | 6-12 | 8-14 |
+| Salute | 8-15 | 50-70 | 45-90 | 5-7 | 4-8 | 6-12 | 8-14 |
+
+### Progressioni
+
+Per la settimana $i$ ($i = 0$ è quella di partenza), con incremento $\delta$ in kg o in percentuale:
+
+| Modello | Regola |
+|---|---|
+| Lineare | carico + δ·i, oppure carico · (1 + δ·i / 100) |
+| Doppia progressione | con intervallo a-b e L = b - a + 1: ripetizioni a + (i mod L), carico aumentato ⌊i / L⌋ volte |
+| Onda 5/3/1 | training max = 0.9 · 1RM; settimane 65-75-85%, 70-80-90%, 75-85-95%, scarico 40-50-60% |
+| Per sforzo | RPE iniziale + 0.5·i, massimo 9 |
+| Scarico | 60% delle serie, 90% del carico, RPE - 1.5 (minimo 5) |
+
+### Frequenza cardiaca e VO2max
+
+| Frequenza massima | Formula |
+|---|---|
+| Tanaka 2001 (predefinita) | 208 - 0.7·a |
+| Gellish 2007 | 207 - 0.7·a |
+| Nes 2013 | 211 - 0.64·a |
+| Fox 1971 | 220 - a |
+
+Zone da 1 a 5: 50-60, 60-70, 70-80, 80-90 e 90-100%. Con la frequenza a riposo si applica la riserva cardiaca (Karvonen 1957), altrimenti la percentuale della massima:
+
+```math
+FC = FC_{rip} + p\,(FC_{max} - FC_{rip})
+```
+
+**TRIMP** (Banister 1991), con $x$ frazione della riserva cardiaca e $t$ minuti:
+
+```math
+x = \frac{FC_{media} - FC_{rip}}{FC_{max} - FC_{rip}} \qquad TRIMP_{uomo} = t\,x\,0.64\,e^{1.92x} \qquad TRIMP_{donna} = t\,x\,0.86\,e^{1.67x}
+```
+
+**VO₂max** (mL/kg/min), test di Cooper 1968 con $d$ metri in 12 minuti e test di Rockport (Kline 1987) con $t$ minuti per un miglio:
+
+```math
+VO_2max = \frac{d - 504.9}{44.73}
+```
+
+```math
+VO_2max = 132.853 - 0.0769\,(2.20462\,P) - 0.3877\,a + 6.315\,s - 3.2649\,t - 0.1565\,FC
+```
+
+**Indice di Hooper** (1995): somma di sonno, stress, fatica e dolori, da 1 a 7. Fino a 12 buono, fino a 19 attenzione, oltre elevato.
+
+### Dispendio energetico
+
+```math
+kcal = MET \cdot P \cdot \frac{t}{60} \qquad kcal_{nette} = (MET - 1)\cdot P \cdot \frac{t}{60} \qquad MET = \frac{VO_2}{3.5}
+```
+
+Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5\,(RPE - 6)/3$; 5 se non è indicato.
+
+Equazioni ACSM, con $v$ velocità in m/min, $g$ pendenza in frazione e $W$ potenza in watt:
+
+```math
+VO_{2,cammino} = 0.1\,v + 1.8\,v\,g + 3.5 \qquad VO_{2,corsa} = 0.2\,v + 0.9\,v\,g + 3.5
+```
+
+```math
+VO_{2,bici} = \frac{1.8 \cdot 6.12\,W}{P} + 7 \qquad kcal = \frac{VO_2 \cdot P}{1000}\cdot 5\,t
+```
+
+<details>
+<summary>Valori MET (Compendium of Physical Activities, Ainsworth 2011)</summary>
+
+| Attività | MET |
+|---|---:|
+| Allenamento con i sovraccarichi, sforzo leggero/moderato | 3.5 |
+| Allenamento con i sovraccarichi, sforzo intenso | 6 |
+| Circuit training, sforzo moderato | 4.3 |
+| Circuit training, intenso | 8 |
+| Callistenia, sforzo leggero/moderato | 3.8 |
+| Callistenia, intenso | 8 |
+| Camminata 3,2 km/h (2 mph) | 2.8 |
+| Camminata 4,8 km/h (3 mph) | 3.5 |
+| Camminata 5,6 km/h (3,5 mph) | 4.3 |
+| Camminata veloce 6,4 km/h (4 mph) | 5 |
+| Camminata molto veloce 7,2 km/h (4,5 mph) | 7 |
+| Corsa 6,4 km/h (4 mph) | 6 |
+| Corsa 8,0 km/h (5 mph) | 8.3 |
+| Corsa 9,7 km/h (6 mph) | 9.8 |
+| Corsa 11,3 km/h (7 mph) | 11 |
+| Corsa 12,9 km/h (8 mph) | 11.8 |
+| Corsa 14,5 km/h (9 mph) | 12.8 |
+| Corsa 16,1 km/h (10 mph) | 14.5 |
+| Bici su strada, ritmo turistico (sotto 16 km/h) | 4 |
+| Bici su strada, ritmo moderato (19-22 km/h) | 8 |
+| Bici su strada, sostenuta (22-25 km/h) | 10 |
+| Bici su strada, molto veloce (26-30 km/h) | 12 |
+| Cyclette leggera (50-89 W) | 4.8 |
+| Cyclette moderata (90-100 W) | 6.8 |
+| Cyclette intensa (101-160 W) | 8.8 |
+| Cyclette molto intensa (161-200 W) | 11 |
+| Vogatore leggero (50 W) | 4.8 |
+| Vogatore moderato (100 W) | 7 |
+| Vogatore intenso (150 W) | 8.5 |
+| Vogatore molto intenso (200 W) | 12 |
+| Ellittica, sforzo generale | 5 |
+| Stair climber (scale), generale | 9 |
+| Salto con la corda lento | 8.8 |
+| Salto con la corda moderato | 11.8 |
+| Salto con la corda veloce | 12.3 |
+| Nuoto stile libero, leggero/moderato | 5.8 |
+| Nuoto stile libero, intenso | 9.8 |
+| Stretching / hatha yoga | 2.3 |
+| Pilates | 3 |
+
+</details>
+
+### Conversioni degli esami
+
+I valori dei referti sono riportati all'unità di partenza di URBIOS.
+
+| Esame | Da | A | Fattore |
+|---|---|---|---|
+| Glicemia | mmol/L | mg/dL | × 18.016 |
+| Emoglobina glicata | mmol/mol | % | × 0.09148 + 2.152 |
+| Insulina | pmol/L | µU/mL | / 6 |
+| Colesterolo totale, HDL, LDL | mmol/L | mg/dL | × 38.67 |
+| Trigliceridi | mmol/L | mg/dL | × 88.57 |
+| Creatinina | µmol/L | mg/dL | / 88.42 |
+| Urea | mmol/L | mg/dL | × 6.006 |
+| Acido urico | µmol/L | mg/dL | / 59.48 |
+| Bilirubina | µmol/L | mg/dL | / 17.1 |
+| Calcio | mmol/L · mEq/L | mg/dL | × 4.008 · × 2.004 |
+| Magnesio | mmol/L · mEq/L | mg/dL | × 2.431 · × 1.215 |
+| Fosforo | mmol/L | mg/dL | × 3.097 |
+| Ferro | µmol/L | µg/dL | × 5.585 |
+| Vitamina D 25-OH | nmol/L | ng/mL | / 2.496 |
+| Vitamina B12 | pmol/L | pg/mL | × 1.355 |
+| Folati | nmol/L | ng/mL | / 2.266 |
+| FT3 | pmol/L | pg/mL | / 1.536 |
+| FT4 | pmol/L | ng/dL | / 12.87 |
+| Testosterone | nmol/L | ng/dL | × 28.84 |
+| Estradiolo | pmol/L | pg/mL | / 3.671 |
+
+### Statistica
+
+L'area Ricerca calcola le distribuzioni con le funzioni gamma e beta incomplete (Numerical Recipes). Con $\bar{x}$ media, $s$ deviazione standard campionaria e $n$ numerosità:
+
+```math
+s^2 = \frac{\sum (x_i - \bar{x})^2}{n-1} \qquad IC_{95\%} = \bar{x} \pm t_{0.975,\,n-1}\,\frac{s}{\sqrt{n}} \qquad CV = 100\,\frac{s}{|\bar{x}|}
+```
+
+I quantili seguono il tipo 7 (R ed Excel); asimmetria e curtosi sono quelle campionarie.
+
+| Analisi | Statistica | Dimensione dell'effetto |
+|---|---|---|
+| Shapiro-Wilk (Royston, AS R94) | W, da 3 a 5000 valori | |
+| t di Welch | (x̄₁ - x̄₂) / √(s₁²/n₁ + s₂²/n₂), gradi di libertà di Welch-Satterthwaite | d di Cohen, g di Hedges = d·(1 - 3 / (4N - 9)) |
+| t di Student | (x̄₁ - x̄₂) / √(sₚ²·(1/n₁ + 1/n₂)) | d di Cohen, g di Hedges |
+| t per dati appaiati | d̄ / (s_d / √n) | dz = d̄ / s_d |
+| t a un campione | (x̄ - μ₀) / (s / √n) | d = (x̄ - μ₀) / s |
+| Mann-Whitney | U = R₁ - n₁(n₁ + 1)/2, approssimazione normale con correzione per continuità e pari merito | r = abs(z) / √N |
+| Wilcoxon | somma dei ranghi positivi, media n(n + 1)/4, varianza n(n + 1)(2n + 1)/24 corretta per i pari merito | r = abs(z) / √n |
+| ANOVA a una via | F = (SSB / (k - 1)) / (SSW / (N - k)) | η² = SSB / (SSB + SSW) |
+| Levene (Brown-Forsythe) | ANOVA sugli scarti assoluti dalla mediana | |
+| Kruskal-Wallis | H = 12 / (N(N + 1)) · Σ Rⱼ²/nⱼ - 3(N + 1), corretta per i pari merito | ε² = H·(N + 1) / (N² - 1) |
+| Chi quadro | χ² = Σ (O - E)² / E | V di Cramér = √(χ² / (N·min(r - 1, c - 1))) |
+| Fisher esatto, 2×2 | somma delle probabilità ipergeometriche non superiori a quella osservata | odds ratio = ad / bc |
+| Pearson | r, t = r·√(n - 2) / √(1 - r²), intervallo con trasformazione di Fisher | r² |
+| Spearman | Pearson sui ranghi medi | ρ |
+
+**Regressione lineare** semplice e multipla ai minimi quadrati:
+
+```math
+\hat{\beta} = (X^T X)^{-1} X^T y \qquad R^2 = 1 - \frac{SS_{res}}{SS_{tot}} \qquad R^2_{corr} = 1 - (1 - R^2)\,\frac{n-1}{n-p} \qquad SE_j = \sqrt{\hat{\sigma}^2 \left[(X^T X)^{-1}\right]_{jj}}
+```
+
+### Formule personalizzate
+
+Il professionista può aggiungere le proprie equazioni. Il testo non viene eseguito come codice: un interprete dedicato (`src/logic/espressione.js`) ne riconosce la grammatica e ammette solo numeri, dati della visita, operatori, confronti, condizioni, variabili locali e un elenco chiuso di funzioni matematiche. Cicli, accesso a oggetti, rete o pagina non fanno parte del linguaggio. Una formula non valida viene segnalata al salvataggio e non produce alcun risultato.
+
+I test confrontano le formule di serie e 3.000 espressioni generate casualmente con il risultato di riferimento.
 
 ## Verifiche
 
@@ -362,6 +898,8 @@ K = L_{150} \cup G_{60} \cup U
 ```
 
 $L_{150}$ sono le 150 versioni più recenti, $G_{60}$ l'ultima versione di ciascuno degli ultimi 60 giorni di lavoro e $U$ le versioni di altri dispositivi non ancora unite, che la pulizia automatica non elimina. Ogni versione è compressa e cifrata con AES-256-GCM: se è danneggiata viene riconosciuta e ignorata.
+
+Prima di sostituire l'archivio, URBIOS rilegge la versione precedente nello Storico. Se manca o è danneggiata, il contenuto che sta per essere sostituito resta nel file di riserva.
 
 L'archivio ricorda la catena $H$ delle ultime 2.000 revisioni e di tutte quelle ancora presenti nello Storico. Una versione $k$ è quindi considerata non unita solo se manca dalla catena:
 
@@ -493,7 +1031,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.10, in sviluppo attivo.
+Versione 1.0.11, in sviluppo attivo.
 
 ## Avvertenza
 

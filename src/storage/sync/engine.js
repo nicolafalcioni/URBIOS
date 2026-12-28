@@ -7,7 +7,7 @@ import { normalizeDb, SCHEMA_VERSION } from '../schema.js';
 import { MAIN, BACKUP, writeFolder } from '../folder.js';
 import { merge3, equal, warnings } from './merge.js';
 import { splitSync, stamp, union, head, accorcia, MAX } from './lineage.js';
-import { historyDir, readEntry, writeEntry, listVersions, readVersion, saveVersion, dailyCopy, daUnire, prune, protect } from './history.js';
+import { historyDir, readEntry, writeEntry, listVersions, readVersion, saveVersion, versioneIntera, dailyCopy, daUnire, prune, protect } from './history.js';
 
 const fail = (code) => Object.assign(new Error(code), { code });
 const stampNow = () => new Date().toISOString().replace(/[:.]/g, '-');
@@ -75,9 +75,10 @@ export const save = async ({ dir, crypt, data, sync, mtime }) => {
         console.error('Storico non aggiornato', e); // fermarsi vorrebbe dire non salvare il lavoro di adesso
         storico = false;
     }
-    // l'archivio che si sta per coprire è nello Storico? Se no resta nella copia di riserva (mai in chiaro, se c'è la password)
+    // l'archivio che si sta per coprire è nello Storico, intero? Se no resta nella copia di riserva (mai in chiaro, se c'è la password)
     let precedente = null;
-    if (main && !(storico && versions.some((v) => v.rev === head(sync)))) {
+    const coperta = versions.find((v) => v.rev === head(sync));
+    if (main && !(storico && coperta && (await versioneIntera(dir, coperta, crypt.master)))) {
         const text = await main.text();
         try { if (!crypt.master || parseArchiveText(text).encrypted) precedente = text; } catch { /* rovinato: non è una copia da tenere */ }
     }

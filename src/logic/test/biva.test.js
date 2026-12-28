@@ -1,7 +1,7 @@
 // node --test src/logic/test/biva.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stimaBiva, gruppiBiva, leggiVettore } from '../biva.js';
+import { stimaBiva, gruppiBiva, leggiVettore, notaBiva } from '../biva.js';
 import { graficiBiva, colonneSvg, vettoreSvg } from '../bivaGrafici.js';
 import { POPULATIONS } from '../db_defaults.js';
 
@@ -61,4 +61,17 @@ test('disegni: completi per gli adulti, mai numeri rotti', () => {
     assert.deepEqual(graficiBiva(null), []);
     const s = stimaBiva(uomo, { sesso: 'M', eta: 35 }).stime;
     assert.equal((colonneSvg([{ nome: 'a', s }, { nome: 'b', s }]).match(/<rect/g) || []).length, 6);
+});
+test('età fuori da quella dello studio: il numero resta, ma è scritto accanto', () => {
+    const note = (eta, sport = '') => {
+        const b = stimaBiva({ ...uomo, biva_sport: sport }, { sesso: 'M', eta });
+        const righe = Object.fromEntries(gruppiBiva(b).flatMap((g) => g.righe).map((r) => [r.k, r]));
+        assert.equal(/studiata a/.test(notaBiva(b)), Object.keys(b.fuori).length > 0);
+        Object.values(righe).forEach((r) => assert.ok(r.v));
+        return ['tbw', 'ffm', 'fm', 'ecw', 'icw', 'bcm', 'smm', 'asmm'].filter((k) => /studiata a/.test(righe[k]?.nota || ''));
+    };
+    const casi = [[12, []], [17, []], [18, ['ecw', 'icw', 'bcm', 'asmm']], [19, ['ecw', 'icw', 'bcm', 'asmm']], [20, ['asmm']], [21, ['asmm']], [22, []], [59, []], [60, []], [73, []], [74, ['ecw', 'icw', 'bcm']], [86, ['ecw', 'icw', 'bcm']], [87, ['ecw', 'icw', 'bcm', 'smm']], [94, ['ecw', 'icw', 'bcm', 'smm']], [95, ['tbw', 'ffm', 'fm', 'ecw', 'icw', 'bcm', 'smm']]];
+    casi.forEach(([eta, attese]) => assert.deepEqual(note(eta), attese, `${eta} anni`));
+    assert.deepEqual(note(19, '1'), ['asmm']);
+    assert.equal(stimaBiva(uomo, { sesso: 'M', eta: 80 }).fuori.ecw, '20-73');
 });

@@ -22,3 +22,13 @@ for (const [nome, formula, dati, atteso] of CASI) {
         assert.ok(Math.abs(kcal - atteso) < 0.5, `atteso ${atteso}, ottenuto ${kcal}`);
     });
 }
+
+test('Katch-McArdle: conta la massa magra di oggi, qualunque peso di riferimento si scelga', () => {
+    const dati = { sex: 'M', age: 40, weight: 100, height: 180, fatPct: '30', formula: 'katch' };
+    ['actual', 'ideal', 'adjusted', undefined].forEach((weightTarget) => assert.equal(Math.round(calculateRMR({ ...dati, weightTarget })), 1882));
+    assert.equal(Math.round(calculateRMR({ ...dati, formula: 'mifflin', weightTarget: 'ideal' })), Math.round(10 * 72.5 + 6.25 * 180 - 200 + 5));
+});
+
+test('Katch-McArdle senza una percentuale di grasso credibile non si calcola', () => {
+    ['', undefined, null, 'x', 0, 0.3, -5, 90].forEach((fatPct) => assert.equal(calculateRMR({ sex: 'M', age: 35, weight: 75, height: 180, fatPct, formula: 'katch' }), 0, String(fatPct)));
+});

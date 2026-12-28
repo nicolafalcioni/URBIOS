@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDir } from './fakeDir.js';
-import { save } from '../engine.js';
+import { readSource, save } from '../engine.js';
 import { historyDir, listVersions, protect, readVersion, saveVersion } from '../history.js';
 import { stamp } from '../lineage.js';
 import { BACKUP, MAIN } from '../../folder.js';
@@ -78,4 +78,32 @@ test('una versione rovinata non impedisce di cifrare le altre', async (t) => {
     h.put(prima, h.read(prima).slice(0, 40));
     assert.equal(await protect(dir, master, keyBlock), false);
     assert.deepEqual(inChiaro(h), [prima]);
+});
+
+test('nello Storico la versione di prima c’è ma è rovinata: resta nella riserva', async (t) => {
+    zitto(t);
+    for (const password of [false, true]) for (const guasto of [(x) => x.slice(0, x.length >> 1), () => '', (x) => x.replace(/(.{40})(.)/, (_, a, c) => a + (c === 'A' ? 'B' : 'A'))]) {
+        const { master, keyBlock } = password ? await createVault('password di prova') : { master: null, keyBlock: null };
+        const nota2 = async (text) => { const p = parseArchiveText(text); return (p.encrypted ? (await readSource(text, { master, keyBlock })).data : p.data).pazienti[0].note; };
+        const m = { dir: fakeDir(), crypt: { master, keyBlock }, data: inizio(), sync: {}, mtime: null };
+        Object.assign(m, await save(m));
+        const h = await historyDir(m.dir), [v] = await listVersions(m.dir);
+        h.put(v.name, guasto(h.read(v.name)));
+        await scrivi(m, 'B');
+        assert.deepEqual([await nota2(m.dir.read(MAIN)), await nota2(m.dir.read(BACKUP))], ['B', 'A']);
+        await scrivi(m, 'C'); // la versione B è intera: tutto torna normale
+        assert.deepEqual([await nota2(m.dir.read(MAIN)), await nota2(m.dir.read(BACKUP))], ['C', 'C']);
+    }
+});
+
+test('una versione rovinata si riscrive, una intera no', async () => {
+    const dir = fakeDir(), h = await historyDir(dir), db = inizio(), sync = stamp({}, db);
+    await saveVersion(dir, { ...db, sync }, null);
+    const [v] = await listVersions(dir), buona = h.files.get(v.name);
+    await saveVersion(dir, { ...db, sync }, null);
+    assert.equal(h.files.get(v.name), buona);
+    h.put(v.name, buona.text.slice(0, 50));
+    await saveVersion(dir, { ...db, sync }, null);
+    assert.equal((await listVersions(dir)).length, 1);
+    assert.equal((await readVersion(dir, v, null)).pazienti[0].note, 'A');
 });

@@ -127,6 +127,8 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     if (!(n(calcData.age) > 0)) missing.push('età');
     if (!(n(calcData.weight) > 0)) missing.push('peso');
     if (!(n(calcData.height) > 0)) missing.push('altezza');
+    const katch = calcData.formula === 'katch';
+    const senzaGrasso = katch && !(n(calcData.fatPct) >= 2 && n(calcData.fatPct) <= 75);
     const macroOk = sumPct(calcData.macroTargets) === 100;
     // con LAF differenziato l'obiettivo si vede giornata per giornata, non solo per la giornata media
     const perDay = diff && dayList.length > 1 && base > 0;
@@ -387,7 +389,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
 
             <section className="dg-card gs-goal">
                 <Title info="Si parte dal fabbisogno di mantenimento (metabolismo basale × attività). Dimagrire toglie una percentuale, mettere massa la aggiunge.">Obiettivo</Title>
-                {!base && <p className="dg-warn" style={{ marginTop: 0, marginBottom: 12 }}>{missing.length ? `Completa ${missing.join(', ')} per calcolare il fabbisogno.` : 'Scegli quanto è attivo (punto 2) per calcolare il fabbisogno.'}</p>}
+                {!base && <p className="dg-warn" style={{ marginTop: 0, marginBottom: 12 }}>{missing.length ? `Completa ${missing.join(', ')} per calcolare il fabbisogno.` : senzaGrasso ? <>Katch-McArdle parte dalla massa magra: serve la % di massa grassa. <button type="button" className="dg-link" onClick={() => setShowCalc(true)}>Scrivila qui</button></> : 'Scegli quanto è attivo (punto 2) per calcolare il fabbisogno.'}</p>}
                 {base > 0 && (
                     <div className="flex items-center gap-2 mb-3">
                         <p className="text-[14px]">
@@ -416,6 +418,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                         </option>
                     ))}
                 </select>
+                {katch ? <p className="dg-hint mt-4">Katch-McArdle usa il peso di oggi e la % di massa grassa: il peso ideale o aggiustato qui non conta.</p> : <>
                 <button type="button" className="fld-label mt-4 !flex items-center gap-1.5 !py-1" onClick={() => setPesoInfo(!pesoInfo)} aria-expanded={pesoInfo}>
                     Peso di riferimento <i className="ph ph-info text-[18px]" style={{ color: pesoInfo ? 'var(--ink)' : 'var(--muted)' }}></i>
                 </button>
@@ -444,7 +447,8 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                         </Chip>
                     ))}
                 </div>
-                {(calcData.formula || 'mifflin') === 'katch' && (
+                </>}
+                {katch && (
                     <div className="mt-3" style={{ maxWidth: 220 }}>
                         <Field label="Massa grassa" unit="%" value={calcData.fatPct} onChange={(v) => set({ fatPct: v })} />
                     </div>

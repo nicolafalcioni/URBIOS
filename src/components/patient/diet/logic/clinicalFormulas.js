@@ -28,7 +28,8 @@ export const calculateRMR = (data) => {
         case 'harris':
             return sex === 'M' ? 88.362 + 13.397 * w + 4.799 * h - 5.677 * a : 447.593 + 9.247 * w + 3.098 * h - 4.33 * a;
         case 'katch':
-            return 370 + 21.6 * (w * (1 - f / 100));
+            // dalla massa magra che si ha davvero: peso di oggi, mai ideale o aggiustato. Senza una % di grasso credibile non si calcola
+            return f >= 2 && f <= 75 ? 370 + 21.6 * actualW * (1 - f / 100) : 0;
         case 'fao_0_12_formula':
             return w * 95;
         case 'fao_0_12_breast':

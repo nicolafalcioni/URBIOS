@@ -6,7 +6,7 @@ export const FORMULA_PROMPT = `Genera una formula JavaScript basata su queste sp
 2. Matematica: usa l'oggetto "util" (es. util.pow, util.sqrt, util.log10). NON usare "Math.".
 3. Output: restituisci SOLO la stringa dell'espressione (es. data.a + data.b).
 4. Condizioni: per differenze M/F usa l'operatore ternario (data.sesso === 'M' ? uomo : donna).
-5. Funzioni: per logiche complesse usa (function(){ ... })().
+5. Funzioni: per logiche complesse usa (function(){ ... })(), solo con const, let, if / else e return. Niente cicli, array, oggetti o altre funzioni.
 
 ### VARIABILI DISPONIBILI (data.nome_variabile):
 - BASE: peso, altezza, eta, sesso ('M' o 'F')

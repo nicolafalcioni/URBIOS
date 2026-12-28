@@ -15,9 +15,11 @@ const DW = {
     F: [[15, 1.1369, 0.0598], [19, 1.1549, 0.0678], [29, 1.1599, 0.0717], [39, 1.1423, 0.0632], [49, 1.1333, 0.0612], [200, 1.1339, 0.0645]],
 };
 
+// null senza età: tutte e tre le formule ne dipendono
 export const estimateFromSkinfolds = (d, sesso, eta) => {
+    if (!(eta > 0)) return null;
     const F = sesso === 'F';
-    const age = eta > 0 ? eta : 30;
+    const age = eta;
     const p = (k) => num(d[k]);
     const has = (keys) => keys.every((k) => p(k) > 0);
     const sum = (keys) => keys.reduce((a, k) => a + p(k), 0);
@@ -42,7 +44,7 @@ export const estimateFromSkinfolds = (d, sesso, eta) => {
 };
 
 // { fm %, fmKg, ffmKg, source: 'A' | 'B' | 'stima' | null, method }
-export const getComposition = (visitData = {}, report = {}, sesso = 'M', eta = 30) => {
+export const getComposition = (visitData = {}, report = {}, sesso = 'M', eta = null) => {
     const peso = num(visitData.peso);
     const pick = (r) => {
         const fm = num(r?.fm_percent);
@@ -63,7 +65,7 @@ export const getComposition = (visitData = {}, report = {}, sesso = 'M', eta = 3
 };
 
 // tutti gli indici che servono a grafici e report
-export const bodyIndices = (visitData = {}, report = {}, sesso = 'M', eta = 30) => {
+export const bodyIndices = (visitData = {}, report = {}, sesso = 'M', eta = null) => {
     const peso = num(visitData.peso);
     const alt = num(visitData.altezza);
     const h = alt / 100;

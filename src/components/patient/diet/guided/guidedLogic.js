@@ -40,7 +40,7 @@ export const MEAL_PRESETS = {
 export const computeRmr = (calc) => {
     const n = (v) => parseFloat(String(v).replace(',', '.'));
     if (!(n(calc.weight) > 0 && n(calc.height) > 0 && n(calc.age) > 0)) return 0;
-    const v = calculateRMR({ ...calc, weight: n(calc.weight), height: n(calc.height), age: n(calc.age) });
+    const v = calculateRMR({ ...calc, weight: n(calc.weight), height: n(calc.height), age: n(calc.age), fatPct: n(calc.fatPct) });
     return Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
 };
 

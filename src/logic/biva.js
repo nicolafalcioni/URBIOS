@@ -1,10 +1,10 @@
 // Stime dalla bioimpedenza (mano-piede, 50 kHz) e lettura del vettore. Puro (niente React). Test: src/logic/test/biva.test.js
 // Equazioni lette nelle fonti, non a memoria:
 //  acqua totale, massa magra  Sun 2003 (12-94 anni)            doi 10.1093/ajcn/77.2.331
-//  acqua extracellulare       Lukaski e Bolonchuk 1988 (adulti), trascritta in Coratella 2021   doi 10.1111/sms.14033
+//  acqua extracellulare       Lukaski e Bolonchuk 1988 (20-73 anni), trascritta in Coratella 2021   doi 10.1111/sms.14033
 //  sportivi                   Matias 2016 (acqua) e 2021 (massa magra), trascritte in Campa 2024 doi 10.1186/s12967-024-05272-x
 //  muscolo scheletrico        Janssen 2000 (18-86 anni)         doi 10.1152/jappl.2000.89.2.465
-//  muscolo di braccia e gambe Kyle 2003; dai 60 anni Sergi 2015 (italiani)   doi 10.1016/j.clnu.2014.07.010
+//  muscolo di braccia e gambe Kyle 2003 (22-94 anni) doi 10.1016/s0261-5614(03)00048-7; dai 60 anni Sergi 2015 (italiani)   doi 10.1016/j.clnu.2014.07.010
 //  massa cellulare            acqua intracellulare / 0,70 (Wang 2004)   doi 10.1152/ajpendo.00227.2003
 // Sergi 1994 per l'acqua extracellulare è scartata: le fonti ne riportano due versioni diverse.
 import { POPULATIONS } from './db_defaults.js';
@@ -41,6 +41,14 @@ export const leggiVettore = (rH, xcH, pop) => {
         cellule: dentro || Math.abs(lato) < 1 ? 'nella media' : lato > 0 ? 'più della media' : 'meno della media',
     };
 };
+
+// anni delle persone su cui è stata costruita ogni equazione. Fuori da lì il numero resta, ma si dice.
+const etaStudiate = (atleta, eta) => ({
+    ...(atleta ? {} : { tbw: [12, 94], ffm: [12, 94], ecw: [20, 73] }), // per gli sportivi le fonti danno solo l'età media
+    smm: [18, 86],
+    asmm: eta >= 60 ? [60, Infinity] : [22, 94],
+});
+export const fuoriEta = (eta, atleta = false) => Object.fromEntries(Object.entries(etaStudiate(atleta, eta)).filter(([, [da, a]]) => eta < da || eta > a).map(([k, [da, a]]) => [k, `${da}-${a}`]));
 
 // null se mancano Rz e Xc. `stime` è null (con `manca` che dice perché) se i dati non bastano per le equazioni.
 export const stimaBiva = (d = {}, { sesso, eta } = {}) => {
@@ -88,7 +96,7 @@ export const stimaBiva = (d = {}, { sesso, eta } = {}) => {
     if (st.fmPct < 2 || st.fmPct > 70 || tbw >= ffm || (adulto && (st.icw <= 0 || st.bcm >= ffm || st.ecw <= 0)))
         return { ...base, manca: 'I valori non tornano tra loro: ricontrolla Rz, Xc, peso e altezza.' };
     const see = atleta ? { tbw: 2.4, ecw: 1.3, ffm: 2.6 } : M ? { tbw: 3.8, ecw: 1, ffm: 3.9 } : { tbw: 2.6, ecw: 1, ffm: 2.9 };
-    return { ...base, stime: st, errore: { ...see, smm: 2.7, asmm: 1.1 }, fonte: atleta ? 'equazioni per sportivi (Matias 2016 e 2021)' : 'equazioni per la popolazione generale (Sun 2003, Lukaski 1988)' };
+    return { ...base, stime: st, errore: { ...see, smm: 2.7, asmm: 1.1 }, fuori: fuoriEta(eta, atleta), fonte: atleta ? 'equazioni per sportivi (Matias 2016 e 2021)' : 'equazioni per la popolazione generale (Sun 2003, Lukaski 1988)' };
 };
 
 const it = (v, dec = 1) => v.toLocaleString('it-IT', { minimumFractionDigits: dec === 2 ? 2 : 0, maximumFractionDigits: dec });
@@ -98,14 +106,16 @@ export const gruppiBiva = (b) => {
     if (!b) return [];
     const s = b.stime;
     const r = (k, l, v, u, nota = '', dec = 1) => (Number.isFinite(v) ? { k, l, v: it(v, dec), u, nota } : null);
-    const piu = (k) => (b.errore?.[k] ? `± ${it(b.errore[k])}` : '');
+    const fuori = (k) => (b.fuori?.[k] ? `studiata a ${b.fuori[k]} anni` : ''); // l'età del paziente è fuori da quella dello studio
+    const piu = (k) => fuori(k) || (b.errore?.[k] ? `± ${it(b.errore[k])}` : '');
+    const con = (nota, k) => [nota, fuori(k)].filter(Boolean).join(' · ');
     const gruppi = [];
     if (s)
         gruppi.push(
-            { titolo: 'Acqua', righe: [r('tbw', 'Acqua totale', s.tbw, 'L', `${it(s.tbwPct, 0)}% del peso · ${piu('tbw')}`), r('ecw', 'Fuori dalle cellule', s.ecw, 'L', `${it(s.ecwPct || 0, 0)}% dell’acqua · ${piu('ecw')}`), r('icw', 'Dentro le cellule', s.icw, 'L', `${it(s.icwPct || 0, 0)}% dell’acqua`)] },
-            { titolo: 'Cellule', righe: [r('bcm', 'Massa cellulare', s.bcm, 'kg', `${it(s.bcmPct || 0, 0)}% della massa magra`), r('bcmi', 'Indice di massa cellulare', s.bcmi, 'kg/m²'), r('ecm', 'Massa extracellulare', s.ecm, 'kg'), r('ecmBcm', 'Extracellulare / cellulare', s.ecmBcm, '', '', 2)] },
+            { titolo: 'Acqua', righe: [r('tbw', 'Acqua totale', s.tbw, 'L', `${it(s.tbwPct, 0)}% del peso · ${piu('tbw')}`), r('ecw', 'Fuori dalle cellule', s.ecw, 'L', `${it(s.ecwPct || 0, 0)}% dell’acqua · ${piu('ecw')}`), r('icw', 'Dentro le cellule', s.icw, 'L', con(`${it(s.icwPct || 0, 0)}% dell’acqua`, 'ecw'))] },
+            { titolo: 'Cellule', righe: [r('bcm', 'Massa cellulare', s.bcm, 'kg', con(`${it(s.bcmPct || 0, 0)}% della massa magra`, 'ecw')), r('bcmi', 'Indice di massa cellulare', s.bcmi, 'kg/m²'), r('ecm', 'Massa extracellulare', s.ecm, 'kg'), r('ecmBcm', 'Extracellulare / cellulare', s.ecmBcm, '', '', 2)] },
             { titolo: 'Muscolo', righe: [r('smm', 'Muscolo scheletrico', s.smm, 'kg', piu('smm')), r('asmm', 'Muscolo di braccia e gambe', s.asmm, 'kg', piu('asmm')), r('asmi', 'Indice muscolare', s.asmi, 'kg/m²')] },
-            { titolo: 'Magra e grassa', righe: [r('ffm', 'Massa magra', s.ffm, 'kg', piu('ffm')), r('fm', 'Massa grassa', s.fm, 'kg', `${it(s.fmPct)}% del peso`), r('ffmi', 'Indice di massa magra', s.ffmi, 'kg/m²'), r('fmi', 'Indice di massa grassa', s.fmi, 'kg/m²'), r('bmr', 'Metabolismo a riposo', s.bmr, 'kcal', '', 0)] }
+            { titolo: 'Magra e grassa', righe: [r('ffm', 'Massa magra', s.ffm, 'kg', piu('ffm')), r('fm', 'Massa grassa', s.fm, 'kg', con(`${it(s.fmPct)}% del peso`, 'ffm')), r('ffmi', 'Indice di massa magra', s.ffmi, 'kg/m²'), r('fmi', 'Indice di massa grassa', s.fmi, 'kg/m²'), r('bmr', 'Metabolismo a riposo', s.bmr, 'kcal', '', 0)] }
         );
     const v = b.vettore;
     gruppi.push({
@@ -119,4 +129,4 @@ export const gruppiBiva = (b) => {
     });
     return gruppi.map((g) => ({ ...g, righe: g.righe.filter(Boolean) })).filter((g) => g.righe.length);
 };
-export const notaBiva = (b) => (b?.stime ? `Stime da resistenza e reattanza a 50 kHz, ${b.fonte}. Non valgono in gravidanza o con edemi: conta l’andamento tra una visita e l’altra, misurando sempre allo stesso modo.` : '');
+export const notaBiva = (b) => (b?.stime ? `Stime da resistenza e reattanza a 50 kHz, ${b.fonte}. Non valgono in gravidanza o con edemi: conta l’andamento tra una visita e l’altra, misurando sempre allo stesso modo.${Object.keys(b.fuori || {}).length ? ' Dove è scritto «studiata a», l’età del paziente è fuori da quella delle persone dello studio: il valore è solo indicativo.' : ''}` : '');

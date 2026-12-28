@@ -41,6 +41,7 @@ export const metabolismi = ({ sesso, eta, peso, altezza, fm, quale = 'actual' })
         const manca = f.serve.filter((k) => !(d[k] > 0) && !(k === 'eta' && d.eta === 0));
         if (manca.length) return { ...f, scritta: '', kcal: null, manca: `manca ${manca.map((k) => NOMI[k]).join(' e ')}` };
         if (f.eta && !f.eta(d.eta)) return { ...f, scritta: '', kcal: null, manca: 'ricavata sugli adulti' };
+        if (f.id === 'katch' && !(d.fm >= 2 && d.fm <= 75)) return { ...f, scritta: '', kcal: null, manca: 'massa grassa % da ricontrollare' };
         if (f.id === 'schofield') { const [a, b] = fasciaS(d.eta)[sesso === 'F' ? 2 : 1]; return { ...f, scritta: f.scritta(d), kcal: a * d.kg + b }; }
         // la formula dell'app vuole un'altezza per partire: dove non serve se ne passa una qualsiasi
         return { ...f, scritta: f.scritta(d), kcal: calculateRMR({ sex: sesso, age: d.eta, weight: d.kg, height: d.altezza || 170, fatPct: d.fm, formula: idApp(f.id, d.eta), weightTarget: 'actual' }) };

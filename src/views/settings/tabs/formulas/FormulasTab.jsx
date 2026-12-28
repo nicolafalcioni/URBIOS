@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Page, Group, Btn, IconBtn, Field, Select, Note } from '../../ui/kit';
 import { copyText } from '../../ui/clipboard';
 import { FORMULA_PROMPT } from './formulaPrompt';
+import { erroreFormula } from '../../../../logic/espressione';
 import { ask } from '../../../../components/ui/ask';
 
 const CATEGORIES = ['Generale', 'Densità Corporea', 'BIVA', 'Metabolismo', 'Formule Pliche', 'Conversione %FM'];
@@ -17,6 +18,8 @@ export const FormulasTab = ({ db, onUpdateDb }) => {
 
     const add = () => {
         if (!draft.titolo || !draft.equazione) return alert('Inserisci almeno titolo ed equazione.');
+        const errore = erroreFormula(draft.equazione);
+        if (errore) return alert(`Questa equazione non si legge: ${errore}.`);
         onUpdateDb((prev) => ({ ...prev, formule: [{ ...draft, id: Date.now() }, ...(prev.formule || [])] }));
         setDraft(EMPTY);
         setAdding(false);
@@ -80,6 +83,7 @@ export const FormulasTab = ({ db, onUpdateDb }) => {
                                 <span className="st-tag">{f.categoria}</span>
                                 <p className="mt-1.5 text-[15px] font-semibold text-[color:var(--ink)]">{f.titolo}</p>
                                 <div className="st-code">{f.equazione}</div>
+                                {erroreFormula(f.equazione) && <p className="st-hint" style={{ color: 'var(--bad)' }}>Non si legge e non viene usata: {erroreFormula(f.equazione)}.</p>}
                                 {f.note && <p className="st-hint">{f.note}</p>}
                             </div>
                         ))}

@@ -1,3 +1,5 @@
+import { DatoMancante, leggiFormula } from './espressione.js';
+
 // Calcola Z per il grafico 3D (Probability Density)
 export function getBivariateZ(x, y, mx, my, sx, sy, r) {
     let z_exp = Math.pow((x - mx) / sx, 2) + Math.pow((y - my) / sy, 2) - 2 * r * ((x - mx) / sx) * ((y - my) / sy);
@@ -33,29 +35,15 @@ export function getEllipsePoints(mx, my, sx, sy, r, confidence) {
     return { x, y, z_floor };
 }
 
-// Esegue le formule personalizzate salvate nel DB
+// Calcola le formule salvate nell'archivio (`data` = misure e dati della visita). null = non si può calcolare.
+// Il testo non viene eseguito: lo legge l'interprete di espressione.js.
 export const calculateEquation = (code, data) => {
+    if (!code || !String(code).trim()) return null;
     try {
-        if (!code || code.trim() === '') return null;
-
-        // 1. Prepara i nomi delle variabili
-        const keys = Object.keys(data);
-        // 2. Prepara i valori
-        const values = Object.values(data);
-
-        // 3. Crea la funzione dinamica
-        // Passiamo "util" come Math per retrocompatibilità se usavi util.log10, altrimenti Math standard
-        // "data" e' l'intero contesto: le formule predefinite lo usano (es. data.logSomma), quelle scritte a mano possono usare i nomi diretti
-        const func = new Function('data', ...keys, 'util', 'Math', `return ${code};`);
-
-        // 4. Esegue
-        const result = func(data, ...values, Math, Math);
-
-        if (isNaN(result) || !isFinite(result)) return null;
-
-        return result;
+        const result = leggiFormula(code)(data);
+        return typeof result === 'number' && Number.isFinite(result) ? result : null;
     } catch (e) {
-        console.error('Errore nella formula:', code, e);
+        if (!(e instanceof DatoMancante)) console.error('Errore nella formula:', code, e);
         return null;
     }
 };

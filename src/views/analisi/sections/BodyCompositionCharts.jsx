@@ -149,7 +149,7 @@ const trendSeries = (patient, visitData, report, sesso, eta, date, compact) => {
         .filter((s) => s.pts.length >= 2);
 };
 
-export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M', eta = 30, only = null, compact = false, patient = null, date = null, columns }) => {
+export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M', eta = null, only = null, compact = false, patient = null, date = null, columns }) => {
     const sx = sesso === 'F' ? 'F' : 'M';
     const show = (id) => !only || only.includes(id);
     const k = useMemo(() => bodyIndices(visitData, report, sx, eta), [visitData, report, sx, eta]);
@@ -210,7 +210,7 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                     </div>
                 </div>
             ) : (
-                <Empty>Inserisci le pliche nella visita: la massa grassa viene calcolata (o stimata) in automatico.</Empty>
+                <Empty>{pliche.length && !(eta > 0) ? 'Per stimare la massa grassa dalle pliche serve la data di nascita: aggiungila in anagrafica.' : 'Inserisci le pliche nella visita: la massa grassa viene calcolata (o stimata) in automatico.'}</Empty>
             )}
         </Card>,
         hasFm

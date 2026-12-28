@@ -13,6 +13,7 @@ export const ResultBlock = ({ title, config, setConfig, formuleDensita, formuleC
     // senza pliche inserite le formule darebbero valori privi di senso (es. massa grassa negativa): non si calcola nulla
     const hasPliche = (parseFloat(calculationContext.sommaPliche) || 0) > 0;
     const dc = formulaDensita && hasPliche ? calculateEquation(formulaDensita.equazione, calculationContext) : null;
+    const senzaEta = hasPliche && formulaDensita && !(calculationContext.eta > 0) && /\beta\b/.test(formulaDensita.equazione);
     const convContext = { ...calculationContext, dc: dc };
 
     const formulaConv = formuleConversione.find((f) => f.id === Number(config.convId));
@@ -51,6 +52,7 @@ export const ResultBlock = ({ title, config, setConfig, formuleDensita, formuleC
                 </div>
 
                 {formulaDensita?.note && <p className="text-xs text-[color:var(--muted)]">{formulaDensita.note}</p>}
+                {senzaEta && <p className="text-xs text-[color:var(--warn)]">Questa formula dipende dall’età: aggiungi la data di nascita in anagrafica.</p>}
 
                 {/* SELECT CONVERSIONE */}
                 <div>

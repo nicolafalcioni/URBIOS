@@ -43,13 +43,29 @@ export const listVersions = async (dir) =>
         .filter(Boolean)
         .sort((a, b) => a.at - b.at);
 
-// db = archivio con il suo `sync`; si scrive una volta sola per revisione
+// La versione c'è ed è intera? Il nome non basta: il file può essere rovinato o a metà.
+// (cifrata: basta che il sigillo torni; in chiaro: che si riapra lo zip)
+export const versioneIntera = async (dir, version, master) => {
+    try {
+        const obj = JSON.parse(await readEntry(await historyDir(dir), version.name));
+        if (version.encrypted) await decryptJson(master, obj);
+        else await pipe(b64.dec(obj.z), new DecompressionStream('gzip'));
+        return true;
+    } catch {
+        return false;
+    }
+};
+
+// db = archivio con il suo `sync`; si scrive una volta sola per revisione (di nuovo, se quella che c'è è rovinata)
 export const saveVersion = async (dir, db, master, at = Date.now()) => {
     const rev = db.sync.chain[db.sync.chain.length - 1];
-    if ((await listVersions(dir)).some((v) => v.rev === rev)) return;
+    const gia = (await listVersions(dir)).filter((v) => v.rev === rev);
+    for (const v of gia) if (await versioneIntera(dir, v, master)) return;
+    const estensione = master ? 'vec' : 'ver';
+    const rovinata = gia.find((v) => v.name.endsWith(estensione));
     const z = b64.enc(await pipe(JSON.stringify(db), new CompressionStream('gzip')));
     const text = JSON.stringify(master ? await encryptJson(master, { z }) : { z });
-    await writeEntry(await historyDir(dir), `v_${at.toString(36).padStart(9, '0')}_${rev}.${master ? 'vec' : 'ver'}`, text);
+    await writeEntry(await historyDir(dir), rovinata ? rovinata.name : `v_${at.toString(36).padStart(9, '0')}_${rev}.${estensione}`, text);
 };
 
 // null = non si legge (altra chiave, file incompleto)
