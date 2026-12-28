@@ -15,9 +15,9 @@ const fasciaS = (eta) => [...SCHOFIELD].reverse().find((x) => eta >= x[0]);
 const FAO = [[60, 'schofield_60'], [30, 'schofield_30_59'], [18, 'schofield_18_29'], [10, 'schofield_10_17'], [3, 'schofield_3_9'], [0, 'schofield_0_3']];
 
 export const FORMULE = [
-    { id: 'mifflin', nome: 'Mifflin–St Jeor', fonte: 'Mifflin e altri, 1990 (adulti)', serve: ['sesso', 'peso', 'altezza', 'eta'], eta: adulto, scritta: (d) => `10 × ${it(d.kg, 1)} kg + 6,25 × ${it(d.altezza, 1)} cm − 5 × ${d.eta} anni ${d.sesso === 'M' ? '+ 5' : '− 161'}` },
+    { id: 'mifflin', nome: 'Mifflin–St Jeor', fonte: 'Mifflin e altri, 1990 (19-78 anni)', serve: ['sesso', 'peso', 'altezza', 'eta'], eta: adulto, scritta: (d) => `10 × ${it(d.kg, 1)} kg + 6,25 × ${it(d.altezza, 1)} cm − 5 × ${d.eta} anni ${d.sesso === 'M' ? '+ 5' : '− 161'}` },
     { id: 'harris', nome: 'Harris–Benedict', fonte: 'revisione di Roza e Shizgal, 1984 (adulti)', serve: ['sesso', 'peso', 'altezza', 'eta'], eta: adulto, scritta: (d) => (d.sesso === 'M' ? `88,362 + 13,397 × ${it(d.kg, 1)} kg + 4,799 × ${it(d.altezza, 1)} cm − 5,677 × ${d.eta} anni` : `447,593 + 9,247 × ${it(d.kg, 1)} kg + 3,098 × ${it(d.altezza, 1)} cm − 4,33 × ${d.eta} anni`) },
-    { id: 'katch', nome: 'Katch–McArdle', fonte: 'McArdle, Katch e Katch, 1996 (dalla massa magra)', serve: ['peso', 'fm'], scritta: (d) => `370 + 21,6 × ${it(d.kg * (1 - d.fm / 100), 1)} kg di massa magra` },
+    { id: 'katch', nome: 'Katch–McArdle', fonte: 'Cunningham, 1991, ripresa da McArdle, Katch e Katch (adulti, dalla massa magra)', serve: ['peso', 'fm'], eta: (e) => e == null || !(e >= 0) || adulto(e), scritta: (d) => `370 + 21,6 × ${it(d.kg * (1 - d.fm / 100), 1)} kg di massa magra` },
     { id: 'fao', nome: 'FAO/OMS/UNU', fonte: 'FAO/OMS/UNU, 1985 (per fascia di età, sul peso)', serve: ['sesso', 'peso', 'eta'], scritta: (d) => `equazione per ${fascia(d.eta)}, ${it(d.kg, 1)} kg` },
     { id: 'schofield', nome: 'Schofield', fonte: 'Schofield, 1985, in FAO/OMS/UNU 2004 (per fascia di età, sul peso)', serve: ['sesso', 'peso', 'eta'], scritta: (d) => { const [a, b] = fasciaS(d.eta)[d.sesso === 'F' ? 2 : 1]; return `${it(a, 3)} × ${it(d.kg, 1)} kg ${b < 0 ? '−' : '+'} ${it(Math.abs(b), 1)}`; } },
 ];

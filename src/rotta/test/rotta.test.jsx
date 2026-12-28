@@ -52,6 +52,16 @@ test('metabolismo a riposo: valori calcolati a mano dalle formule pubblicate', (
     vicino(f.fao, 14.7 * 60 + 496, 1, 'FAO/OMS/UNU 1985, donna 18-30');
     assert.ok(!f.katch, 'senza massa grassa Katch–McArdle non si calcola');
 });
+test('metabolismo a riposo: Schofield per ogni fascia, età mancante diversa da zero, adulti e bambini', () => {
+    const di = (sesso, eta, altro = {}) => Object.fromEntries(C.metabolismi({ sesso, eta, peso: 50, altezza: 160, fm: 20, ...altro }).map((x) => [x.id, x]));
+    // FAO/OMS/UNU 2004, tab. 5.2
+    [[0, 59.512, -30.4, 58.317, -31.1], [2, 59.512, -30.4, 58.317, -31.1], [3, 22.706, 504.3, 20.315, 485.9], [9, 22.706, 504.3, 20.315, 485.9], [10, 17.686, 658.2, 13.384, 692.6], [17, 17.686, 658.2, 13.384, 692.6], [18, 15.057, 692.2, 14.818, 486.6], [29, 15.057, 692.2, 14.818, 486.6], [30, 11.472, 873.1, 8.126, 845.6], [59, 11.472, 873.1, 8.126, 845.6], [60, 11.711, 587.7, 9.082, 658.5], [90, 11.711, 587.7, 9.082, 658.5]].forEach(([eta, a, b, c, d]) => {
+        vicino(di('M', eta).schofield.kcal, a * 50 + b, 0.01, `uomo ${eta}`); vicino(di('F', eta).schofield.kcal, c * 50 + d, 0.01, `donna ${eta}`);
+    });
+    [undefined, null, '', ' ', 'abc', NaN, -3].forEach((eta) => { const x = di('M', eta); ['mifflin', 'harris', 'fao', 'schofield'].forEach((k) => { assert.equal(x[k].kcal, null); assert.equal(x[k].manca, 'manca età'); }); vicino(x.katch.kcal, 370 + 21.6 * 40, 0.01); });
+    ['mifflin', 'harris', 'katch'].forEach((k) => { assert.equal(di('M', 17)[k].manca, 'ricavata sugli adulti'); assert.ok(di('M', 18)[k].kcal > 0); });
+    assert.ok(di('F', 40, { altezza: '' }).fao.kcal > 0 && di('F', 40, { altezza: '' }).schofield.kcal > 0, 'sul solo peso l’altezza non serve');
+});
 test('fabbisogno, macro e scenari sono aritmetica e tornano al contrario', () => {
     const t = C.fabbisogno({ rmr: 1700, laf: 1.5, variazione: -300 });
     assert.equal(Math.round(t.tot), 2250);

@@ -4,8 +4,13 @@ export const saveTextFile = async (text, { suggestedName, handle } = {}) => {
     if (typeof window !== 'undefined' && window.showSaveFilePicker) {
         const tryWrite = async (h) => {
             const w = await h.createWritable();
-            await w.write(text);
-            await w.close();
+            try {
+                await w.write(text);
+                await w.close();
+            } catch (e) {
+                await w.abort().catch(() => {}); // come in folder.js
+                throw e;
+            }
             return { ok: true, handle: h, name: h.name, method: 'file' };
         };
         try {

@@ -5,6 +5,7 @@ const missing = () => Object.assign(new Error('NotFoundError'), { name: 'NotFoun
 export const fakeDir = (name = 'Archivio URBIOS') => {
     const files = new Map();
     const dirs = new Map();
+    const aperte = new Set(); // scritture né concluse né annullate
     const fileHandle = (n) => ({
         kind: 'file',
         getFile: async () => {
@@ -14,7 +15,9 @@ export const fakeDir = (name = 'Archivio URBIOS') => {
         },
         createWritable: async () => {
             let text = '';
-            return { write: async (t) => { text += t; }, close: async () => { files.set(n, { text, mtime: ++clock }); }, abort: async () => {} };
+            const w = { write: async (t) => { text += t; }, close: async () => { files.set(n, { text, mtime: ++clock }); aperte.delete(w); }, abort: async () => { aperte.delete(w); } };
+            aperte.add(w);
+            return w;
         },
     });
     return {
@@ -22,6 +25,7 @@ export const fakeDir = (name = 'Archivio URBIOS') => {
         name,
         files,
         dirs,
+        aperte,
         getFileHandle: async (n, o) => {
             if (!files.has(n) && !o?.create) throw missing();
             return fileHandle(n);

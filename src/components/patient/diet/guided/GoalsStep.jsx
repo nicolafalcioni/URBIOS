@@ -5,7 +5,7 @@ import { FootSlot } from '../../shared/GuidedParts';
 import { createPortal } from 'react-dom';
 import { ACTIVITY, GOALS, MACRO_PRESETS, MEAL_PRESETS, typeName, computeRmr, computeTdee, distFor, macroGrams, dayLaf, prefillCalc, sumDist, sumPct, typeTargetKcal, datiDaVisita, visiteConMisure, fmtLong, genId } from './guidedLogic';
 import { dietContext } from '../../../../ai/dietSection';
-import { calculateIdealWeight } from '../logic/clinicalFormulas';
+import { calculateIdealWeight, notaEta } from '../logic/clinicalFormulas';
 
 // Passo 1 — Obiettivi: poche domande in parole semplici; il resto (kcal, macro, pasti) si calcola da solo.
 
@@ -40,14 +40,17 @@ const Field = ({ label, unit, value, onChange, children }) => (
     </div>
 );
 
-// formule del metabolismo basale disponibili (adulti)
+// formule del metabolismo basale disponibili. Gli id schofield_18_29 e simili sono le equazioni FAO/OMS/UNU 1985: restano così per i piani già salvati
 const FORMULAS = [
     ['mifflin', 'Mifflin-St Jeor (consigliata)'],
     ['harris', 'Harris-Benedict'],
     ['katch', 'Katch-McArdle (serve la % di massa grassa)'],
-    ['schofield_18_29', 'Schofield 18-29 anni'],
-    ['schofield_30_59', 'Schofield 30-59 anni'],
-    ['schofield_60', 'Schofield oltre 60 anni'],
+    ['schofield_0_3', 'FAO/OMS/UNU 0-2 anni'],
+    ['schofield_3_9', 'FAO/OMS/UNU 3-9 anni'],
+    ['schofield_10_17', 'FAO/OMS/UNU 10-17 anni'],
+    ['schofield_18_29', 'FAO/OMS/UNU 18-29 anni'],
+    ['schofield_30_59', 'FAO/OMS/UNU 30-59 anni'],
+    ['schofield_60', 'FAO/OMS/UNU da 60 anni'],
     ['schofield_wh_18_29', 'Schofield con altezza 18-29 anni'],
     ['schofield_wh_30_59', 'Schofield con altezza 30-59 anni'],
 ];
@@ -130,6 +133,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     if (!(n(calcData.weight) > 0)) missing.push('peso');
     if (!(n(calcData.height) > 0)) missing.push('altezza');
     const katch = calcData.formula === 'katch';
+    const eta = notaEta(calcData.formula, calcData.age);
     const senzaGrasso = katch && !(n(calcData.fatPct) >= 2 && n(calcData.fatPct) <= 75);
     const macroOk = sumPct(calcData.macroTargets) === 100;
     // con LAF differenziato l'obiettivo si vede giornata per giornata, non solo per la giornata media
@@ -402,6 +406,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                         </button>
                     </div>
                 )}
+                {base > 0 && eta && <p className="dg-warn" style={{ marginTop: 0, marginBottom: 12 }}>{eta} <button type="button" className="dg-link" onClick={() => setShowCalc(true)}>Cambia formula</button></p>}
                 {showCalc &&
                     createPortal(
                         <div className="gs-back" onClick={() => setShowCalc(false)} onKeyDown={(e) => e.key === 'Escape' && setShowCalc(false)}>
@@ -420,6 +425,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                         </option>
                     ))}
                 </select>
+                {eta && <p className="dg-warn" style={{ marginTop: 8, marginBottom: 0 }}>{eta}</p>}
                 {katch ? <p className="dg-hint mt-4">Katch-McArdle usa il peso di oggi e la % di massa grassa: il peso ideale o aggiustato qui non conta.</p> : <>
                 <button type="button" className="fld-label mt-4 !flex items-center gap-1.5 !py-1" onClick={() => setPesoInfo(!pesoInfo)} aria-expanded={pesoInfo}>
                     Peso di riferimento <i className="ph ph-info text-[18px]" style={{ color: pesoInfo ? 'var(--ink)' : 'var(--muted)' }}></i>

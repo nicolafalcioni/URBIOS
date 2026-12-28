@@ -5,7 +5,7 @@ import { fakeDir } from './fakeDir.js';
 import { readSource, save } from '../engine.js';
 import { historyDir, listVersions, protect, readVersion, saveVersion } from '../history.js';
 import { stamp } from '../lineage.js';
-import { BACKUP, MAIN } from '../../folder.js';
+import { BACKUP, MAIN, writeText } from '../../folder.js';
 import { createVault } from '../../cryptoVault.js';
 import { parseArchiveText } from '../../archiveFile.js';
 import { normalizeDb } from '../../schema.js';
@@ -106,4 +106,18 @@ test('una versione rovinata si riscrive, una intera no', async () => {
     await saveVersion(dir, { ...db, sync }, null);
     assert.equal((await listVersions(dir)).length, 1);
     assert.equal((await readVersion(dir, v, null)).pazienti[0].note, 'A');
+});
+
+test('scrittura fermata a metà: si annulla davvero, il file resta com’era e si legge l’errore vero', async () => {
+    const guasto = (dove) => { const dir = fakeDir(), vero = dir.getFileHandle; dir.put('a.json', 'prima'); dir.getFileHandle = async (n, o) => { const h = await vero(n, o); return { ...h, createWritable: async () => Object.assign(await h.createWritable(), dove && { [dove]: async () => { throw new Error('disco pieno'); } }) }; }; return dir; };
+    for (const [dove, prima, errore] of [[null, async () => { throw new Error('CAMBIATO'); }, 'CAMBIATO'], ['write', null, 'disco pieno'], ['close', null, 'disco pieno']]) {
+        const dir = guasto(dove);
+        await assert.rejects(writeText(dir, 'a.json', 'dopo', prima), { message: errore });
+        assert.equal(dir.aperte.size, 0, `${dove || 'prima'}: la scrittura è rimasta aperta`);
+        assert.equal(dir.read('a.json'), 'prima');
+    }
+    const dir = guasto();
+    await writeText(dir, 'a.json', 'dopo');
+    assert.equal(dir.aperte.size, 0);
+    assert.equal(dir.read('a.json'), 'dopo');
 });

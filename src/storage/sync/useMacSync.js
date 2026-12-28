@@ -50,9 +50,11 @@ export const useMacSync = (app) => {
 
     const write = useCallback(async (data, f) => {
         const a = appRef.current;
+        const s = a.sessioneRef.current;
         const x = { ...args(), data };
         const done = await save(x);
         f.mtime = done.mtime;
+        if (s !== a.sessioneRef.current) return; // intanto si è usciti o si è aperto un altro archivio
         a.syncRef.current = done.sync;
         seen.current.senzaStorico = done.storico ? 0 : seen.current.senzaStorico + 1;
         if (seen.current.senzaStorico === 3) setNews('Salvo, ma non riesco a scrivere nella cartella Storico: controlla lo spazio sul computer');
@@ -63,8 +65,11 @@ export const useMacSync = (app) => {
         const a = appRef.current;
         const x = args();
         if (!x) return;
+        const f = a.folderRef.current, s = a.sessioneRef.current;
+        const altro = () => s !== a.sessioneRef.current; // un altro archivio (o nessuno): qui non si tocca più niente
         try {
             const collected = await collect(x);
+            if (altro()) return;
             x.sync = a.syncRef.current = collected.sync; // le versioni riconosciute come già unite non si rileggono più
             seen.current.unreadable = 0;
             // un file che non si unisce si segnala solo se c'è ancora al giro dopo (può essere in arrivo da iCloud)
@@ -74,20 +79,25 @@ export const useMacSync = (app) => {
             if (fresh.length) setNotice(fresh);
             if (!collected.sources.length) {
                 await proteggi(x);
+                if (altro()) return;
                 a.setFolderProblem((p) => (RETRY.includes(p) ? null : p));
                 return;
             }
             const merged = await mergeSources({ ...x, sources: collected.sources });
+            if (altro()) return;
             if (merged.changed && busy()) return; // c'è qualcosa a metà: si riprova al giro dopo
             const done = await commit({ ...x, collected, merged });
-            a.folderRef.current.mtime = done.mtime;
+            f.mtime = done.mtime;
+            if (altro()) return;
             a.syncRef.current = done.sync;
             a.keyBlockRef.current = done.keyBlock;
             a.setFolderProblem(null);
             await a.applied(x.data, merged.data, merged.changed);
+            if (altro()) return;
             if (merged.changed) setEpoch((n) => n + 1);
             if (merged.changed || scelte(merged.conflicts).length) setNews(summary(merged));
         } catch (e) {
+            if (altro()) return;
             console.error('Unione non riuscita', e);
             if (e.code === 'ILLEGGIBILE' && ++seen.current.unreadable < 3) return;
             a.setFolderProblem(PROBLEMS[e.code] || (e.name === 'NotAllowedError' ? 'permesso' : e.code === 'CAMBIATO' ? null : 'errore'));

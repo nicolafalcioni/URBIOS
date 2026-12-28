@@ -548,20 +548,24 @@ Le curve disegnate sono il 3°, 15°, 50°, 85° e 97° percentile ($z$ = -1.880
 
 ### Metabolismo basale
 
-Valori in kcal al giorno. Se il sesso non è indicato, le equazioni che ne dipendono non danno risultato.
+Valori in kcal al giorno, con peso in kg, statura in cm ed età in anni. Se il sesso non è indicato, le equazioni che ne dipendono non danno risultato.
 
-| Equazione | Uomo | Donna |
-|---|---|---|
-| Mifflin-St Jeor 1990 | 10·P + 6.25·H - 5·a + 5 | 10·P + 6.25·H - 5·a - 161 |
-| Harris-Benedict, revisione di Roza e Shizgal 1984 | 88.362 + 13.397·P + 4.799·H - 5.677·a | 447.593 + 9.247·P + 3.098·H - 4.33·a |
-| Harris-Benedict originale, tra le formule di serie | 66.5 + 13.75·P + 5.003·H - 6.75·a | |
-| Katch-McArdle | 370 + 21.6·FFM | 370 + 21.6·FFM |
+Mifflin, Harris-Benedict e Cunningham stimano il dispendio a riposo (REE), FAO/OMS/UNU e Schofield il metabolismo basale (BMR), misurato in condizioni più rigide. Nel calcolo del fabbisogno hanno lo stesso ruolo, ma i valori non sono intercambiabili.
 
-**FAO/OMS/UNU 1985**, per fascia di età, sul peso (nel programma indicate come Schofield):
+| Equazione | Età | Uomo | Donna |
+|---|---|---|---|
+| Mifflin-St Jeor 1990 | 19-78 | 10·P + 6.25·H - 5·a + 5 | 10·P + 6.25·H - 5·a - 161 |
+| Harris-Benedict, revisione di Roza e Shizgal 1984 | adulti | 88.362 + 13.397·P + 4.799·H - 5.677·a | 447.593 + 9.247·P + 3.098·H - 4.33·a |
+| Harris-Benedict 1919, coefficienti arrotondati, tra le formule di serie | adulti | 66.5 + 13.75·P + 5.003·H - 6.75·a | non inclusa |
+| Katch-McArdle (Cunningham 1991) | adulti | 370 + 21.6·FFM | 370 + 21.6·FFM |
+
+Nel piano la formula è scelta dal professionista: se l'età del paziente è fuori da quella dell'equazione compare un avviso, e il valore resta. Nei calcoli rapidi le equazioni degli adulti non si calcolano sotto i 18 anni.
+
+**FAO/OMS/UNU 1985**, per fascia di età, sul peso:
 
 | Età | Uomo | Donna |
 |---|---|---|
-| 0-3 | 60.9·P - 54 | 61·P - 51 |
+| 0-2 | 60.9·P - 54 | 61·P - 51 |
 | 3-9 | 22.7·P + 495 | 22.5·P + 499 |
 | 10-17 | 17.5·P + 651 | 12.2·P + 746 |
 | 18-29 | 15.3·P + 679 | 14.7·P + 496 |
@@ -579,7 +583,7 @@ Valori in kcal al giorno. Se il sesso non è indicato, le equazioni che ne dipen
 | 30-59 | 11.472·P + 873.1 | 8.126·P + 845.6 |
 | da 60 | 11.711·P + 587.7 | 9.082·P + 658.5 |
 
-**Schofield 1985 con peso e statura**, da Kruizenga 2016 ([10.1186/s12986-016-0145-3](https://doi.org/10.1186/s12986-016-0145-3)), convertite da MJ a kcal:
+**Schofield 1985 con peso e statura**, da Kruizenga 2016 ([10.1186/s12986-016-0145-3](https://doi.org/10.1186/s12986-016-0145-3)), convertite da MJ a kcal e disponibili da 18 a 59 anni:
 
 | Età | Uomo | Donna |
 |---|---|---|
@@ -588,13 +592,17 @@ Valori in kcal al giorno. Se il sesso non è indicato, le equazioni che ne dipen
 
 Per il primo anno di vita l'energia è 95 kcal/kg con latte artificiale e 85 kcal/kg con latte materno.
 
-**Peso di riferimento.** A scelta del professionista si usa il peso attuale, quello ideale di Lorentz o quello aggiustato:
+**Peso di riferimento.** Le equazioni sono state ricavate sul peso reale delle persone studiate. A scelta del professionista si può usare anche il peso ideale di Lorentz o quello aggiustato, un adattamento che gli studi originali non hanno validato:
 
 ```math
 P_{id} = H - 100 - \frac{H - 150}{k} \quad (k = 4 \text{ uomo},\; 2 \text{ donna}) \qquad\qquad P_{agg} = P_{id} + 0.25\,(P - P_{id})
 ```
 
-Katch-McArdle usa sempre la massa magra reale, cioè peso attuale e percentuale di grasso: con una percentuale assente o fuori da 2-75% non restituisce alcun valore.
+Katch-McArdle usa sempre la massa magra reale, cioè peso attuale e percentuale di grasso: con una percentuale assente o fuori da 2-75% non restituisce alcun valore. L'intervallo è un controllo del programma contro gli errori di battitura, non un limite dello studio.
+
+Quando un valore di Schofield passa dai calcoli rapidi al piano, le kcal restano quelle calcolate e il piano registra l'equazione FAO/OMS/UNU della stessa fascia di età.
+
+Riferimenti: Mifflin 1990 [10.1093/ajcn/51.2.241](https://doi.org/10.1093/ajcn/51.2.241) · Roza e Shizgal 1984 [10.1093/ajcn/40.1.168](https://doi.org/10.1093/ajcn/40.1.168) · Cunningham 1991 [10.1093/ajcn/54.6.963](https://doi.org/10.1093/ajcn/54.6.963)
 
 ### Fabbisogno e macronutrienti
 
@@ -1194,6 +1202,7 @@ Lo studio del 2025 indica come superate le ellissi del 1995, che uniscono età m
 | Scelta | Motivo |
 |---|---|
 | Più equazioni, scelte dal professionista | Usano dati diversi: peso, statura ed età, oppure la sola massa magra |
+| Avviso se l'età non è quella dell'equazione | Usare a 50 anni l'equazione per 18-29 sposta il risultato: a 80 kg, uomo, 1903 kcal invece di 1807 |
 | Katch-McArdle solo con una percentuale di grasso tra 2 e 75 | Dipende interamente dalla massa magra: senza una misura credibile il risultato sarebbe arbitrario |
 | Katch-McArdle sempre sul peso attuale | Peso ideale e aggiustato non hanno una massa magra misurata |
 | Schofield con peso e statura in kcal e centimetri | La fonte usa MJ e metri: i coefficienti sono convertiti con 1 kcal = 4.184 kJ |
@@ -1465,7 +1474,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.20, in sviluppo attivo.
+Versione 1.0.21, in sviluppo attivo.
 
 ## Avvertenza
 

@@ -1,7 +1,7 @@
 // Prove delle formule metaboliche:  node --test src/components/patient/diet/test/clinicalFormulas.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateIdealWeight, calculateRMR } from '../logic/clinicalFormulas.js';
+import { calculateIdealWeight, calculateRMR, notaEta } from '../logic/clinicalFormulas.js';
 
 // Valori calcolati a mano dalle equazioni di Schofield 1985 in MJ/giorno e altezza in metri
 // (Kruizenga et al. 2016, tab. 4, doi:10.1186/s12986-016-0145-3), poi MJ / 4,184 × 1000.
@@ -42,4 +42,23 @@ test('metabolismo: senza sesso, o con un valore non riconosciuto, nessun risulta
         assert.equal(calculateIdealWeight(sex, 180), 0);
         assert.equal(Math.round(calculateRMR({ ...dati, sex, formula: 'katch', fatPct: 20 })), 1752); // dalla massa magra: il sesso non entra
     }
+});
+
+test('Harris-Benedict 1984 e FAO/OMS/UNU 1985: tutti i coefficienti', () => {
+    const di = (sex, formula) => calculateRMR({ sex, age: 40, weight: 50, height: 160, formula });
+    const uguale = (a, b, nome) => assert.ok(Math.abs(a - b) < 1e-6, `${nome}: ${a} invece di ${b}`);
+    uguale(di('M', 'harris'), 88.362 + 13.397 * 50 + 4.799 * 160 - 5.677 * 40, 'uomo');
+    uguale(di('F', 'harris'), 447.593 + 9.247 * 50 + 3.098 * 160 - 4.33 * 40, 'donna');
+    const FAO = { schofield_0_3: [60.9, -54, 61, -51], schofield_3_9: [22.7, 495, 22.5, 499], schofield_10_17: [17.5, 651, 12.2, 746], schofield_18_29: [15.3, 679, 14.7, 496], schofield_30_59: [11.6, 879, 8.7, 829], schofield_60: [13.5, 487, 10.5, 596] };
+    Object.entries(FAO).forEach(([k, [a, b, c, d]]) => { uguale(di('M', k), a * 50 + b, k); uguale(di('F', k), c * 50 + d, k); });
+});
+
+test('età fuori da quella della formula: si dice, senza bloccare', () => {
+    [['mifflin', 19], ['mifflin', 78], [undefined, 40], ['harris', 18], ['harris', 90], ['katch', 18], ['schofield_0_3', 0], ['schofield_0_3', 2.9], ['schofield_10_17', 17], ['schofield_18_29', 29], ['schofield_60', 60], ['schofield_wh_30_59', '59'], ['mifflin', ''], ['mifflin', null], ['altra', 40]].forEach(([f, e]) => assert.equal(notaEta(f, e), '', `${f} ${e}`));
+    assert.match(notaEta('schofield_18_29', 50), /per 18-29 anni: a 50 anni scegline un’altra/);
+    assert.match(notaEta('schofield_60', '45'), /60 anni e oltre/);
+    assert.match(notaEta('schofield_wh_30_59', 60), /30-59/);
+    assert.match(notaEta('schofield_3_9', 1), /a 1 anno/);
+    ['mifflin', undefined, 'harris', 'katch'].forEach((f) => assert.match(notaEta(f, 10), /adulti: a 10 anni/));
+    [18, 79].forEach((e) => assert.match(notaEta('mifflin', e), /19-78 anni/));
 });

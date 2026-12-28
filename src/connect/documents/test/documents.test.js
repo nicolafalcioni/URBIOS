@@ -135,3 +135,9 @@ test('scheda divisa: una parte di un\'altra versione non si mescola con quella c
         assert.deepEqual(visto, capo.body.settimane);                       // solo la sua prima parte, niente dell'altra
     }
 });
+
+test('titolo: 120 caratteri passano, 121 no', () => {
+    const msg = (n) => ({ v: 1, t: 'doc.put', kind: 'diet', docId: 'c1.' + 'a'.repeat(22), ref: 'b'.repeat(22), rev: 1, parentRev: null, title: 't'.repeat(n), at: 1, body: {} });
+    assert.doesNotThrow(() => validateMessage(msg(120)));
+    assert.throws(() => validateMessage(msg(121)), /doc\.put non valido/);
+});

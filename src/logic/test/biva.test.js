@@ -1,7 +1,7 @@
 // node --test src/logic/test/biva.test.js
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stimaBiva, gruppiBiva, leggiVettore, notaBiva, popolazioneDi } from '../biva.js';
+import { stimaBiva, gruppiBiva, leggiVettore, notaBiva, phaAtteso, popolazioneDi } from '../biva.js';
 import { graficiBiva, colonneSvg, vettoreSvg } from '../bivaGrafici.js';
 import { POPULATIONS } from '../db_defaults.js';
 
@@ -105,4 +105,12 @@ test('muscolo di braccia e gambe: Kyle fino a 59 anni, Sergi da 60', () => {
         assert.equal(b.fuori.asmm, undefined);
     });
     assert.equal(stimaBiva(d, { sesso: 'M', eta: 86 }).fuori.asmm, '60-85');
+});
+
+test('angolo di fase atteso: la mediana del decennio giusto, per sesso e per sportivi', () => {
+    const attesi = { M: [[18, 7.1], [19, 7.1], [20, 7.3], [29, 7.3], [30, 7.4], [39, 7.4], [40, 7.2], [49, 7.2], [50, 6.9], [59, 6.9], [60, 6.2], [65, 6.2]], F: [[18, 6.2], [20, 6.2], [29, 6.2], [30, 6.3], [39, 6.3], [40, 6.2], [49, 6.2], [50, 5.9], [59, 5.9], [60, 5.8], [65, 5.8]] };
+    for (const s of ['M', 'F']) for (const [eta, v] of attesi[s]) assert.equal(phaAtteso(s, eta), v, `${s} ${eta}`);
+    assert.equal(phaAtteso('M', 30, true), 7.6);
+    assert.equal(phaAtteso('F', 30, true), 6.8);
+    for (const eta of [17, 66, null, NaN]) assert.equal(phaAtteso('M', eta), 0); // fuori dalle età studiate
 });

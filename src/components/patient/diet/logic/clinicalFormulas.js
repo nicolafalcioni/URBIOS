@@ -4,6 +4,22 @@ import { sessoNoto } from '../../../../logic/sesso.js';
 // queste equazioni sono uguali per uomini e donne (col peso di oggi)
 const SENZA_SESSO = ['katch', 'fao_0_12_formula', 'fao_0_12_breast'];
 
+// Età (anni compiuti) per cui vale ogni equazione. Mifflin 1990: 19-78 anni; Harris-Benedict e Cunningham 1991: adulti; le altre per fascia
+const ETA_FORMULA = {
+    mifflin: [19, 78], harris: [18], katch: [18],
+    schofield_0_3: [0, 2], schofield_3_9: [3, 9], schofield_10_17: [10, 17], schofield_18_29: [18, 29], schofield_30_59: [30, 59], schofield_60: [60],
+    schofield_wh_18_29: [18, 29], schofield_wh_30_59: [30, 59],
+};
+// '' se la formula va bene per quell'età (o l'età manca), altrimenti la frase da mostrare: il calcolo resta, la scelta è del professionista
+export const notaEta = (formula, age) => {
+    const [da, a = Infinity] = ETA_FORMULA[formula || 'mifflin'] || [0], anni = Math.floor(parseFloat(String(age ?? '').replace(',', '.')));
+    if (!(anni >= 0) || (anni >= da && anni <= a)) return '';
+    const qui = anni === 1 ? '1 anno' : `${anni} anni`;
+    if (/^schofield/.test(formula)) return `Equazione per ${a === Infinity ? `${da} anni e oltre` : `${da}-${a} anni`}: a ${qui} scegline un’altra.`;
+    if (anni < 18) return `Equazione ricavata sugli adulti: a ${qui} scegline una per l’età.`;
+    return `Equazione studiata a ${da}-${a} anni: a ${qui} il risultato è indicativo.`;
+};
+
 export const calculateRMR = (data) => {
     // Ora estraiamo anche weightTarget dallo stato
     const { age, weight, height, fatPct, formula, weightTarget } = data;

@@ -30,9 +30,11 @@ export const usePhoneSync = (app) => {
     };
 
     const persist = useCallback(async () => {
-        if (appRef.current.ephemeralRef.current) return;
+        const a = appRef.current, s = a.sessioneRef.current;
+        if (a.ephemeralRef.current) return;
         try {
             const text = base.current ? await buildText(base.current, {}, crypt()) : null;
+            if (!s || s !== a.sessioneRef.current) return; // si è usciti: niente deve restare nel telefono
             await saveWorking({ text, sent: sent.current }, 'base');
         } catch (e) {
             console.error('Riferimento per la sincronizzazione non salvato', e);
@@ -54,11 +56,13 @@ export const usePhoneSync = (app) => {
 
     // «Continua da dove eri»
     const load = useCallback(async (master) => {
+        const a = appRef.current, s = a.sessioneRef.current;
         try {
             const rec = await loadWorking('base');
-            if (!rec) return;
+            const letto = rec?.text ? (await readSource(rec.text, { master, strip: stripExample })).data : null;
+            if (!rec || s !== a.sessioneRef.current) return;
             sent.current = rec.sent || null;
-            if (rec.text) base.current = (await readSource(rec.text, { master, strip: stripExample })).data;
+            if (letto) base.current = letto;
         } catch (e) {
             console.error('Riferimento per la sincronizzazione non letto', e); // senza, l'unione non cancella nulla
         }
@@ -83,10 +87,12 @@ export const usePhoneSync = (app) => {
 
     // il file scelto in «Prendi dal Mac»: si unisce da solo
     const take = useCallback(async (file, secret) => {
-        const a = appRef.current;
+        const a = appRef.current, s = a.sessioneRef.current;
+        const altro = () => { if (s !== a.sessioneRef.current) throw fail('CHIUSO'); };
         if (file.name.startsWith(DA_IPHONE)) throw fail('DAL_TELEFONO');
         const data = a.dbRef.current;
         const { incoming, key } = await readWithPassword(await readFileAsText(file), crypt(), secret);
+        altro();
         const r = receive({ data, sync: a.syncRef.current, base: base.current, incoming });
         const changed = !equal(data, r.data);
         if (changed && busy()) throw fail('OCCUPATO');
@@ -97,6 +103,7 @@ export const usePhoneSync = (app) => {
         const confirmed = !!sent.current && !!incoming.sync.chain?.includes(sent.current.rev);
         a.syncRef.current = r.sync;
         await a.received(data, r.data, r.pending);
+        altro();
         base.current = incoming.data;
         if (confirmed) sent.current = null;
         await persist();

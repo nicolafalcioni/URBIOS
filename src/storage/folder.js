@@ -117,16 +117,14 @@ export const readFolder = async (dir) => {
 // `prima` si chiama a testo già scritto, un attimo prima di sostituire il file: se lancia, il file resta com'era
 export const writeText = async (dir, name, text, prima) => {
     const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
-    await w.write(text);
-    if (prima) {
-        try {
-            await prima();
-        } catch (e) {
-            await w.abort();
-            throw e;
-        }
+    try {
+        await w.write(text);
+        await prima?.();
+        await w.close();
+    } catch (e) {
+        await w.abort().catch(() => {}); // disco pieno, permesso tolto o file cambiato: la scrittura a metà si butta
+        throw e;
     }
-    await w.close();
 };
 
 // mtime = data dell'archivio che conosciamo: se sul disco è diversa (o il file è sparito) ci si ferma.
