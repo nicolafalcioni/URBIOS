@@ -20,6 +20,7 @@ import { isExample } from '../storage/example/example';
 import { Research } from '../research/Research';
 import { Chef } from '../chef/Chef';
 import { InvoiceIcon } from '../invoices/InvoiceIcon';
+import { nuovoIdPaziente } from '../logic/idPaziente';
 import { InvoicesView } from '../invoices/InvoicesView';
 import { AggiornamentiView } from './aggiornamenti/AggiornamentiView';
 import { conNovita, daLeggere } from '../connect/scambio/smista';
@@ -83,7 +84,7 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
         const cognome = form.cognome.trim();
         if (!nome || !cognome || !form.sesso) return;
         const newP = {
-            id: Math.random().toString().substr(2, 6),
+            id: nuovoIdPaziente(data.pazienti),
             nome,
             cognome,
             sesso: form.sesso,

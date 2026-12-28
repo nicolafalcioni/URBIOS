@@ -1,5 +1,6 @@
 // Hacker mode — i comandi. Tutto puro: da una riga scritta a { righe da mostrare, cosa scrivere, cosa aprire }.
 // Non tocca il database: lo fa Terminale.jsx. Così la stessa funzione serve anche per l'anteprima sotto la riga.
+import { nuovoIdPaziente } from '../logic/idPaziente';
 import { normalize } from '../ai/foodMatcher';
 import { agendaSettings, conflictsWith, dateKey, defaultDur, fromKey, addDays, newApptId, outsideHours, patientName, startOf, tipoOf } from '../components/agenda/agendaLogic';
 import { etaAl, giornoBreve, it, num, sessoDi } from '../rotta/logic/base';
@@ -129,7 +130,7 @@ export const COMANDI = [
             if (!nome || !cognome) return { righe: [no('Servono nome e cognome: nuovo Mario Rossi M 3/4/1990')] };
             const dataNascita = nascitaScritta ? leggiNascita(nascitaScritta) : '';
             if (dataNascita === null) return { righe: [no(`«${nascitaScritta}» non è una data di nascita (gg/mm/aaaa)`)] };
-            const nuovo = { id: Math.random().toString().slice(2, 8), nome, cognome, sesso, dataNascita, status: 'Attivo', visite: [] };
+            const nuovo = { id: nuovoIdPaziente(db.pazienti), nome, cognome, sesso, dataNascita, status: 'Attivo', visite: [] };
             const doppio = (db.pazienti || []).find((p) => normalize(nomePaziente(p)) === normalize(`${nome} ${cognome}`));
             return {
                 righe: [ok(`Creato ${nome} ${cognome}, ${sesso}${dataNascita ? `, ${it(etaAl(nuovo))} anni` : ''}`), ...(doppio ? [att(`C’era già un ${nomePaziente(doppio)} (${anno(doppio)}): se è la stessa persona scrivi annulla`)] : [])],

@@ -95,7 +95,7 @@ const PatientHeaderFull = ({ onBack, patient, setView, status, view, readOnly = 
                             {status}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span>{isExample(patient) ? 'esempio · non si salva' : `n. ${patient.id}`}</span>
+                        <span>{isExample(patient) ? 'esempio · non si salva' : `n. ${String(patient.id).slice(-6)}`}</span>
                         {readOnly && (
                             <span className="ml-1 px-2 py-0.5 rounded-full text-xs font-semibold" style={{ background: 'var(--ink)', color: '#fff' }}>
                                 Caso dimostrativo

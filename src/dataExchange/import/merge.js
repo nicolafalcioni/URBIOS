@@ -1,6 +1,7 @@
 // Unione di dati in arrivo (da un altro archivio o da un CSV) nell'archivio corrente. Funzione PURA: restituisce il nuovo db + un rapporto.
 // Così l'anteprima ("cosa succederebbe?") e l'importazione vera usano lo stesso codice.
 import { clone } from '../util';
+import { nuovoIdPaziente } from '../../logic/idPaziente.js';
 import { unisciDallApp } from '../../storage/sync/dallApp.js';
 
 export const defaultMergeOptions = () => ({
@@ -16,9 +17,7 @@ const norm = (s) =>
         .trim()
         .toLowerCase();
 const randomId = (used) => {
-    let id;
-    do id = String(Math.floor(100000 + Math.random() * 900000));
-    while (used.has(id));
+    const id = nuovoIdPaziente([...used].map((x) => ({ id: x })));
     used.add(id);
     return id;
 };

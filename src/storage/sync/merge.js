@@ -37,6 +37,34 @@ const keyed = (list) => {
 const norm = (s) => String(s || '').trim().toLowerCase();
 const samePerson = (a, b) => norm(a.nome) === norm(b.nome) && norm(a.cognome) === norm(b.cognome);
 
+// Due persone diverse nate con lo stesso codice sui due dispositivi: una prende un codice nuovo (`x-2`, `x-3`...), mai uno occupato.
+// Se l'altro archivio l'ha già spostata, si usa lo stesso codice: così nessuno si sdoppia e i dati di due persone non si mescolano.
+const separa = (bk, mk, tk) => {
+    const occupati = new Set([bk, mk, tk].flatMap((x) => [...x.keys()]));
+    const gia = (dove, radice, p) => [...dove].find(([k, x]) => k.startsWith(`${radice}-`) && /^\d+$/.test(k.slice(radice.length + 1)) && samePerson(x, p))?.[0];
+    const sposta = (dove, id, nuovo) => {
+        dove.set(nuovo, { ...dove.get(id), id: nuovo });
+        dove.delete(id);
+    };
+    for (const id of [...mk.keys()]) {
+        const m = mk.get(id), t = tk.get(id), b = bk.get(id);
+        if (!t || samePerson(m, t)) continue;
+        const radice = String(m.id);
+        const diLa = gia(tk, radice, m), diQua = gia(mk, radice, t);
+        let nuovo;
+        if (diLa && !mk.has(diLa)) sposta(mk, id, (nuovo = diLa));
+        else if (diQua && !tk.has(diQua)) sposta(tk, id, (nuovo = diQua));
+        else if (!b) {
+            let n = 2;
+            while (occupati.has(`${radice}-${n}`)) n++;
+            occupati.add((nuovo = `${radice}-${n}`));
+            sposta(tk, id, nuovo);
+        } else continue; // stesso paziente con il nome corretto
+        if (b && !bk.has(nuovo) && samePerson(b, mk.get(id) ? t : m)) sposta(bk, id, nuovo);
+        else bk.delete(id); // chi resta su questo codice non si cancella
+    }
+};
+
 export const describe = (v) => {
     if (v === undefined || v === null || v === '') return '(vuoto)';
     if (Array.isArray(v)) return v.every((x) => !isHeavy(x)) ? v.join(', ').slice(0, 140) : `elenco di ${v.length} voci`;
@@ -112,6 +140,7 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
 
     const list = (bk, mk, tk, ctx) => {
         const depth = ctx.depth + 1;
+        if (ctx.key === 'pazienti') separa(bk, mk, tk);
         const name = NAMES[ctx.key] || ctx.key || 'Voce';
         const out = [];
         let added = false;
@@ -125,13 +154,6 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
             const t = tk.get(id);
             const b = bk.get(id);
             const item = { path: [...ctx.path, id], id: `${ctx.id}/${id}`, label: [ctx.label, `${name} ${describe(m || t)}`].filter(Boolean).join(' · '), depth, key: ctx.key, item: true, keep };
-            // due persone diverse nate con lo stesso codice sui due dispositivi: si tengono entrambe
-            if (ctx.key === 'pazienti' && !b && m && t && !samePerson(m, t)) {
-                out.push(m, { ...t, id: `${t.id}-2` });
-                additions.push(`Paziente ${describe(t)}`);
-                added = true;
-                return;
-            }
             const v = walk(b, m, t, item);
             if (v !== undefined) {
                 out.push(v);
