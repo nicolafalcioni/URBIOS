@@ -277,6 +277,129 @@ Alle articolazioni le rotazioni sono combinate con interpolazione sferica di qua
 
 I referti in PDF sono elaborati interamente nel browser. Il testo viene ricostruito riga per riga e associato agli esami in base al nome e all'unità di misura. I valori sono proposti al professionista, che deve confermarli. I documenti scansionati, privi di testo, non sono supportati.
 
+## Verifiche
+
+I calcoli, l'unione dei dati e la resistenza alle interruzioni sono coperti da test automatici, eseguiti a ogni pubblicazione. Le prove di carico e di chiusura forzata sono state svolte su Mac con Node.js e Chrome.
+
+### Conservazione dei dati
+
+Siano $C$ i dati già salvati ed $E$ la modifica in corso. Se il salvataggio si interrompe in un punto qualsiasi, l'archivio riaperto $D$ deve soddisfare:
+
+```math
+D \in \{\, C,\; C \oplus E \,\} \qquad\qquad D = C \oplus E \;\;\text{se è disponibile la copia di lavoro}
+```
+
+Il test interrompe ogni singola scrittura $w$ in tre istanti (prima, a metà, subito dopo) e riapre l'archivio in due modi (dalla cartella e dalla copia di lavoro). Il numero di casi è:
+
+```math
+N = 3 \cdot 2 \cdot \sum_{o} w_o = 6\,(3 + 9 + 7) = 114
+```
+
+| Operazione interrotta | Scritture | Casi | Dati persi |
+|---|---|---|---|
+| Salvataggio | 3 | 18 | 0 |
+| Unione con un file dell'iPhone | 9 | 54 | 0 |
+| Attivazione della password | 7 | 42 | 0 |
+
+La stessa proprietà è stata verificata sul programma reale: 35 chiusure forzate di Chrome (`SIGKILL`) in istanti casuali dopo una modifica, con un archivio di 29 MB. Dopo ogni chiusura l'archivio e la copia di riserva erano leggibili e nessuna modifica confermata è andata persa.
+
+### Proprietà dell'unione
+
+Per ogni campo $f$, con valore $b$ nell'antenato comune e valori $x$ e $y$ sui due dispositivi, il risultato $u$ deve rispettare:
+
+```math
+u(f) =
+\begin{cases}
+b & x = b,\; y = b \\
+x & x \neq b,\; y = b \\
+y & x = b,\; y \neq b
+\end{cases}
+```
+
+Se entrambi i valori sono cambiati in modo diverso, il conflitto deve essere registrato. Si richiede inoltre che ogni appuntamento $a$ appartenga a un paziente esistente e che ripetere l'unione $M$ non cambi il risultato $R$ ($t$ è l'archivio del secondo dispositivo):
+
+```math
+\forall a \in A : \; \mathrm{pid}(a) \in \mathrm{ID}(P) \qquad\qquad M(t, R, t) = R
+```
+
+Le proprietà sono verificate su modifiche casuali ai dati dimostrativi: 10.000 coppie con semi da 1 a 4, nessuna violazione. Con $n$ prove indipendenti senza errori, il limite superiore della probabilità di errore per questo tipo di modifiche, al 95% di confidenza, è:
+
+```math
+p \le 1 - 0.05^{1/n} \approx \frac{3}{n} = 0.03\%
+```
+
+```bash
+GIRI=2500 SEME=1 node --test src/storage/sync/test/stessoPaziente.test.js
+```
+
+Con tre dispositivi, il test di riferimento produce lo stesso archivio in tutti i $3! = 6$ ordini di unione.
+
+### Codici dei pazienti
+
+I codici hanno 12 cifre e sono generati con il generatore crittografico del browser, su $M = 9 \cdot 10^{11}$ valori. La probabilità che $n$ codici creati senza comunicare tra loro contengano almeno un duplicato è:
+
+```math
+P(n) \approx 1 - e^{-\frac{n(n-1)}{2M}} \qquad P(1000) \approx 5.6 \cdot 10^{-7} \qquad P(10\,000) \approx 5.6 \cdot 10^{-5}
+```
+
+Nello stesso archivio i duplicati sono esclusi alla creazione. Tra archivi diversi vengono riconosciuti durante l'unione, che assegna un nuovo codice e aggiorna i riferimenti.
+
+### Dimensioni e capacità
+
+I dati cifrati sono codificati in Base64, quindi il file occupa circa $\frac{4}{3}$ dei dati originali. Il peso di un paziente nell'archivio, in KB, è stimato dai dati dimostrativi in funzione delle visite $v$, dei giorni di dieta per visita $g$ e delle schede di allenamento $s$:
+
+```math
+K(v, g, s) \approx 4.6 + v\,(3.1 + 4.1\,g) + 20.8\,s \qquad\qquad n_{\max} \approx \frac{B}{K}
+```
+
+| Visite | Dieta per visita | Schede | $K$ | Pazienti con $B$ = 289 MB |
+|---|---|---|---|---|
+| 5 | 1 giorno | 0 | 41 KB | circa 7.300 |
+| 5 | 7 giorni | 1 | 184 KB | circa 1.600 |
+| 10 | 7 giorni | 2 | 364 KB | circa 800 |
+| 30 | 7 giorni | 5 | 1.063 KB | circa 280 |
+
+289 MB è l'archivio più grande aperto nel browser durante le prove, non un limite del programma.
+
+### Prove di carico
+
+Il paziente di prova ha tutte le sezioni principali compilate e occupa da solo 29 MB:
+
+| Contenuto | Quantità |
+|---|---|
+| Visite | 120 |
+| Misure ed esami | 21.360 (178 per visita) |
+| Diete | 120 settimanali: 40.320 alimenti e 80.640 alternative |
+| Allenamento | 20 schede da 12 settimane: 9.600 esercizi e 38.400 serie |
+| Dati dall'app paziente | 1.200 allenamenti, 4.000 pasti, 2.000 extra, 1.000 pesi, 800 note |
+| Studio | 120 fatture e 240 appuntamenti |
+
+Tempi in Node.js per archivi con più pazienti di questo tipo:
+
+| Pazienti | File | Cifratura | Apertura | Unione |
+|---|---|---|---|---|
+| 1 | 29 MB | 0,18 s | 0,17 s | 0,09 s |
+| 5 | 144 MB | 0,89 s | 0,68 s | 0,42 s |
+| 10 | 289 MB | 1,75 s | 1,31 s | 0,83 s |
+| 13 | 375 MB | 2,20 s | 1,42 s | 1,09 s |
+
+Il tempo di cifratura cresce in modo lineare con la dimensione $B$ del file, e in ogni prova i dati riaperti sono identici a quelli di partenza:
+
+```math
+t(B) \approx 6\ \tfrac{\text{ms}}{\text{MB}} \cdot B \qquad\qquad \mathrm{Dec}_k(\mathrm{Enc}_k(D)) = D
+```
+
+Nel programma, dall'inserimento della password alla schermata dei pazienti, servono circa 4 s con 29 MB e 8 s con 289 MB.
+
+### Compatibilità e coerenza
+
+| Verifica | Risultato |
+|---|---|
+| Archivi scritti con il codice di 24 versioni precedenti, da ottobre 2026 | Tutti riaperti con password e con codice di recupero, dati identici |
+| Archivio troncato o alterato | Rilevato; si apre la copia di riserva |
+| Spazio del browser esaurito | Errore segnalato, ultima copia salvata intatta |
+| Totali giornalieri nel piano e nell'app paziente, sui piani dimostrativi | Scarto massimo di 1 kcal e 3 g per macronutriente, dovuto agli arrotondamenti |
+
 ## Sicurezza e privacy
 
 | Dato | Protezione |
@@ -326,7 +449,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.6, in sviluppo attivo.
+Versione 1.0.7, in sviluppo attivo.
 
 ## Avvertenza
 
