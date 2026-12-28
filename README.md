@@ -223,7 +223,8 @@ L'archivio usa un'unione a tre vie, deterministica e senza richieste all'utente.
 | Eliminazione da un lato, modifica dall'altro | Il dato modificato viene mantenuto |
 | Modifiche diverse a testi lunghi o elenchi semplici | I contenuti vengono uniti |
 | Modifiche diverse a un altro valore | Prevale il dispositivo che esegue l'unione; l'altra versione resta nello storico |
-| Pazienti diversi creati con lo stesso codice | Restano entrambi, con codici distinti |
+| Pazienti diversi creati con lo stesso codice | Restano entrambi, con codici distinti; appuntamenti e menù seguono la persona giusta |
+| Paziente eliminato da un lato, dati o appuntamenti aggiunti dall'altro | Il paziente viene mantenuto con i suoi appuntamenti |
 | Antenato comune assente | Nessuna eliminazione |
 | Scomparsa simultanea di almeno 3 pazienti e di oltre metà dell'archivio | Eliminazioni sospese |
 
@@ -325,7 +326,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.4, in sviluppo attivo.
+Versione 1.0.5, in sviluppo attivo.
 
 ## Avvertenza
 

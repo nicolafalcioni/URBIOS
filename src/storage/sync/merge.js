@@ -37,32 +37,76 @@ const keyed = (list) => {
 const norm = (s) => String(s || '').trim().toLowerCase();
 const samePerson = (a, b) => norm(a.nome) === norm(b.nome) && norm(a.cognome) === norm(b.cognome);
 
+// dove, fuori dalla scheda, è scritto il codice di un paziente (in più: `terminale.preferiti`, un elenco di codici)
+const RIFERIMENTI = [['agenda', 'pid'], ['chef_menus', 'patientId']];
+
+// archivio con i codici cambiati (`nuovi`: posto in elenco → codice), riferimenti compresi; `via` = posti da togliere
+const conCodici = (db, nuovi, via = new Set()) => {
+    if (!nuovi.size && !via.size) return db;
+    const posti = [...keyed(db.pazienti)];
+    const da = new Map(posti.filter(([k]) => nuovi.has(k)).map(([k, x]) => [String(x.id), nuovi.get(k)]));
+    const cambia = (id) => da.get(String(id)) ?? id;
+    const out = { ...db, pazienti: posti.filter(([k]) => !via.has(k)).map(([k, x]) => (nuovi.has(k) ? { ...x, id: nuovi.get(k) } : x)) };
+    RIFERIMENTI.forEach(([dove, campo]) => {
+        if (Array.isArray(db[dove])) out[dove] = db[dove].map((x) => (da.has(String(x?.[campo])) ? { ...x, [campo]: cambia(x[campo]) } : x));
+    });
+    if (Array.isArray(db.terminale?.preferiti)) out.terminale = { ...db.terminale, preferiti: db.terminale.preferiti.map(cambia) };
+    return out;
+};
+
 // Due persone diverse nate con lo stesso codice sui due dispositivi: una prende un codice nuovo (`x-2`, `x-3`...), mai uno occupato.
 // Se l'altro archivio l'ha già spostata, si usa lo stesso codice: così nessuno si sdoppia e i dati di due persone non si mescolano.
-const separa = (bk, mk, tk) => {
+const separa = (base, mine, theirs) => {
+    const mk = keyed(mine?.pazienti), tk = keyed(theirs?.pazienti), bk = keyed(base?.pazienti) || new Map();
+    if (!mk || !tk) return [base, mine, theirs];
     const occupati = new Set([bk, mk, tk].flatMap((x) => [...x.keys()]));
     const gia = (dove, radice, p) => [...dove].find(([k, x]) => k.startsWith(`${radice}-`) && /^\d+$/.test(k.slice(radice.length + 1)) && samePerson(x, p))?.[0];
-    const sposta = (dove, id, nuovo) => {
-        dove.set(nuovo, { ...dove.get(id), id: nuovo });
-        dove.delete(id);
-    };
-    for (const id of [...mk.keys()]) {
-        const m = mk.get(id), t = tk.get(id), b = bk.get(id);
+    const nuovi = { b: new Map(), m: new Map(), t: new Map() }, via = new Set();
+    for (const [id, m] of mk) {
+        const t = tk.get(id), b = bk.get(id);
         if (!t || samePerson(m, t)) continue;
         const radice = String(m.id);
         const diLa = gia(tk, radice, m), diQua = gia(mk, radice, t);
-        let nuovo;
-        if (diLa && !mk.has(diLa)) sposta(mk, id, (nuovo = diLa));
-        else if (diQua && !tk.has(diQua)) sposta(tk, id, (nuovo = diQua));
+        let nuovo, chi = 't';
+        if (diLa && !mk.has(diLa)) [nuovo, chi] = [diLa, 'm'];
+        else if (diQua && !tk.has(diQua)) nuovo = diQua;
         else if (!b) {
             let n = 2;
             while (occupati.has(`${radice}-${n}`)) n++;
             occupati.add((nuovo = `${radice}-${n}`));
-            sposta(tk, id, nuovo);
         } else continue; // stesso paziente con il nome corretto
-        if (b && !bk.has(nuovo) && samePerson(b, mk.get(id) ? t : m)) sposta(bk, id, nuovo);
-        else bk.delete(id); // chi resta su questo codice non si cancella
+        nuovi[chi].set(id, nuovo);
+        if (b && !bk.has(nuovo) && samePerson(b, chi === 'm' ? m : t)) nuovi.b.set(id, nuovo);
+        else if (b) via.add(id); // chi resta su questo codice non si cancella
     }
+    return [base && conCodici(base, nuovi.b, via), conCodici(mine, nuovi.m), conCodici(theirs, nuovi.t)];
+};
+
+// Eliminare un paziente toglie anche i suoi appuntamenti. Se intanto l'altro dispositivo ci ha lavorato, torna tutto intero.
+const ricuci = (out, base, mine, theirs, recovered) => {
+    const lista = (db, k) => (Array.isArray(db?.[k]) ? db[k] : []);
+    if (!Array.isArray(out?.pazienti) || !Array.isArray(out.agenda)) return out;
+    const codice = (x) => String(x?.id);
+    const [qui, la, prima, presenti] = [mine, theirs, base, out].map((db) => new Map(lista(db, 'pazienti').map((p) => [codice(p), p])));
+    const appPrima = new Map(lista(base, 'agenda').map((a) => [codice(a), a]));
+    const pazienti = [...out.pazienti];
+    for (const a of out.agenda) {
+        const pid = String(a?.pid ?? '');
+        if (!pid || presenti.has(pid) || equal(a, appPrima.get(codice(a)))) continue;
+        const p = qui.get(pid) || la.get(pid);
+        if (!p) continue;
+        pazienti.push(p);
+        presenti.set(pid, p);
+        recovered.push(`Paziente ${describe(p)}`);
+    }
+    // tornati: eliminati da una parte sola
+    const tornati = new Set([...presenti.keys()].filter((id) => prima.has(id) && qui.has(id) !== la.has(id)));
+    const appunti = new Set(out.agenda.map(codice));
+    const persi = [...lista(mine, 'agenda'), ...lista(theirs, 'agenda')].filter((a) => {
+        const id = String(a?.pid ?? '');
+        return tornati.has(id) && !appunti.has(codice(a)) && appunti.add(codice(a));
+    });
+    return pazienti.length === out.pazienti.length && !persi.length ? out : { ...out, pazienti, agenda: [...out.agenda, ...persi] };
 };
 
 export const describe = (v) => {
@@ -140,7 +184,6 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
 
     const list = (bk, mk, tk, ctx) => {
         const depth = ctx.depth + 1;
-        if (ctx.key === 'pazienti') separa(bk, mk, tk);
         const name = NAMES[ctx.key] || ctx.key || 'Voce';
         const out = [];
         let added = false;
@@ -167,7 +210,9 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
         return out;
     };
 
-    const data = walk(base, mine, theirs, { path: [], id: prefix, label: '', depth: 0, key: '', item: false });
+    const [b0, m0, t0] = separa(base, mine, theirs);
+    const unito = walk(b0, m0, t0, { path: [], id: prefix, label: '', depth: 0, key: '', item: false });
+    const data = ricuci(unito, b0, m0, t0, recovered);
     return { data, conflicts, removals, recovered, additions, kept };
 };
 
