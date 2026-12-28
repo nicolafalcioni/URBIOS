@@ -14,7 +14,7 @@ import { creaScambio } from './scambio.js';
 import { etichetta } from './diario.js';
 import { creaBackup } from './backup.js';
 
-export const CONSENT_VERSION = '2026-12-v5';
+export const CONSENT_VERSION = '2026-12-v6';
 const dec = (b) => JSON.parse(new TextDecoder().decode(b));
 // L'unico mittente ammesso dall'archivio documenti: il QR o il messaggio letti su questo telefono.
 const DAL_TELEFONO = 'locale';

@@ -1,6 +1,5 @@
 // Piano senza server: documenti `doc.put` compressi, dentro uno o più QR stampati oppure in un messaggio da copiare.
 // Insieme possono viaggiare la voce `studio` (per rispondere al professionista) e `ripristino` (il diario, cifrato).
-// I piani non sono cifrati: sul foglio sono già scritti in chiaro.
 import { utf8 } from '../crypto/bytes.js';
 import { decodeMessage } from '../sync/message.js';
 import { leggiStudio } from '../scambio/studio.js';

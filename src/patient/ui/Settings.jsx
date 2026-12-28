@@ -63,7 +63,7 @@ export const Settings = ({ rt, onForget, onAct, apri: subito }) => {
         if (qui === 'backup') return <Backup key="backup" rt={rt} onBack={indietro} />;
         if (qui === 'pdf') return (
             <Pagina key="pdf" t="Riassunto" onBack={indietro}
-                righe={['Pesi, pasti, allenamenti e appunti in un PDF.', msg || 'Si apre senza chiave: chi riceve il file può leggerlo.']}
+                righe={['Pesi, pasti, allenamenti e appunti in un PDF.', ...(msg ? [msg] : [])]}
                 tasto={<button type="button" className="ag-cta" disabled={busy} onClick={send}><Icon name="share" size={24} />{busy ? 'Preparo…' : 'Condividi'}</button>} />
         );
         if (qui === 'elimina') return (

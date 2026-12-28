@@ -133,6 +133,147 @@ A ogni aggiornamento di `main`, GitHub Actions compila le due applicazioni, le u
 
 **Tecnologie principali:** React 18, Vite, Three.js, Chart.js, Plotly, Tailwind CSS, Noble Cryptography.
 
+## Dettagli tecnici
+
+### Archivio cifrato
+
+L'archivio è un documento JSON con intestazione versionata. Nella variante cifrata il contenuto è protetto da una chiave master casuale di 256 bit, racchiusa separatamente con la password e con il codice di recupero (*key wrapping*).
+
+```json
+{
+  "format": "URBIOS",
+  "formatVersion": 1,
+  "encrypted": true,
+  "savedAt": "2026-12-28T10:00:00.000Z",
+  "keys": {
+    "kdf": { "name": "PBKDF2-SHA256", "iterations": 600000 },
+    "pwd": { "salt": "…", "iv": "…", "wrapped": "…" },
+    "rec": { "salt": "…", "iv": "…", "wrapped": "…" }
+  },
+  "payload": { "iv": "…", "ct": "…" }
+}
+```
+
+- Ogni chiave di protezione è derivata con PBKDF2-SHA256, sale casuale di 16 byte e 600.000 iterazioni.
+- Il codice di recupero è composto da 20 simboli in alfabeto Crockford Base32, pari a 100 bit di entropia.
+- Il cambio della password richiede di proteggere di nuovo la sola chiave master, senza cifrare di nuovo i dati.
+- Le operazioni usano la Web Crypto API. La copia di lavoro in IndexedDB di un archivio cifrato contiene solo testo cifrato.
+
+### Trasporto del piano
+
+Dieta e scheda sono serializzate come documenti versionati, compresse con DEFLATE e suddivise in frammenti di massimo 900 byte, dimensione che mantiene leggibile un QR stampato a 50 mm.
+
+| Offset | Dimensione | Campo |
+|---|---|---|
+| 0 | 4 byte | Identificatore di formato `URB1` |
+| 4 | 2 byte | Impronta del piano (FNV-1a troncata a 16 bit), per non mescolare fogli diversi |
+| 6 | 1 byte | Indice del frammento |
+| 7 | 1 byte | Numero totale di frammenti |
+| 8 | fino a 900 byte | Dati compressi |
+
+I frammenti possono essere acquisiti in qualsiasi ordine. In alternativa, lo stesso contenuto viaggia in un messaggio di testo delimitato da `URBIOS1:` e `#`.
+
+In ricezione si applicano limiti fissi: 160 KiB compressi, 2 MiB dopo l'espansione e 44 documenti. La decompressione si interrompe al superamento della soglia, a protezione dalle *decompression bomb*. Ogni documento è confrontato con uno schema prima di essere salvato.
+
+L'app conserva i documenti per identificativo e revisione. Una revisione superiore diventa quella corrente, una identica viene ignorata; due contenuti diversi con la stessa revisione sono registrati come conflitto, senza sovrascrittura.
+
+### Protocollo di risposta
+
+Il diario viene inviato con uno schema ibrido KEM/DEM. L'archivio conserva un solo seme casuale di 256 bit, da cui si ricavano la coppia di chiavi X-Wing del professionista e un segreto distinto per ogni paziente.
+
+```text
+psk       = HKDF-SHA256(seme, salt = idPaziente, info = "urbios/v1/scambio/psk")
+pid       = HKDF-SHA256(idPaziente, info = "urbios/v1/scambio/pid", 9 byte)
+testa     = versione (1 byte) || pid (9 byte)
+
+(ct, ss)  = X-Wing.Encaps(chiavePubblica)
+k         = HKDF-SHA256(ss || psk, salt = testa, info = "urbios/v1/scambio/rapporto")
+corpo     = AES-256-GCM(k, nonce, pad256(DEFLATE(JSON)), aad = testa || ct)
+
+messaggio = "URBIOSR:" || Base64(testa || ct || nonce || corpo) || "#"
+```
+
+| Proprietà | Realizzazione |
+|---|---|
+| Riservatezza ibrida | X-Wing combina X25519 e ML-KEM-768: la chiave resta protetta finché almeno uno dei due è sicuro |
+| Integrità | Tag GCM di 128 bit; intestazione e testo cifrato del KEM sono autenticati come dati associati |
+| Associazione al paziente | Il segreto `psk`, consegnato con il piano, entra nella derivazione della chiave |
+| Riduzione dei metadati | Identificativo opaco di 9 byte e lunghezza arrotondata a multipli di 256 byte |
+| Separazione delle chiavi | Ogni derivazione HKDF ha un contesto dedicato |
+
+**Limiti:** la chiave del professionista è di lunga durata, quindi il protocollo non offre *forward secrecy* rispetto alla compromissione dell'archivio.
+
+### Stato locale dell'app
+
+Lo stato è serializzato e cifrato come un unico blocco AES-256-GCM, con una chiave derivata tramite HKDF dalla chiave casuale del dispositivo. Nome del blocco e contatore di generazione sono autenticati come dati associati.
+
+A ogni salvataggio il contatore aumenta e viene registrato anche in un'àncora separata. Un blocco con generazione inferiore all'àncora segnala il ripristino di una copia precedente. Le scritture sono serializzate, prima il blocco e poi l'àncora, così un'interruzione non produce falsi allarmi.
+
+La chiave risiede sullo stesso dispositivo dei dati: la protezione da chi ha accesso fisico dipende dal blocco del telefono.
+
+### Unione tra dispositivi
+
+L'archivio usa un'unione a tre vie, deterministica e senza richieste all'utente. Ogni file porta con sé la catena delle revisioni da cui discende, usata per individuare l'antenato comune.
+
+| Situazione | Risultato |
+|---|---|
+| Modifica o aggiunta su un solo dispositivo | Viene accettata |
+| Eliminazione da un lato, dato invariato dall'altro | Il dato viene eliminato e conservato nello storico |
+| Eliminazione da un lato, modifica dall'altro | Il dato modificato viene mantenuto |
+| Modifiche diverse a testi lunghi o elenchi semplici | I contenuti vengono uniti |
+| Modifiche diverse a un altro valore | Prevale il dispositivo che esegue l'unione; l'altra versione resta nello storico |
+| Antenato comune assente | Nessuna eliminazione |
+| Scomparsa simultanea di almeno 3 pazienti e di oltre metà dell'archivio | Eliminazioni sospese |
+
+### Composizione corporea
+
+In assenza di un risultato salvato, la densità corporea è stimata dalle pliche e convertita in massa grassa con l'equazione di Siri. Nei report l'età è calcolata alla data della visita. Per l'uomo, con sette pliche di somma $S$ in millimetri ed età $a$:
+
+```math
+D = 1.112 - 0.00043499\,S + 0.00000055\,S^2 - 0.00028826\,a \qquad FM\% = \frac{495}{D} - 450
+```
+
+Per la bioimpedenza, resistenza $R$ e reattanza $X_c$ sono normalizzate per la statura e confrontate con la popolazione di riferimento. Con $z_R$ e $z_X$ scarti standardizzati e $\rho$ la loro correlazione:
+
+```math
+d^2 = \frac{(z_R + z_X)^2}{2(1+\rho)} + \frac{(z_X - z_R)^2}{2(1-\rho)} \qquad \varphi = \arctan\frac{X_c}{R}
+```
+
+Le ellissi di tolleranza al 50, 75 e 95% corrispondono ai quantili della distribuzione $\chi^2$ a due gradi di libertà: 1.386, 2.773 e 5.991.
+
+| Grandezza | Equazione di riferimento |
+|---|---|
+| Acqua totale e massa magra | Sun 2003; Matias 2016 e 2021 per gli sportivi |
+| Acqua extracellulare | Lukaski e Bolonchuk 1988; Matias 2016 per gli sportivi |
+| Muscolo scheletrico | Janssen 2000 |
+| Massa muscolare appendicolare | Kyle 2003; Sergi 2015 dai 60 anni |
+| Massa cellulare | Wang 2004 |
+
+### Ottimizzazione delle quantità
+
+L'adattamento delle grammature agli obiettivi nutrizionali è formulato come problema di programmazione lineare. Detta $g_i$ la quantità iniziale dell'alimento $i$, $x_i$ quella cercata, $T_k$ l'obiettivo per energia e macronutrienti e $\delta_k$ lo scostamento oltre la tolleranza:
+
+```math
+\min \; \sum_k \frac{w_k}{T_k}\,\delta_k \; + \; \frac{4}{n}\sum_{i=1}^{n} \frac{|x_i - g_i|}{g_i} \; + \; \max_i \frac{|x_i - g_i|}{g_i}
+```
+
+- I pesi $w_k$ valgono 100 per l'energia, 60 per ciascun macronutriente e 8 per l'energia dei singoli pasti. Per i pasti lo scostamento è rapportato all'energia dell'intera giornata.
+- La tolleranza è del 3% sugli obiettivi giornalieri e del 15% sui pasti.
+- Ogni alimento resta tra il 40% e il 250% della quantità iniziale, con un massimo di 500 g salvo quantità iniziali superiori.
+- I valori assoluti sono linearizzati con variabili ausiliarie.
+
+Il risultato è arrotondato a multipli di 5 g e rifinito con una ricerca locale di al massimo 60 passi, che corregge l'errore introdotto dall'arrotondamento. Gli obiettivi non raggiungibili vengono segnalati.
+
+### Movimenti in 3D
+
+I movimenti sono file binari `TTF1`: identificatore, posizione dei dati, intestazione JSON con la mappa delle sezioni e blocco numerico letto direttamente come *typed array*. Scheletri e attrezzi sono condivisi tra più movimenti e caricati una sola volta.
+
+Alle articolazioni le rotazioni sono combinate con interpolazione sferica di quaternioni (*slerp*) attorno al centro del giunto, per evitare la riduzione di volume tipica dell'interpolazione lineare tra matrici. Il rendering usa Three.js su WebGL e le risorse grafiche vengono rilasciate alla chiusura.
+
+### Lettura dei referti
+
+I referti in PDF sono elaborati interamente nel browser. Il testo viene ricostruito riga per riga e associato agli esami in base al nome e all'unità di misura. I valori sono proposti al professionista, che deve confermarli. I documenti scansionati, privi di testo, non sono supportati.
+
 ## Sicurezza e privacy
 
 | Dato | Protezione |

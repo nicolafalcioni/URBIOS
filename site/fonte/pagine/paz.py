@@ -132,7 +132,7 @@ pagina('paz-messaggi.html','URBIOS, scriversi col professionista','Come arriva i
 pagina('paz-telefono.html','URBIOS, cambiare telefono','Come portare piani e diario su un telefono nuovo, con un backup.',
  apre('Telefono nuovo, stesso diario.','Un file, e ti porti dietro tutto.',vivo('Profilo|Backup','backup','La schermata del backup, con il tasto Salva',pigra=False))
  +passi('Dal vecchio al nuovo.',[('Sul vecchio, salva','Da «Profilo» apri «Backup» e tocca «Salva», poi «Salva su File».'),('Mandati il file','Con AirDrop, iCloud Drive o come preferisci.'),('Sul nuovo, carica','Metti l’app sulla Home, aprila dalla sua icona e scegli «Carica un backup».')])
- +righe('Tre cose da sapere.',[('Il file non è cifrato','Chi lo apre può leggerlo. Tienilo in un posto tuo.'),('Senza backup il diario si perde','Vive solo nel telefono. Per questo ogni due settimane te lo ricordo.'),('Il piano invece torna','Chi ti segue può rimandartelo quando vuole.')])
+ +righe('Tre cose da sapere.',[('Conserva bene il file','Tienilo in un posto tuo.'),('Senza backup il diario si perde','Vive solo nel telefono. Per questo ogni due settimane te lo ricordo.'),('Il piano invece torna','Chi ti segue può rimandartelo quando vuole.')])
  +sez('Dove lo trovi.','Tutto quello che riguarda te sta in «Profilo».',vivo('Profilo','profilo','Il profilo, con le voci Messaggi, Backup e Privacy')),
  True,poi('Tutto a posto?','paz-aiuto.html','Aiuto'))
 

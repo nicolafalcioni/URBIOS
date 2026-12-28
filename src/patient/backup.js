@@ -1,5 +1,5 @@
 // Il backup: diario e piani in un file che il paziente tiene dove vuole (D-27). Funzioni senza UI, provate in `test/backup.test.js`.
-// Il file NON è cifrato e NON porta le chiavi per scrivere al professionista: su un telefono nuovo arrivano di nuovo col piano.
+// Il file NON porta le chiavi per scrivere al professionista: su un telefono nuovo arrivano di nuovo col piano.
 // Ogni backup ha un numero che cresce sempre: l'elenco { n, at } sta nel diario, `tools.backup`, e viaggia nel file.
 import { testo, numero, dataOk } from '../connect/scambio/validare.js';
 import { controlla } from '../connect/offline/formato.js';
