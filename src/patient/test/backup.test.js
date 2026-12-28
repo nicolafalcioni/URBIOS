@@ -74,11 +74,23 @@ test('file sbagliati, tagliati o scritti apposta', async () => {
     for (const y of [{ n: 0 }, { n: '3' }, { at: null }, { log: [] }, { docs: null }]) assert.throws(() => con(y), /ROVINATO/);
     const s = con({ docs: [{ docId: id, kind: 'diet', rev: 1, title: 'x', at: 1, body: { giorni: 'no' } }], log: { ...x.log, weights: [{ date: 'ieri', kg: 70 }, { date: '2026-12-01', kg: 'tanto' }, { date: '2026-12-02', kg: 71 }],
         sessions: { 't|0|0|2026-12-04': { sets: { 0: [{ kg: { a: 1 } }] } }, 't|0|0|2026-12-05': { sets: { 0: [{ kg: 50 }] } }, boh: { sets: {} } }, hist: { Panca: 'x' }, tools: { notes: 'x', shop: { a: true } } } });
-    assert.equal(s.saltate, 5);   // un piano, due pesi, due sedute
+    assert.equal(s.saltate, 7);   // un piano, due pesi, due sedute, uno storico, gli appunti
     assert.equal(leggiBackup(testo).saltate, 0);
     assert.deepEqual(s.docs, []); assert.deepEqual(s.log.weights, [{ date: '2026-12-02', kg: 71 }]);
     assert.deepEqual(Object.keys(s.log.sessions), ['t|0|0|2026-12-05']); assert.deepEqual(Object.keys(s.log.hist), []); assert.deepEqual(s.log.tools, { shop: { a: true } });
     leggiBackup(testo.replace('"tools":{', '"tools":{"__proto__":{"rotto":true},')); assert.equal({}.rotto, undefined);
+});
+
+test('storico, ultimi giorni e strumenti rovinati: si tengono le parti buone e si contano quelle perse', async () => {
+    const { rt } = await telefono(); await riempi(rt);
+    const x = JSON.parse(rt.backup.prepara('Nicola').testo), con = (log) => leggiBackup(JSON.stringify({ ...x, log: { ...x.log, ...log } }));
+    const buona = { date: '2026-12-01', sets: [{ kg: 60, reps: 8 }] }, storta = { ...buona, date: '2026-13-45' };
+    assert.equal(con({ hist: { Panca: [buona] } }).saltate, 0);
+    const s = con({ hist: { Panca: [buona, storta], Squat: [storta], Stacchi: 'x' } });
+    assert.deepEqual([s.saltate, copia(s.log.hist)], [3, { Panca: [buona] }]);
+    assert.equal(con({ last: { a: 1, b: 'ieri' } }).saltate, 1);
+    assert.equal(con({ tools: { ...x.log.tools, visit: 'domani', buys: ['x', 'y'] } }).saltate, 3);
+    assert.equal(con({}).saltate, 0);
 });
 
 test('il promemoria: dopo 14 giorni, un giorno su tre, solo se c’è qualcosa di nuovo', () => {

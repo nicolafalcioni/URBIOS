@@ -30,6 +30,8 @@ const scritte = (o) => oggetto(o) && Object.values(o).every((v) => typeof v === 
 const voci = (l) => oggetti(l) && l.every((v) => piatto(v, 'mm') && seCe(v.mm, (m) => m === null || oggetto(m)));
 const STRUMENTI = { notes: (l) => oggetti(l) && l.every((x) => piatto(x)), notePiano: (l) => oggetti(l) && l.every((x) => piatto(x)), altro: (l) => oggetti(l) && l.every((x) => typeof x.k === 'string' && typeof x.n === 'string'), buys: oggetti, stores: Array.isArray, shop: oggetto, cfg: oggetto, prods: oggetto, links: oggetto, info: oggetto, bozze: oggetto,
     urbios: (u) => oggetto(u) && oggetto(u.giorni) && Object.values(u.giorni).every(oggetto), visit: (v) => v === null || dataOk(v), backup: (l) => oggetti(l) && l.every((x) => Number.isInteger(x.n) && x.n > 0 && Number.isFinite(x.at)) };
+// una seduta storta non porta via lo storico di tutto l'esercizio
+const storico = (o) => Object.fromEntries(Object.entries(tieni(o, Array.isArray)).map(([n, h]) => [n, h.filter((g) => oggetto(g) && dataOk(g.date) && serie(g.sets))]).filter(([, h]) => h.length));
 const diario = (x) => {
     const l = pulito(oggetto(x) ? x : {});
     return {
@@ -37,13 +39,14 @@ const diario = (x) => {
         meals: tieni(l.meals, (m, k) => delGiorno(k) && oggetto(m) && seCe(m.list, voci) && seCe(m.items, Array.isArray) && seCe(m.nomi, scritte)),
         extras: tieni(l.extras, (e, k) => dataOk(k) && voci(e)),
         weights: arr(l.weights).filter((p) => oggetto(p) && dataOk(p.date) && numero(p.kg, 1, 500) !== null),
-        hist: Object.assign(Object.create(null), tieni(l.hist, (h) => oggetti(h) && h.every((g) => dataOk(g.date) && serie(g.sets)))),
+        hist: Object.assign(Object.create(null), storico(l.hist)),
         last: Object.assign(Object.create(null), tieni(l.last, Number.isFinite)),
         tools: tieni(l.tools, (v, k) => !STRUMENTI[k] || STRUMENTI[k](v)),
     };
 };
-// quante registrazioni ci sono (appunti compresi)
-const quante = (l) => ['sessions', 'meals', 'extras', 'weights'].reduce((n, k) => n + (l[k] && typeof l[k] === 'object' ? Object.keys(l[k]).length : 0), 0) + arr(l.tools?.notes).length + arr(l.tools?.notePiano).length;
+// quante voci ci sono, in tutto il diario: la differenza prima e dopo la lettura è ciò che non torna
+const dentro = (v) => (Array.isArray(v) ? v.length : oggetto(v) ? Object.keys(v).length : v == null ? 0 : 1);
+const quante = (l) => ['sessions', 'meals', 'extras', 'weights', 'last'].reduce((n, k) => n + dentro(l[k]), 0) + [l.hist, l.tools].reduce((n, o) => n + (oggetto(o) ? Object.values(o).reduce((m, v) => m + dentro(v), 0) : dentro(o)), 0);
 // → { n, at, nome, limite, log, docs, saltate }, oppure un errore: NON_BACKUP · ROVINATO · PIU_NUOVO
 export const leggiBackup = (scritto) => {
     let x;

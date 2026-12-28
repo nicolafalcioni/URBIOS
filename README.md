@@ -253,6 +253,8 @@ Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato 
 - [Curve di crescita e percentili](#curve-di-crescita-e-percentili)
 - [Metabolismo basale](#metabolismo-basale)
 - [Fabbisogno e macronutrienti](#fabbisogno-e-macronutrienti)
+- [Ricette, menù e cucina](#ricette-menù-e-cucina)
+- [Abbinamento degli alimenti](#abbinamento-degli-alimenti)
 - [Ottimizzazione delle quantità](#ottimizzazione-delle-quantità)
 - [Copertura dei nutrienti](#copertura-dei-nutrienti)
 - [Indici della dieta](#indici-della-dieta)
@@ -262,7 +264,11 @@ Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato 
 - [Frequenza cardiaca e VO₂max](#frequenza-cardiaca-e-vo2max)
 - [Dispendio energetico](#dispendio-energetico)
 - [Conversioni degli esami](#conversioni-degli-esami)
+- [Salute della donna](#salute-della-donna)
 - [Statistica](#statistica)
+- [App paziente](#app-paziente-1)
+- [Fatture e contabilità](#fatture-e-contabilità)
+- [Conversioni di unità](#conversioni-di-unità)
 - [Formule personalizzate](#formule-personalizzate)
 
 ### Indici corporei
@@ -293,6 +299,21 @@ Limiti superiori delle fasce mostrate nei grafici:
 | Angolo di fase, donna (°) | basso 4.5 · ridotto 5.5 · buono 7 · ottimo oltre 7 |
 
 Nei calcoli rapidi compaiono anche i valori pubblicati per la circonferenza vita: 94 e 102 cm per l'uomo, 80 e 88 cm per la donna (OMS 2008).
+
+Negli obiettivi della dieta il rapporto vita/fianchi è a rischio medio da 0.85 e alto da 0.9 per l'uomo, medio da 0.8 e alto da 0.85 per la donna; l'obesità è di grado I fino a BMI 35, di grado II-III da 35 in su.
+
+**Indice di Grant**, con $p$ circonferenza o misura del polso in cm:
+
+```math
+Grant = \frac{H}{p}
+```
+
+| | Longilineo | Normolineo | Brevilineo |
+|---|---:|---:|---:|
+| Uomo | oltre 10.4 | oltre 9.6 | fino a 9.6 |
+| Donna | oltre 10.9 | oltre 9.9 | fino a 9.9 |
+
+Con le misure prese sui due lati, somatotipo e figura 3D usano il lato destro (il sinistro se manca il destro), i calcoli rapidi la media dei due. Nel grafico di Hattori ogni visita è un punto di coordinate FFMI e FMI: le rette $FMI = BMI - FFMI$ uniscono i punti con lo stesso BMI, le rette $FMI = FFMI \cdot \frac{p}{100 - p}$ quelli con la stessa percentuale di grasso $p$.
 
 ### Densità corporea e massa grassa dalle pliche
 
@@ -375,6 +396,8 @@ Errore standard della stima, riportato accanto al valore:
 | Sportivi | 2.4 | 1.3 | 2.6 | 2.7 | 1.1 |
 
 Sotto i 12 anni restano i soli valori misurati. ECW, massa cellulare e muscolo si calcolano da 18 anni. Se l'età del paziente è fuori da quella dello studio, l'intervallo studiato compare accanto al valore. Le stime incoerenti (massa grassa fuori da 2-70%, acqua maggiore della massa magra, ICW o ECW non positive) vengono scartate con l'invito a ricontrollare le misure.
+
+Sono mostrati anche i valori in percentuale: $TBW_{pct} = 100 \cdot TBW/P$, $ECW_{pct} = 100 \cdot ECW/TBW$, $ICW_{pct} = 100 - ECW_{pct}$, $BCM_{pct} = 100 \cdot BCM/FFM$ e il rapporto $ECM/BCM$.
 
 **Vettore.** $R$ e $X_c$ divise per la statura in metri si confrontano con la popolazione di riferimento:
 
@@ -509,14 +532,62 @@ TDEE = BMR \cdot LAF \cdot \left(1 + \frac{\Delta}{100}\right) \qquad g_k = \fra
 |---|---:|---:|---:|---:|---:|
 | LAF | 1.2 | 1.375 | 1.55 | 1.725 | 1.9 |
 
+Scelte rapide, tutte modificabili:
+
+| Impostazione | Valori |
+|---|---|
+| Obiettivo | dimagrire -15% · mantenere 0 · mettere massa +10% |
+| Carboidrati, proteine, grassi (%) | equilibrata 50/20/30 · più proteine 40/30/30 · meno carboidrati 30/30/40 · sportiva 55/20/25 |
+| Energia per pasto (%) | 3 pasti 25/40/35 · 4 pasti 25/35/10/30 · 5 pasti 20/10/35/10/25 · 6 pasti 20/10/30/10/25/5 |
+
+L'energia di un pasto è $TDEE \cdot q_{pasto} / 100$, con $q_{pasto}$ quota percentuale del pasto.
+
 - **LAF ora per ora:** media delle attività pesata sulle ore, $LAF = \frac{1}{24}\sum_i PAL_i t_i$, calcolata solo se le ore sommano a 24. Valori iniziali modificabili: sonno 0.95, sedentario 1.2, leggera 2.5, moderata 3.5, intensa 6.
 - **Giornate diverse:** riposo -0.15 e allenamento +0.2 rispetto al LAF del piano, entro 1.2-2.4. L'energia segue la proporzione $E_g = E_{piano}\cdot LAF_g / LAF_{piano}$, così deficit o surplus restano uguali.
 - **Riferimenti PAL nei calcoli rapidi:** 1.4, 1.6, 1.8 e 2.0 (EFSA 2013).
-- **Energia e peso:** $\Delta P = \dfrac{7 \cdot \text{settimane} \cdot \Delta kcal}{7700}$, costante convenzionale di Wishnofsky (1958).
+- **Energia e peso:** $\Delta P = \dfrac{7 \cdot \text{settimane} \cdot \Delta kcal}{7700}$, costante convenzionale di Wishnofsky (1958). La stessa relazione dà le kcal al giorno per arrivare a un peso, $\Delta kcal = \dfrac{7700 \cdot \Delta P}{7 \cdot \text{settimane}}$, e la durata, $\text{settimane} = \dfrac{7700 \cdot \Delta P}{7 \cdot \Delta kcal}$.
+- **Fabbisogno scomposto (calcoli rapidi):** $E = BMR + BMR \cdot (LAF - 1) + E_{allenamento} + \Delta kcal$, con l'allenamento in media giornaliera: kcal della seduta · sedute alla settimana / 7.
+- **Macronutrienti in grammi o in g/kg:** $g_k = P \cdot (g/kg)_k$ ed $E = 4 \cdot g_{carb} + 4 \cdot g_{prot} + 9 \cdot g_{grassi}$; il macronutriente lasciato vuoto prende l'energia che resta, $(E - E_{scritta})/e_k$, mai sotto zero.
 - **Acqua totale di riferimento:** 2500 mL per l'uomo e 2000 mL per la donna, alimenti compresi (EFSA 2010).
 - **Alimento equivalente:** $g_b = g_a \cdot x_a / x_b$, con $x$ energia o macronutriente per 100 g.
 
 Valori nutrizionali di ogni piano, con $q_i$ grammi e $n_i$ contenuto per 100 g: $N = \sum_i n_i q_i / 100$. Le ricette sono scomposte negli ingredienti in proporzione alla porzione.
+
+Nella banca dati gli aminoacidi sono espressi per 100 g di proteine e gli acidi grassi in percentuale dei grassi. In grammi per 100 g di alimento:
+
+```math
+aa = \frac{aa_{100\,g\,prot} \cdot proteine}{100} \qquad ag = \frac{ag_{\%} \cdot grassi}{100}
+```
+
+La quota di energia di un macronutriente è $100 \cdot g_k e_k / kcal$, le proteine per kg sono $g_{prot}/P$. Una giornata è in linea quando energia e ogni macronutriente distano al massimo l'8% dall'obiettivo.
+
+**Adattare tutta la giornata.** Ogni alimento da almeno 5 g si moltiplica per $f = kcal_{obiettivo} / kcal_{giorno}$ e si arrotonda a 5 g. Sui piani proposti dall'AI la correzione si applica solo se $0.5 < f < 1.8$ e la differenza supera il 3%; la ripartizione dei pasti è riportata a somma 100 con il metodo dei resti più grandi.
+
+### Ricette, menù e cucina
+
+Con $g_i$ grammi e $n_i$ contenuto per 100 g di ogni ingrediente, $W$ peso finale dopo la cottura (o somma degli ingredienti, se non è scritto) e $m$ porzioni:
+
+```math
+N_{ricetta} = \sum_i \frac{n_i\,g_i}{100} \qquad N_{100\,g} = 100\,\frac{N_{ricetta}}{W} \qquad N_{porzione} = \frac{N_{ricetta}}{m} \qquad g_{porzione} = \frac{W}{m}
+```
+
+Le quantità per la cucina, con $c$ coperti e $x$ percentuale di scorta:
+
+```math
+g_{cucina} = g_{porzione,i} \cdot c \cdot \left(1 + \frac{x}{100}\right)
+```
+
+Il totale di un menù è la somma di una porzione per ogni piatto.
+
+### Abbinamento degli alimenti
+
+I nomi scritti dall'AI o importati si confrontano con la banca dati per radici delle parole. Con $q$ parole cercate, $e$ parole dell'alimento e $\cap$ parole in comune:
+
+```math
+s = 0.55\,\frac{2\,|q \cap e|}{|q| + |e|} + 0.35\,\frac{|q \cap e|}{|q|} + 0.08\,\frac{\text{parole identiche}}{|q|} + correzioni
+```
+
+Le correzioni sono +0.06 se il nome comincia allo stesso modo, +0.05 se coincide la prima parola, ±0.05 per lo stato di cottura, +0.04 o +0.03 per le varietà comuni e -0.12 per ogni preparazione non richiesta (al massimo due). Il nome identico vale 1, gli altri al massimo 0.99. Un abbinamento è sicuro da 0.9 con distacco di almeno 0.1 dal secondo, o da 0.8 con distacco di almeno 0.2; da 0.5 è da controllare.
 
 ### Ottimizzazione delle quantità
 
@@ -614,7 +685,7 @@ La percentuale del massimale per $r$ ripetizioni, $p(r)$, è la media delle stes
 \%1RM = 100 \cdot p(r + 10 - RPE) \qquad w = 1RM \cdot \frac{\%1RM}{100} \;\text{ arrotondato a } 2.5 \text{ kg}
 ```
 
-**Riscaldamento**, in percentuale del carico di lavoro: 40% × 8, 60% × 5, 75% × 3, 88% × 1 fino a 5 ripetizioni; 40% × 10, 60% × 6, 80% × 3 oltre.
+**Riscaldamento**, in percentuale del carico di lavoro: 40% × 8, 60% × 5, 75% × 3, 88% × 1 fino a 5 ripetizioni; 40% × 10, 60% × 6, 80% × 3 oltre. I carichi sono arrotondati a 2.5 kg, partono dal bilanciere (20 kg) e restano sotto il carico di lavoro.
 
 ### Volume e carico di allenamento
 
@@ -629,6 +700,8 @@ La percentuale del massimale per $r$ ripetizioni, $p(r)$, è la media delle stes
 | Strain (Foster 1998) | carico settimanale · monotonia |
 | Rapporto acuto:cronico | carico della settimana / media delle 4 precedenti |
 | Variazione settimanale | 100 · (carico - precedente) / precedente |
+
+Nelle superserie il recupero si conta una volta per giro. Se il recupero non è scritto vale la media dell'intervallo previsto per l'obiettivo, 90 s senza obiettivo. La deviazione standard della monotonia è quella dell'intera settimana (divisore 7).
 
 Avvisi: monotonia oltre 2; rapporto acuto:cronico sotto 0.8, oltre 1.3 e oltre 1.5; aumento settimanale oltre 10% e 30%; più di 10 serie dirette per muscolo in una seduta; seduta oltre 120 minuti; spinta/trazione oltre 1.5; femorali sotto il 40% dei quadricipiti; aerobica sotto 150 minuti a settimana per salute e dimagrimento.
 
@@ -780,6 +853,33 @@ I valori dei referti sono riportati all'unità di partenza di URBIOS.
 | Testosterone | nmol/L | ng/dL | × 28.84 |
 | Estradiolo | pmol/L | pg/mL | / 3.671 |
 
+Conversioni generali tra unità, valide per ogni esame:
+
+| Da | A | Fattore |
+|---|---|---|
+| cellule/µL | migliaia/µL | / 1000 |
+| cellule/µL | milioni/µL | / 1000000 |
+| g/L | g/dL | × 0.1 |
+| µg/L · µg/dL | ng/mL | × 1 · × 10 |
+| µg/L | µg/dL | × 0.1 |
+| ng/L | pg/mL | × 1 |
+| ng/mL · pg/mL | ng/dL | × 100 · × 0.1 |
+| mg/dL | mg/L | × 10 |
+| g/L · mg/L | mg/dL | × 100 · × 0.1 |
+
+### Salute della donna
+
+| Dato | Soglia |
+|---|---|
+| Intervallo tra i cicli | normale da 24 a 38 giorni |
+| Durata del flusso | prolungata oltre 8 giorni |
+| Ultima mestruazione | da 90 giorni: possibile amenorrea |
+| Intervallo più lungo in un anno | da 60 giorni: transizione avanzata |
+| Menopausa | almeno 12 mesi senza ciclo; precoce prima dei 45 anni |
+| T-score | fino a -2.5 osteoporosi; tra -2.5 e -1 osteopenia |
+
+Le soglie seguono FIGO per il ciclo, STRAW+10 per la transizione e OMS per il T-score.
+
 ### Statistica
 
 L'area Ricerca calcola le distribuzioni con le funzioni gamma e beta incomplete (Numerical Recipes). Con $\bar{x}$ media, $s$ deviazione standard campionaria e $n$ numerosità:
@@ -807,11 +907,88 @@ I quantili seguono il tipo 7 (R ed Excel); asimmetria e curtosi sono quelle camp
 | Pearson | r, t = r·√(n - 2) / √(1 - r²), intervallo con trasformazione di Fisher | r² |
 | Spearman | Pearson sui ranghi medi | ρ |
 
+Media e varianza sotto l'ipotesi nulla per i test sui ranghi, con $t$ numerosità di ogni gruppo di pari merito:
+
+```math
+\mu_U = \frac{n_1 n_2}{2} \qquad \sigma_U^2 = \frac{n_1 n_2}{12}\left(N + 1 - \frac{\sum (t^3 - t)}{N(N-1)}\right) \qquad \sigma_W^2 = \frac{n(n+1)(2n+1)}{24} - \frac{\sum (t^3 - t)}{48}
+```
+
+```math
+z = \frac{|x - \mu| - 0.5}{\sigma} \qquad gl_{Welch} = \frac{\left(\frac{s_1^2}{n_1} + \frac{s_2^2}{n_2}\right)^2}{\frac{(s_1^2/n_1)^2}{n_1 - 1} + \frac{(s_2^2/n_2)^2}{n_2 - 1}} \qquad s_p^2 = \frac{(n_1 - 1)s_1^2 + (n_2 - 1)s_2^2}{n_1 + n_2 - 2}
+```
+
+Asimmetria e curtosi, con $z_i = (x_i - \bar{x})/s$:
+
+```math
+G_1 = \frac{n}{(n-1)(n-2)}\sum z_i^3 \qquad G_2 = \frac{n(n+1)}{(n-1)(n-2)(n-3)}\sum z_i^4 - \frac{3(n-1)^2}{(n-2)(n-3)}
+```
+
+Lettura dell'effetto: sotto la prima soglia è trascurabile, poi piccolo, medio e grande.
+
+| Misura | Piccolo da | Medio da | Grande da |
+|---|---:|---:|---:|
+| d, dz | 0.2 | 0.5 | 0.8 |
+| r, V di Cramér | 0.1 | 0.3 | 0.5 |
+| r² | 0.01 | 0.09 | 0.25 |
+| η², ε² | 0.01 | 0.06 | 0.14 |
+| R² | 0.02 | 0.13 | 0.26 |
+
 **Regressione lineare** semplice e multipla ai minimi quadrati:
 
 ```math
 \hat{\beta} = (X^T X)^{-1} X^T y \qquad R^2 = 1 - \frac{SS_{res}}{SS_{tot}} \qquad R^2_{corr} = 1 - (1 - R^2)\,\frac{n-1}{n-p} \qquad SE_j = \sqrt{\hat{\sigma}^2 \left[(X^T X)^{-1}\right]_{jj}}
 ```
+
+### App paziente
+
+| Grandezza | Calcolo |
+|---|---|
+| Energia di un alimento | kcal della voce · grammi mangiati / grammi previsti |
+| Quota dei macronutrienti | 4·C, 4·P e 9·G sulla loro somma |
+| Sostituzione a pari energia | 100 · kcal da sostituire / kcal per 100 g, arrotondata a 10 g, almeno 10 g; massimo il maggiore tra 200 g e il doppio di prima |
+| Media settimanale | kcal registrate / giorni con almeno una registrazione |
+| Variazione del peso | (ultimo peso - primo peso) / settimane trascorse |
+| Peso da ricontrollare | distante oltre il 20% dai due pesi vicini, se questi differiscono tra loro al massimo del 12% |
+| Durata dell'allenamento | per ogni serie 40 s (o il tempo scritto) + recupero; almeno 5 min |
+| Carico proposto | nell'ordine: quello scritto per la serie, quello usato nella serie precedente, quello della scheda, quello della stessa serie nell'ultima seduta (mai in settimana di scarico) |
+| Carico spostato | Σ peso · ripetizioni, serie in scalata comprese; esclusi gli esercizi a tempo |
+| Serie per muscolo | Σ serie · peso del muscolo nell'esercizio |
+| Forza e ripetizioni | valore massimo di ogni seduta, ultime 10 sedute |
+| Fatica | serie degli ultimi 30 giorni: leggere fino a RPE 7, medie sotto 9, dure da 9; servono almeno 5 serie |
+| Riempimento della sfera | 0.12 + 0.88 · pasti fatti / pasti previsti + 0.2 · serie fatte / serie previste, massimo 1; con la sola scheda 0.12 + 0.88 · serie fatte / serie previste |
+
+**Lista della spesa.** Con $n$ giornate di dieta su $G$ giorni, la giornata $i$ (da 0) si ripete $\lfloor G/n \rfloor$ volte, più una se $i < G \bmod n$; se $n > G$ si usa la media $G/n$. La quantità, per il numero di persone, è arrotondata ai 10 g superiori.
+
+**Spesa e prezzi.** Media per spesa: totale / numero di spese. Confronto con il periodo precedente: $100 \cdot (speso / precedente - 1)$. Prezzo al kg: $1000 \cdot prezzo / grammi$. Il negozio conveniente si trova confrontando l'ultimo prezzo di ogni prodotto in ogni negozio: è quello con il risparmio medio più alto, $1 - prezzo / media_{altri}$, su almeno due prodotti confrontabili negli ultimi 180 giorni.
+
+**Codice a barre.** Partendo da destra, senza la cifra di controllo $c$, le cifre si moltiplicano alternando 3 e 1: $c = (10 - S \bmod 10) \bmod 10$.
+
+### Fatture e contabilità
+
+Con $q_i$ quantità e $u_i$ prezzo di ogni riga:
+
+```math
+imponibile = \sum_i q_i u_i \qquad rivalsa = imponibile \cdot \frac{r}{100} \qquad IVA = (imponibile + rivalsa) \cdot \frac{a}{100}
+```
+
+```math
+totale = imponibile + rivalsa + IVA + bollo
+```
+
+Il bollo vale 2 euro quando è previsto; la scadenza proposta è a 30 giorni. I ricavi sono imponibile più rivalsa delle fatture pagate; le fatture annullate non contano. La soglia di riferimento del regime forfettario è 85000 euro. La variazione tra due anni è $100 \cdot (ora - prima)/prima$. Scorporo dell'IVA: $imponibile = totale / (1 + a/100)$.
+
+### Conversioni di unità
+
+| Da | A | Fattore |
+|---|---|---|
+| kg | libbre | × 2.20462262 |
+| pollici | cm | × 2.54 |
+| piedi | cm | × 30.48 |
+| kcal | kJ | × 4.184 |
+| once | g | × 28.349523 |
+| miglia | km | × 1.609344 |
+
+Ritmo di corsa: minuti / km; velocità: km / ore.
 
 ### Formule personalizzate
 
@@ -1035,7 +1212,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.14, in sviluppo attivo.
+Versione 1.0.15, in sviluppo attivo.
 
 ## Avvertenza
 
