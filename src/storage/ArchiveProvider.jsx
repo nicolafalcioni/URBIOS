@@ -384,6 +384,7 @@ export const ArchiveProvider = ({ children }) => {
         const kb = await rewrapPassword(keyBlock, master, newPassword);
         const d = normalizeDb(dalloStudio(raw) ? soloLab(raw) : raw);
         activate({ db: d, enc: true, master, keyBlock: kb, fileHash: STALE, name });
+        markStale();
     };
 
     const resumeWorking = async (secret, which = 'pwd') => {
@@ -419,6 +420,7 @@ export const ArchiveProvider = ({ children }) => {
         const { db: raw, master, keyBlock } = await openEncrypted(parsed, recoveryCode, 'rec');
         const kb = await rewrapPassword(keyBlock, master, newPassword);
         activate({ db: normalizeDb(raw), enc: true, master, keyBlock: kb, fileHash: STALE, name: rec.fileName || '' });
+        markStale();
     };
 
     const importLegacy = async () => {
@@ -522,30 +524,40 @@ export const ArchiveProvider = ({ children }) => {
         await unlockVault(keyBlockRef.current, password, 'pwd'); // lancia WRONG_SECRET
     };
 
-    const enableEncryption = async (password) => {
+    // Le chiavi si cambiano in fila con i salvataggi: uno già partito, finendo, rimetterebbe quelle di prima e
+    // direbbe «tutto salvato» con la vecchia password nel file (o in chiaro, se è la prima).
+    const cambiaChiavi = (fn) => {
+        const job = chainRef.current.then(async () => {
+            const codice = await fn();
+            markStale();
+            await persistNow(dbRef.current);
+            if (codice) setPendingRecoveryCode(codice);
+        });
+        chainRef.current = job.catch(() => {});
+        return job;
+    };
+
+    const enableEncryption = (password) => cambiaChiavi(async () => {
         if (!isCryptoAvailable()) throw new Error('NO_CRYPTO');
         const v = await createVault(password);
         masterRef.current = v.master;
         keyBlockRef.current = v.keyBlock;
         setEncrypted(true);
         if (PHONE_SYNC) await phone.persist();
-        markStale();
-        setPendingRecoveryCode(v.recoveryCode);
-    };
+        return v.recoveryCode;
+    });
 
-    const changePassword = async (oldPassword, newPassword) => {
+    const changePassword = (oldPassword, newPassword) => cambiaChiavi(async () => {
         await verifyPassword(oldPassword);
         keyBlockRef.current = await rewrapPassword(keyBlockRef.current, masterRef.current, newPassword);
-        markStale();
-    };
+    });
 
-    const regenerateRecoveryCode = async (password) => {
+    const regenerateRecoveryCode = (password) => cambiaChiavi(async () => {
         await verifyPassword(password);
         const r = await rewrapRecovery(keyBlockRef.current, masterRef.current);
         keyBlockRef.current = r.keyBlock;
-        markStale();
-        setPendingRecoveryCode(r.recoveryCode);
-    };
+        return r.recoveryCode;
+    });
 
     const value = {
         ready,

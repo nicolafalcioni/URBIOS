@@ -3,11 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDir } from './fakeDir.js';
 import { save, collect, mergeSources, commit, readSource, buildText } from '../engine.js';
-import { merge3 } from '../merge.js';
+import { merge3, scelte, summary } from '../merge.js';
 import { stamp, splitSync } from '../lineage.js';
 import { MAIN, readFolder } from '../../folder.js';
 import { receive } from '../phone.js';
 import { createVault, rewrapPassword } from '../../cryptoVault.js';
+import { openEncrypted, parseArchiveText } from '../../archiveFile.js';
 import { normalizeDb } from '../../schema.js';
 
 const plain = { master: null, keyBlock: null };
@@ -275,6 +276,25 @@ test('archivio cifrato: unione, copie illeggibili senza chiave, password cambiat
     assert.equal(dir.read(MAIN), foreign);
 });
 
+test('password cambiata qui mentre l’altro Mac salvava: nel file finisce quella nuova', async () => {
+    const v = await createVault('password-lunga');
+    const crypt = { master: v.master, keyBlock: v.keyBlock };
+    const { dir, m: a } = await setup(crypt);
+    const b = await mac(dir, crypt).open();
+    b.edit((d) => { P(d, '1').note = 'dal secondo Mac'; });
+    await b.save();
+    a.crypt = { ...crypt, keyBlock: await rewrapPassword(v.keyBlock, v.master, 'nuova-password') };
+    a.sync = { ...a.sync, keysRev: 1 };
+    await a.check();
+    const { db } = await openEncrypted(parseArchiveText(dir.read(MAIN)), 'nuova-password');
+    assert.equal(P(db, '1').note, 'dal secondo Mac');
+    await assert.rejects(openEncrypted(parseArchiveText(dir.read(MAIN)), 'password-lunga'), /WRONG_SECRET/);
+    // e l’altro Mac la prende, senza rimettere la vecchia
+    await b.check();
+    await b.save();
+    await openEncrypted(parseArchiveText(dir.read(MAIN)), 'nuova-password');
+});
+
 test('due Mac: convergono e smettono di riscriversi', async () => {
     const { dir, m: a } = await setup();
     const b = await mac(dir).open();
@@ -387,4 +407,24 @@ test('tre dispositivi: rinominato, eliminato con un appuntamento nuovo, visita a
         assert.deepEqual(p.visite.map((v) => [v.id, v.peso]), [[20, 58], [10, 59]]);
         assert.deepEqual(m.data.agenda.map((a) => `${a.id}>${a.pid}`).sort(), ['a10>1', 'a15>1']);
     }
+});
+
+test('stesso dato cambiato su due dispositivi: la riga dice quale e che cosa è rimasto', () => {
+    const base = start();
+    const con = (fn) => { const d = copy(base); fn(P(d, '1'), d); return d; };
+    const riga = (qui, la) => scelte(merge3(base, con(qui), con(la)).conflicts);
+    assert.deepEqual(riga((p) => { p.visite[0].peso = 62; }, (p) => { p.visite[0].peso = 61; }), ['Cambiato su due dispositivi: Anna Rossi, visita del 10/01/2026, Peso. Resta 62, l’altro era 61']);
+    assert.deepEqual(riga((p) => { p.cellulare = '333'; }, (p) => { p.cellulare = '334'; }), ['Cambiato su due dispositivi: Anna Rossi, Telefono. Resta 333, l’altro era 334']);
+    assert.match(riga((p) => { p.visite[0].dettagli = { pl_tricipite: '12' }; }, (p) => { p.visite[0].dettagli = { pl_tricipite: '14' }; })[0], /Plica tricipite\. Resta 12, l’altro era 14$/);
+    // una dieta rifatta da due parti è una voce sola, senza valori illeggibili
+    const dieta = (n) => (p) => { p.visite[0].dettagli = { diet_targets: { kcal: n, pro: n }, diet_plan_data: [{ pasto: n }] }; };
+    assert.deepEqual(riga(dieta(1), dieta(2)), ['Cambiato su due dispositivi: Anna Rossi, visita del 10/01/2026, Dieta. Resta quello di questo dispositivo']);
+    const scheda = (n) => (p) => { p.allenamento = { schede: [{ id: 's1', titolo: 'Forza', rpe: n }] }; };
+    assert.deepEqual(riga(scheda(1), scheda(2)), ['Cambiato su due dispositivi: Anna Rossi, scheda Forza. Resta quello di questo dispositivo']);
+    // niente da dire: campi diversi, o testi lunghi tenuti tutti e due
+    assert.deepEqual(riga((p) => { p.cellulare = '333'; }, (p) => { p.citta = 'Urbino'; }), []);
+    assert.deepEqual(riga((p) => { p.note = 'Dorme poco e salta spesso la colazione'; }, (p) => { p.note = 'Ha ripreso a camminare tre volte a settimana'; }), []);
+    // più voci: la prima per intero, le altre contate
+    const due = merge3(base, con((p) => { p.cellulare = '1'; p.citta = 'A'; }), con((p) => { p.cellulare = '2'; p.citta = 'B'; }));
+    assert.match(summary(due), /^Cambiato su due dispositivi: .* \(e un’altra voce\)$/);
 });

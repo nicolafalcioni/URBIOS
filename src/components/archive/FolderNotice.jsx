@@ -31,7 +31,7 @@ export const FolderNotice = () => {
     const [striscia, setStriscia] = useState(false);
     useEffect(() => {
         if (!a.syncNews) return undefined;
-        const t = setTimeout(a.closeSyncNews, 8000);
+        const t = setTimeout(a.closeSyncNews, Math.max(8000, a.syncNews.length * 100));
         return () => clearTimeout(t);
     }, [a.syncNews, a.closeSyncNews]);
     useEffect(() => {

@@ -6,6 +6,8 @@
 // (l'altro resta nello Storico). Senza `base` non si cancella mai nulla.
 
 import { unisciDallApp } from './dallApp.js';
+import { measureLabel } from '../../components/patient/measureLabels.js';
+import { DEFAULT_RANGE_EMATO } from '../../logic/db_defaults.js';
 
 const DEVICE_KEYS = new Set(['connect']); // impostazioni di QUESTO dispositivo: non viaggiano
 const STAMPS = new Set(['updatedAt', 'savedAt', 'lastSavedAt']); // vale la più recente
@@ -181,13 +183,14 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
         if (b === undefined && vuoto(m) !== vuoto(t)) return vuoto(m) ? t : m; // senza antenato: ciò che è scritto vale più del vuoto
         if (STAMPS.has(key)) return String(t) > String(m) ? t : m;
         if (key === 'schemaVersion') return Math.max(m, t);
-        conflicts.push({ id: ctx.id, label: ctx.label, mine: describe(m), theirs: describe(t) });
         // le impostazioni dell'app paziente non si incollano una sotto l'altra: il messaggio resta uno
-        return canBoth(m, t) && ctx.path[0] !== 'appPaziente' ? both(m, t) : m;
+        const tutti = canBoth(m, t) && ctx.path[0] !== 'appPaziente';
+        conflicts.push({ id: ctx.id, label: ctx.label, mine: describe(m), theirs: describe(t), tutti, voce: ctx.voce, campi: ctx.campi, path: ctx.path, valori: !isHeavy(m) && !isHeavy(t) });
+        return tutti ? both(m, t) : m;
     };
 
     // il nome di un elenco (pazienti, visite...) non si ripete: lo dice già la voce che contiene
-    const child = (ctx, k) => ({ path: [...ctx.path, k], id: `${ctx.id}/${k}`, label: [ctx.label, NAMES[k] ? '' : k].filter(Boolean).join(' · '), depth: ctx.depth, key: k, item: false });
+    const child = (ctx, k) => ({ path: [...ctx.path, k], id: `${ctx.id}/${k}`, label: [ctx.label, NAMES[k] ? '' : k].filter(Boolean).join(' · '), depth: ctx.depth, key: k, item: false, voce: ctx.voce, campi: [...ctx.campi, k] });
 
     const list = (bk, mk, tk, ctx) => {
         const depth = ctx.depth + 1;
@@ -203,7 +206,8 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
             const m = mk.get(id);
             const t = tk.get(id);
             const b = bk.get(id);
-            const item = { path: [...ctx.path, id], id: `${ctx.id}/${id}`, label: [ctx.label, `${name} ${describe(m || t)}`].filter(Boolean).join(' · '), depth, key: ctx.key, item: true, keep };
+            const label = [ctx.label, `${name} ${describe(m || t)}`].filter(Boolean).join(' · ');
+            const item = { path: [...ctx.path, id], id: `${ctx.id}/${id}`, label, depth, key: ctx.key, item: true, keep, ...(depth <= RECORD_DEPTH && NAMES[ctx.key] ? { voce: label, campi: [] } : { voce: ctx.voce, campi: ctx.campi }) };
             const v = walk(b, m, t, item);
             if (v !== undefined) {
                 out.push(v);
@@ -218,7 +222,7 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
     };
 
     const [b0, m0, t0] = separa(base, mine, theirs);
-    const unito = walk(b0, m0, t0, { path: [], id: prefix, label: '', depth: 0, key: '', item: false });
+    const unito = walk(b0, m0, t0, { path: [], id: prefix, label: '', depth: 0, key: '', item: false, voce: '', campi: [] });
     const data = ricuci(unito, b0, m0, t0, recovered);
     return { data, conflicts, removals, recovered, additions, kept };
 };
@@ -236,11 +240,36 @@ export const warnings = (db) => {
 };
 
 const some = (list) => list.slice(0, 2).join(', ') + (list.length > 2 ? ` e altre ${list.length - 2} voci` : '');
+
+// Stesso dato cambiato su due dispositivi: si dice quale e che cosa è rimasto. Dove sono rimasti tutti e due non serve.
+const CAMPI = { biva_rz: 'Resistenza (Rz)', biva_xc: 'Reattanza (Xc)', cellulare: 'Telefono', dataNascita: 'Data di nascita', cf: 'Codice fiscale', citta: 'Città', start: 'Data e ora', dur: 'Durata', pid: 'Paziente', cap: 'CAP', status: 'Stato', dietStatus: 'Stato della dieta', pa_max: 'Pressione massima', pa_min: 'Pressione minima', hr: 'Frequenza cardiaca', spo2: 'Saturazione' };
+const nomeCampo = ({ voce, campi, path }) => {
+    // diete, schede e ricette hanno dentro nomi tecnici: basta dire quale
+    if (path.some((k) => /^(diet_|chef_|training_|allenamento$)/.test(k))) return /(Scheda|Ricetta|Alimento|Menù|Esercizio) [^·]*$/.test(voce) ? '' : path.includes('allenamento') ? 'Allenamento' : 'Dieta';
+    const k = (campi[campi.length - 1] || '').replace(/^f_/, '');
+    if (k.startsWith('pl_')) return `Plica ${measureLabel(k).toLowerCase()}`;
+    return CAMPI[k] || DEFAULT_RANGE_EMATO[k]?.label || measureLabel(k).replace(/([a-z])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`);
+};
+const leggibile = (x) => x.replace(/(\d{4})-(\d\d)-(\d\d)T?/g, (x0, a, m, g) => `${g}/${m}/${a}${x0.endsWith('T') ? ' ' : ''}`);
+export const scelte = (conflicts) => {
+    const out = new Map();
+    conflicts.filter((c) => !c.tutti).forEach((c) => {
+        const campo = nomeCampo(c);
+        const dove = leggibile([c.voce.replace(/^Paziente /, '').replace(' · allenamento', '').replace(/ · (.)/g, (_, x) => `, ${x.toLowerCase()}`) || (c.campi[0] === 'utente' ? 'Profilo' : 'Impostazioni'), campo].filter(Boolean).join(', '));
+        const breve = c.valori && campo && !['Dieta', 'Allenamento'].includes(campo) && [c.mine, c.theirs].every((x) => x.length <= 30 && !/^(true|false)$/.test(x));
+        if (!out.has(dove)) out.set(dove, `Cambiato su due dispositivi: ${dove}. ${breve ? `Resta ${leggibile(c.mine)}, l’altro era ${leggibile(c.theirs)}` : 'Resta quello di questo dispositivo'}`);
+    });
+    return [...out.values()];
+};
+
 // una riga per dire cosa è successo, senza chiedere niente
-export const summary = ({ additions, removals, kept = [], warnings: notes = [] }) =>
-    [
+export const summary = ({ additions, removals, conflicts = [], kept = [], warnings: notes = [] }) => {
+    const [prima, ...altre] = scelte(conflicts);
+    return [
+        prima && prima + (altre.length ? ` (e ${altre.length > 1 ? `altre ${altre.length} voci` : 'un’altra voce'})` : ''),
         additions.length && `Arrivato: ${some(additions)}`,
         removals.length && `Cancellato: ${some(removals)}`,
         kept.length && `Non ho cancellato ${kept.length} pazienti in un colpo solo`,
         notes[0],
     ].filter(Boolean).join(' · ') || 'Aggiornato con le modifiche dell’altro dispositivo';
+};

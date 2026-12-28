@@ -78,7 +78,7 @@ export const PhoneSync = () => {
         setStato('ricevo');
         try {
             const [res] = await Promise.all([take(f, secret), new Promise((r) => setTimeout(r, 900))]); // il tempo di vedere arrivare
-            setEsito({ ...res, righe: [...res.added, ...res.removed.map((x) => `Cancellato: ${x}`)] });
+            setEsito({ ...res, righe: [...res.doppi, ...res.added, ...res.removed.map((x) => `Cancellato: ${x}`)] });
             setStato('ricevuto');
             setChiuso(null);
             setPwd('');

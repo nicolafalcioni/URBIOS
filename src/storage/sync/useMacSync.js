@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { stripExample } from '../example/example';
 import { save, collect, mergeSources, commit, park } from './engine';
-import { summary } from './merge';
+import { scelte, summary } from './merge';
 import { busy } from './busy';
 import { protect } from './history';
 
@@ -85,10 +85,8 @@ export const useMacSync = (app) => {
             a.keyBlockRef.current = done.keyBlock;
             a.setFolderProblem(null);
             await a.applied(x.data, merged.data, merged.changed);
-            if (merged.changed) {
-                setEpoch((n) => n + 1);
-                setNews(summary(merged));
-            }
+            if (merged.changed) setEpoch((n) => n + 1);
+            if (merged.changed || scelte(merged.conflicts).length) setNews(summary(merged));
         } catch (e) {
             console.error('Unione non riuscita', e);
             if (e.code === 'ILLEGGIBILE' && ++seen.current.unreadable < 3) return;

@@ -240,8 +240,9 @@ export const commit = async ({ dir, crypt, data, sync, collected, merged }) => {
     for (const s of sources) if (head(s.sync)) await saveVersion(dir, { ...s.data, sync: s.sync }, crypt.master);
 
     // l'archivio contiene già tutto (es. salvato da un altro Mac): si adotta senza riscriverlo
+    // (se la password è stata cambiata qui, il file ha ancora le chiavi di prima: allora si riscrive)
     const [only] = sources;
-    if (!merged.chiaviRotte && sources.length === 1 && only.kind === 'main' && head(only.sync) && equal(merged.data, only.data)) {
+    if (!merged.chiaviRotte && sources.length === 1 && only.kind === 'main' && merged.keysRev === (only.sync.keysRev || 0) && head(only.sync) && equal(merged.data, only.data)) {
         const chain = union((sync.chain || []).filter((r) => !only.sync.chain.includes(r)), only.sync.chain);
         return { mtime: mainMtime, sync: { ...only.sync, chain, keysRev: merged.keysRev }, keyBlock: merged.keyBlock };
     }

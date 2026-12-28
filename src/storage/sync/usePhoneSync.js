@@ -8,7 +8,7 @@ import { readFileAsText } from '../fileIO';
 import { saveWorking, loadWorking } from '../workingCopy';
 import { readSource, readWithPassword, buildText } from './engine';
 import { receive, phoneFileName } from './phone';
-import { equal } from './merge';
+import { equal, scelte } from './merge';
 import { busy } from './busy';
 import { DA_IPHONE } from '../../programma';
 import { stamp, head } from './lineage';
@@ -92,7 +92,7 @@ export const usePhoneSync = (app) => {
         if (changed && busy()) throw fail('OCCUPATO');
         if (key) a.adopt(key);
         if (r.old && key) { await a.received(data, data, r.pending); await persist(); } // la copia nel telefono si riscrive cifrata
-        if (r.old) return { added: [], removed: [], changed: false, confirmed: false, pending: r.pending };
+        if (r.old) return { doppi: [], added: [], removed: [], changed: false, confirmed: false, pending: r.pending };
         if (incoming.keys && (incoming.sync.keysRev || 0) > (a.syncRef.current.keysRev || 0)) a.keyBlockRef.current = incoming.keys;
         const confirmed = !!sent.current && !!incoming.sync.chain?.includes(sent.current.rev);
         a.syncRef.current = r.sync;
@@ -101,7 +101,7 @@ export const usePhoneSync = (app) => {
         if (confirmed) sent.current = null;
         await persist();
         if (changed) setEpoch((n) => n + 1);
-        return { added: r.additions, removed: r.removals, changed, confirmed, pending: r.pending };
+        return { doppi: scelte(r.conflicts), added: r.additions, removed: r.removals, changed, confirmed, pending: r.pending };
     }, [persist]);
 
     return {
