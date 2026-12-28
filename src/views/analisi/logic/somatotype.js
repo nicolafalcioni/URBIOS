@@ -16,7 +16,7 @@ export const computeSomatotype = (visitData) => {
     const braccio = getVal('circ_braccio_flesso') || getVal('circ_braccio') || getVal('circ_braccio_dx') || getVal('circ_braccio_sx');
     const polpaccio = getVal('circ_polpaccio') || getVal('circ_polpaccio_dx') || getVal('circ_polpaccio_sx');
 
-    const senza = (dati) => dati.filter(([, v]) => !v).map(([nome]) => nome);
+    const senza = (dati) => dati.filter(([, v]) => !(v > 0)).map(([nome]) => nome);
     const mancano = {
         endo: senza([['altezza', altezza], ['plica tricipitale', tricipite], ['plica sottoscapolare', sottoscap], ['plica sovrailiaca', sovrailiaca]]),
         meso: senza([['altezza', altezza], ['diametro omero', omero], ['diametro femore', femore], ['circonferenza braccio', braccio], ['circonferenza polpaccio', polpaccio], ['plica tricipitale', tricipite], ['plica polpaccio', polpaccioPl]]),

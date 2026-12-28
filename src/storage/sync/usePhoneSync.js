@@ -34,7 +34,7 @@ export const usePhoneSync = (app) => {
         if (a.ephemeralRef.current) return;
         try {
             const text = base.current ? await buildText(base.current, {}, crypt()) : null;
-            if (!s || s !== a.sessioneRef.current) return; // si è usciti: niente deve restare nel telefono
+            if (!s.aperta || s !== a.sessioneRef.current) return; // si è usciti: niente deve restare nel telefono
             await saveWorking({ text, sent: sent.current }, 'base');
         } catch (e) {
             console.error('Riferimento per la sincronizzazione non salvato', e);
@@ -71,14 +71,15 @@ export const usePhoneSync = (app) => {
     // il file va preparato PRIMA del tocco: iOS apre il foglio di condivisione solo subito dopo
     const prepare = useCallback(async () => {
         const a = appRef.current;
-        const data = a.dbRef.current;
+        const data = a.dbRef.current, sessione = a.sessioneRef.current;
         const sync = stamp(a.syncRef.current, data);
         const text = await buildText(data, sync, crypt());
-        return { file: new File([text], phoneFileName(), { type: 'application/json' }), sync, data };
+        return { file: new File([text], phoneFileName(), { type: 'application/json' }), sync, data, sessione };
     }, []);
 
-    const markSent = useCallback(async ({ sync, data }) => {
+    const markSent = useCallback(async ({ sync, data, sessione }) => {
         const a = appRef.current;
+        if (sessione !== a.sessioneRef.current) return; // il foglio di condivisione si è chiuso quando era già aperto un altro archivio
         a.syncRef.current = sync;
         sent.current = { rev: head(sync), at: Date.now() };
         await a.sent(data);

@@ -73,9 +73,12 @@ export const ArchiveProvider = ({ children }) => {
     const dbRef = useRef(null);
     const encryptedRef = useRef(false);
     const ephemeralRef = useRef(false);
-    // l'archivio aperto adesso (un oggetto nuovo a ogni apertura, null se è chiuso). Un lavoro lento che finisce quando
-    // non è più quello da cui era partito non tocca niente: chiavi, file e copia di lavoro sono già di un altro.
-    const sessioneRef = useRef(null);
+    // un oggetto nuovo a ogni apertura e a ogni chiusura. Un lavoro lento che finisce quando non è più quello da cui era
+    // partito non tocca niente: chiavi, file e copia di lavoro sono già di un altro.
+    const sessioneRef = useRef({ aperta: false });
+    // si chiama all'inizio di ogni azione che aspetta qualcosa; la funzione che restituisce dice se intanto è cambiato archivio
+    const seCambia = () => { const s = sessioneRef.current; return () => s !== sessioneRef.current; };
+    const oErrore = (altro) => { if (altro()) throw new Error('ARCHIVIO_CHIUSO'); };
     const fileNameRef = useRef('');
     dbRef.current = db;
 
@@ -119,7 +122,7 @@ export const ArchiveProvider = ({ children }) => {
 
     // ---- attivazione di una sessione ----
     const activate = ({ db: newDb, enc, master = null, keyBlock = null, fileHash, name = '', handle = null, eph = false }) => {
-        sessioneRef.current = {};
+        sessioneRef.current = { aperta: true };
         masterRef.current = master;
         keyBlockRef.current = keyBlock;
         handleRef.current = handle;
@@ -150,7 +153,7 @@ export const ArchiveProvider = ({ children }) => {
     // ---- persistenza della copia di lavoro + calcolo "da salvare" ----
     const persistNow = useCallback(async (d) => {
         const s = sessioneRef.current;
-        if (!d || !s) return;
+        if (!d || !s.aperta) return;
         const h = dbHash(d);
         setDirty(h !== fileHashRef.current);
         if (ephemeralRef.current) return;
@@ -223,6 +226,7 @@ export const ArchiveProvider = ({ children }) => {
 
     // Apre quanto letto; se l'archivio è danneggiato o manca, usa la riserva (e mette da parte quello rotto).
     const openFromFolder = async (info, secret, which = 'pwd') => {
+        const partenza = seCambia();
         let backupUsed = false;
         let res;
         try {
@@ -230,12 +234,15 @@ export const ArchiveProvider = ({ children }) => {
             res = await openFileText(info.testo, MAIN, secret, which);
         } catch (e) {
             if (!['CORRUPTED', 'NOT_URBIOS'].includes(e.message) || !info.riserva) throw e;
+            oErrore(partenza);
             res = await openFileText(info.riserva, MAIN, secret, which);
             backupUsed = true;
         }
         if (res.needsSecret) return res;
+        const altro = seCambia(); // da qui l'archivio aperto è questo
         if (backupUsed) {
             if (info.testo != null) await writeText(info.dir, `URBIOS_danneggiato_${Date.now()}.json`, info.testo);
+            oErrore(altro);
             fileHashRef.current = STALE;
             alert('L’archivio era danneggiato o mancante: ho aperto la copia di riserva. Controlla che ci sia tutto.');
         }
@@ -248,7 +255,7 @@ export const ArchiveProvider = ({ children }) => {
             const d = dbRef.current;
             const f = folderRef.current;
             const s = sessioneRef.current;
-            if (!d || !f || !s) return { ok: false };
+            if (!d || !f || !s.aperta) return { ok: false };
             try {
                 if (SYNC_ON) await mac.save(d, f);
                 else {
@@ -322,6 +329,7 @@ export const ArchiveProvider = ({ children }) => {
     // il tasto dell'avviso (ha bisogno del clic)
     const fixFolder = async () => {
         const f = folderRef.current;
+        const altro = seCambia(); // le finestre di scelta e di permesso restano aperte quanto si vuole
         if (['illeggibile', 'chiave', 'versione', 'altro'].includes(folderProblem)) {
             setFolderProblem(null);
             await mac.check();
@@ -333,10 +341,13 @@ export const ArchiveProvider = ({ children }) => {
             if (other.testo != null) await writeText(f.dir, `URBIOS_messo_da_parte_${Date.now()}.json`, other.testo);
             f.mtime = null;
         }
+        if (altro()) return;
         if (folderProblem === 'manca') {
             const dir = await pickFolder();
+            if (altro()) return;
             let found = null;
             try { found = await readFolder(dir); } catch (e) { if (e.code !== 'VUOTA') throw e; }
+            if (altro()) return;
             // stessa cartella spostata = stessa data del file; altrimenti è un altro archivio
             // su Mac decide l'unione (stesso archivio? che cosa è cambiato?), quindi la data può essere diversa
             if (!SYNC_ON && found && found.mtime !== f.mtime) throw Object.assign(new Error('ALTRO_ARCHIVIO'), { code: 'ALTRO_ARCHIVIO' });
@@ -347,7 +358,9 @@ export const ArchiveProvider = ({ children }) => {
     };
 
     const adoptFolder = async () => {
+        const altro = seCambia();
         const dir = await pickNewFolder();
+        if (altro()) return;
         attachFolder(dir, null);
         setFolderWelcome(true);
         await writeToFolder();
@@ -358,7 +371,9 @@ export const ArchiveProvider = ({ children }) => {
     // un archivio nuovo ha sempre la password
     const createArchive = async ({ password, dir = null }) => {
         if (!isCryptoAvailable()) throw new Error('NO_CRYPTO');
+        const altro = seCambia();
         const v = await createVault(password);
+        oErrore(altro);
         activate({ db: createEmptyDb(), enc: true, master: v.master, keyBlock: v.keyBlock, fileHash: STALE });
         setPendingRecoveryCode(v.recoveryCode);
         if (dir) {
@@ -369,10 +384,12 @@ export const ArchiveProvider = ({ children }) => {
 
     // Apre il testo di un file. Se è cifrato e manca `secret` restituisce { needsSecret:true }.
     const openFileText = async (text, name, secret, which = 'pwd') => {
+        const altro = seCambia();
         const parsed = parseArchiveText(text);
         if (parsed.encrypted) {
             if (!secret) return { needsSecret: true };
             const { db: raw, master, keyBlock } = await openEncrypted(parsed, secret, which);
+            oErrore(altro);
             const nuovo = dalloStudio(raw);
             const d = normalizeDb(nuovo ? soloLab(raw) : raw);
             activate({ db: d, enc: true, master, keyBlock, fileHash: nuovo ? STALE : dbHash(d), name: nuovo ? '' : name });
@@ -388,16 +405,19 @@ export const ArchiveProvider = ({ children }) => {
 
     // Recupero con codice: apre e imposta subito una nuova password.
     const recoverFromText = async (text, name, recoveryCode, newPassword) => {
+        const altro = seCambia();
         const parsed = parseArchiveText(text);
         if (!parsed.encrypted) throw new Error('NOT_ENCRYPTED');
         const { db: raw, master, keyBlock } = await openEncrypted(parsed, recoveryCode, 'rec');
         const kb = await rewrapPassword(keyBlock, master, newPassword);
+        oErrore(altro);
         const d = normalizeDb(dalloStudio(raw) ? soloLab(raw) : raw);
         activate({ db: d, enc: true, master, keyBlock: kb, fileHash: STALE, name });
         markStale();
     };
 
     const resumeWorking = async (secret, which = 'pwd') => {
+        const altro = seCambia();
         const rec = await loadWorking();
         if (!rec) throw new Error('NO_WORKING');
         // se si lavorava nella cartella, si chiede il permesso subito (serve il clic)
@@ -414,6 +434,7 @@ export const ArchiveProvider = ({ children }) => {
         } else {
             d = normalizeDb(parsed.data);
         }
+        oErrore(altro);
         activate({ db: d, enc: parsed.encrypted, master, keyBlock, fileHash: rec.fileHash, name: rec.fileName || '' });
         if (PHONE_SYNC) await phone.load(master);
         if (dir) {
@@ -424,11 +445,13 @@ export const ArchiveProvider = ({ children }) => {
     };
 
     const recoverWorking = async (recoveryCode, newPassword) => {
+        const altro = seCambia();
         const rec = await loadWorking();
         if (!rec) throw new Error('NO_WORKING');
         const parsed = parseArchiveText(rec.text);
         const { db: raw, master, keyBlock } = await openEncrypted(parsed, recoveryCode, 'rec');
         const kb = await rewrapPassword(keyBlock, master, newPassword);
+        oErrore(altro);
         activate({ db: normalizeDb(raw), enc: true, master, keyBlock: kb, fileHash: STALE, name: rec.fileName || '' });
         markStale();
     };
@@ -445,30 +468,34 @@ export const ArchiveProvider = ({ children }) => {
 
     // demo: l'archivio di esempio completo (profilo, pazienti, agenda); nulla viene salvato
     const enterDemo = async () => {
+        const altro = seCambia();
+        let db;
         try {
             const demo = await import('../../archivio_demo/URBIOS_demo.json');
             const dati = (demo.default || demo).data;
-            activate({ db: normalizeDb(LAB ? soloLab(dati) : dati), enc: false, fileHash: null, eph: true });
+            db = normalizeDb(LAB ? soloLab(dati) : dati);
         } catch {
-            activate({ db: createEmptyDb(), enc: false, fileHash: null, eph: true });
+            db = createEmptyDb();
         }
+        if (altro()) return;
+        activate({ db, enc: false, fileHash: null, eph: true });
     };
 
     // Salva su file (sovrascrive lo stesso file dove possibile, altrimenti scarica)
     const saveFile = async () => {
         const d = dbRef.current;
-        if (!d || !sessioneRef.current) return { ok: false };
+        if (!d || !sessioneRef.current.aperta) return { ok: false };
         if (folderRef.current) return writeToFolder();
         if (PHONE_SYNC && !ephemeralRef.current) { phone.open(); return { ok: false, cancelled: true }; } // su iPhone si manda al Mac
         const name = `URBIOS_${LAB ? 'Laboratorio_' : ''}${todayStamp()}${encryptedRef.current ? '_cifrato' : ''}.json`;
         const chiavi = keyBlockRef.current;
-        const s = sessioneRef.current;
+        const altro = seCambia();
         syncRef.current = stamp(syncRef.current, d); // così il Mac sa da che versione era partito questo file
         const full = { ...d, sync: syncRef.current };
         const text = encryptedRef.current ? await buildEncryptedText(full, masterRef.current, keyBlockRef.current) : buildPlainText(full, { pretty: true });
         const res = await saveTextFile(text, { suggestedName: name, handle: handleRef.current });
         if (!res.ok) return res;
-        if (s !== sessioneRef.current) return { ok: false, cancelled: true }; // il file è scritto, ma non è quello dell'archivio aperto ora
+        if (altro()) return { ok: false, cancelled: true }; // il file è scritto, ma non è quello dell'archivio aperto ora
         handleRef.current = res.handle;
         // mentre si sceglieva o si scriveva il file può essere cambiato altro: password o dati restano da salvare
         fileHashRef.current = keyBlockRef.current === chiavi ? dbHash(d) : STALE;
@@ -483,9 +510,11 @@ export const ArchiveProvider = ({ children }) => {
     // Blocca (solo archivi cifrati): toglie la chiave dalla memoria; i dati restano cifrati nel browser.
     const lock = async () => {
         if (!encryptedRef.current) return;
+        const altro = seCambia();
         await persistNow(dbRef.current);
         const rec = await loadWorking().catch(() => null);
-        sessioneRef.current = null;
+        if (altro()) return;
+        sessioneRef.current = { aperta: false };
         dbRef.current = null;
         masterRef.current = null;
         keyBlockRef.current = null;
@@ -498,13 +527,8 @@ export const ArchiveProvider = ({ children }) => {
     // Esci: cancella TUTTO dal browser (copia di lavoro + eventuali residui). Il chiamante deve aver già offerto di salvare.
     const logout = async () => {
         sessionStorage.setItem('urbios_uscito', '1'); // dopo "Esci" non si riapre da solo
-        sessioneRef.current = null; // prima di cancellare: una copia di lavoro in preparazione non deve tornare
+        sessioneRef.current = { aperta: false }; // prima di cancellare: una copia di lavoro in preparazione non deve tornare
         dbRef.current = null;
-        try {
-            await clearWorking();
-        } catch {
-            /* niente */
-        }
         wipeLegacy();
         masterRef.current = null;
         keyBlockRef.current = null;
@@ -528,6 +552,12 @@ export const ArchiveProvider = ({ children }) => {
         setPendingRecoveryCode(null);
         setExitDialogOpen(false);
         setStatus('start');
+        // per ultimo: dopo l'attesa può essere già aperto un altro archivio, e qui non c'è più niente da azzerare
+        try {
+            await clearWorking();
+        } catch {
+            /* niente */
+        }
     };
 
     // ---- impostazioni di sicurezza ----
@@ -545,8 +575,8 @@ export const ArchiveProvider = ({ children }) => {
     // Le chiavi si cambiano in fila con i salvataggi: uno già partito, finendo, rimetterebbe quelle di prima e
     // direbbe «tutto salvato» con la vecchia password nel file (o in chiaro, se è la prima).
     const cambiaChiavi = (fn) => {
-        const s = sessioneRef.current;
-        const altro = () => { if (s !== sessioneRef.current) throw new Error('ARCHIVIO_CHIUSO'); };
+        const cambiato = seCambia();
+        const altro = () => oErrore(cambiato);
         const job = chainRef.current.then(async () => {
             altro();
             const codice = await fn(altro);
@@ -627,7 +657,7 @@ export const ArchiveProvider = ({ children }) => {
         mergeEpoch: mac.epoch + phone.epoch,
         phone,
         phoneSync: PHONE_SYNC,
-        setAsideAndExit: async () => { await mac.setAside(); await logout(); }, // se la copia non riesce, non si esce
+        setAsideAndExit: async () => { const altro = seCambia(); await mac.setAside(); if (!altro()) await logout(); }, // se la copia non riesce, non si esce
         syncNotice: mac.notice,
         closeSyncNotice: mac.closeNotice,
         closeFolderWelcome: () => setFolderWelcome(false),

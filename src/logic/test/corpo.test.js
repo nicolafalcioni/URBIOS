@@ -30,6 +30,15 @@ test('somatotipo da BIA: coefficienti di Bertuccioli e Sisti, ectomorfia di Heat
     const F = somatotipoBia({ peso: 67.35, altezza: 162.2 }, b, { sesso: 'F', eta: 40 });
     vicino(F.meso, 5.6, 0.2); // la media misurata nell'articolo, con i valori medi delle donne
     vicino(F.endo, 4.8, 0.5);
+    // conti a mano sulle equazioni stampate nell'articolo (BMI 25,6 e 25)
+    vicino(F.endo, 4.313 - 2.86 + 0.145 * 25.6001, 0.001);
+    vicino(F.meso, 8.91 - 9.55358 - 1.9513 + 0.317 * 25.6001, 0.001);
+    const M = somatotipoBia({ peso: 81, altezza: 180 }, { rz: 500, stime: { tbwPct: 60 } }, { sesso: 'M', eta: 30 });
+    vicino(M.endo, 10.44 - 5.346 - 4.098 + 3.75, 0.001);
+    vicino(M.meso, 11.81 - 9.432 - 3.625 + 5.75, 0.001);
+    assert.equal(F.avviso, '');
+    assert.match(M.avviso, /endomorfia più alta/);
+    assert.equal(somatotipoBia({ peso: 67.35, altezza: 162.2 }, { ...b, sport: true }, { sesso: 'F', eta: 40 }).avviso, 'Lo studio non comprendeva atleti agonisti.');
     assert.equal(somatotipoBia(visita, b, { sesso: 'F', eta: 15 }), null);
     assert.equal(somatotipoBia(visita, { stime: null }, { sesso: 'M', eta: 30 }), null);
 });
@@ -50,4 +59,12 @@ test('disegni del corpo: quelli giusti a ogni età, mai numeri rotti', () => {
     assert.deepEqual(k({ peso: 9, altezza: 72 }, { sesso: 'F', dataNascita: '2026-01-01' }), ['oms-altezza', 'oms-peso', 'oms-bmi']);
     assert.deepEqual(k({}, {}), []);
     [[30, 150], [300, 150], [84, 0]].forEach(([peso, altezza]) => k({ ...visita, peso, altezza }, { sesso: 'M', dataNascita: '1960-01-01' }));
+});
+
+test('misure negative: valgono come mancanti, non entrano nel somatotipo', () => {
+    ['peso', 'altezza', 'pl_tricipite', 'pl_polpaccio', 'dm_omero', 'circ_braccio'].forEach((k) => {
+        const s = computeSomatotype({ ...visita, [k]: -Math.abs(visita[k]) });
+        const tocca = { peso: ['ecto'], altezza: ['endo', 'meso', 'ecto'], pl_tricipite: ['endo', 'meso'], pl_polpaccio: ['meso'], dm_omero: ['meso'], circ_braccio: ['meso'] }[k];
+        ['endo', 'meso', 'ecto'].forEach((c) => assert.equal(s[c] === null, tocca.includes(c), `${k} ${c}`));
+    });
 });

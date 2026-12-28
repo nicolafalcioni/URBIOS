@@ -46,7 +46,7 @@ export const SomatotipoTab = ({ patient, visitData, report, sesso, somatoValues,
                     <p key={k}>{nome}: {somatoValues.mancano[k].join(', ')}.</p>
                 ))}
             </Metodo>
-            <Metodo nome="Bertuccioli e Sisti, dalla bioimpedenza" carta={bia?.svg} categoria={bia?.voci[3][1]} valori={bia ? bia.voci.slice(0, 3).map(([, , v]) => v) : []} nota={bia && String(sesso || patient?.sesso).toUpperCase().startsWith('M') ? 'Negli uomini tende a dare un’endomorfia più alta.' : ''}>
+            <Metodo nome="Bertuccioli e Sisti, dalla bioimpedenza" carta={bia?.svg} categoria={bia?.voci[3][1]} valori={bia ? bia.voci.slice(0, 3).map(([, , v]) => v) : []} nota={bia?.avviso}>
                 <b>Mancano dei dati</b>
                 <p>Servono la bioimpedenza e i dati del paziente: sesso, altezza, peso ed età tra 18 e 65 anni.</p>
             </Metodo>

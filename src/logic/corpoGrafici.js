@@ -168,7 +168,7 @@ export const graficiCorpo = (visite, p = {}, sessoScelto) => {
     const g = [];
     const tre = (s) => [[null, 'Endo', it(s.endo)], [null, 'Meso', it(s.meso)], [null, 'Ecto', it(s.ecto)]];
     if (u.somato) g.push({ k: 'somato', titolo: 'Somatotipo', valore: '', u: '', svg: somatocartaSvg(pt.map((x) => x.somato).filter(Boolean)), voci: [...tre(u.somato), [null, categoriaSomatotipo(u.somato), '']], frase: 'Metodo Heath-Carter, da pliche, diametri e circonferenze. In alto il muscolo, a sinistra il grasso, a destra la linearità.', fonte: 'somatotipo Heath-Carter' });
-    if (u.somatoBia) g.push({ k: 'somatobia', titolo: 'Somatotipo da BIA', valore: '', u: '', svg: somatocartaSvg(pt.map((x) => x.somatoBia).filter(Boolean), u.somato && { ...u.somato, nome: 'Con le pliche' }), voci: [...tre(u.somatoBia), [null, categoriaSomatotipo(u.somatoBia), '']], frase: `Equazioni di Bertuccioli e Sisti (2022).${u.sesso === 'M' ? ' Negli uomini tende a dare un’endomorfia più alta.' : ''}`, fonte: 'somatotipo da bioimpedenza di Bertuccioli e Sisti 2022' });
+    if (u.somatoBia) g.push({ k: 'somatobia', titolo: 'Somatotipo da BIA', valore: '', u: '', svg: somatocartaSvg(pt.map((x) => x.somatoBia).filter(Boolean), u.somato && { ...u.somato, nome: 'Con le pliche' }), voci: [...tre(u.somatoBia), [null, categoriaSomatotipo(u.somatoBia), '']], frase: `Equazioni di Bertuccioli e Sisti (2022). ${u.somatoBia.avviso}`.trim(), avviso: u.somatoBia.avviso, fonte: 'somatotipo da bioimpedenza di Bertuccioli e Sisti 2022' });
     if (u.hattori) {
         // solo visite misurate allo stesso modo: pliche e bioimpedenza non si mescolano nello stesso percorso
         const stessi = pt.map((x) => x.hattori).filter((x) => x && x.da === u.hattori.da);

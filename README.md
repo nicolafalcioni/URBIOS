@@ -496,7 +496,7 @@ Meso = 0.858\,o + 0.601\,f + 0.188\left(C_b - \frac{T}{10}\right) + 0.161\left(C
 HWR = \frac{H}{P^{0.3333}} \qquad Ecto = \begin{cases} 0.732\,HWR - 28.58 & HWR \ge 40.75 \\ 0.463\,HWR - 17.63 & 38.25 < HWR < 40.75 \\ 0.1 & HWR \le 38.25 \end{cases}
 ```
 
-Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al massimo di 0.5; il tipo è centrale se la differenza tra massimo e minimo non supera 1. Nella somatocarta $x = Ecto - Endo$ e $y = 2 Meso - (Endo + Ecto)$. I diametri di omero e femore scritti con un valore da 20 in su sono letti in millimetri e divisi per 10.
+Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al massimo di 0.5; il tipo è centrale se la differenza tra massimo e minimo non supera 1. Nella somatocarta $x = Ecto - Endo$ e $y = 2 Meso - (Endo + Ecto)$; nel disegno $y$ è divisa per $\sqrt{3}$, così i tre vertici formano un triangolo equilatero. Una misura mancante, nulla o negativa lascia vuote le componenti che la usano. I diametri di omero e femore scritti con un valore da 20 in su sono letti in millimetri e divisi per 10.
 
 | Categoria | Condizione |
 |---|---|
@@ -513,6 +513,21 @@ Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al
 |---|---|---|
 | Uomo | 10.44 - 0.0297·H - 0.0683·TBW% + 0.15·BMI | 11.81 - 0.0524·H - 0.00725·R + 0.23·BMI |
 | Donna | 4.313 - 0.0572·TBW% + 0.145·BMI | 8.91 - 0.0589·H - 0.00395·R + 0.317·BMI |
+
+$H$ in cm, BMI in kg/m², $R$ in Ω. Errore standard dichiarato: endomorfia 0.68 (uomini) e 0.74 (donne), mesomorfia 0.57 e 0.65. È una stima statistica, non sostituisce le misure antropometriche. Limiti:
+
+- lo studio escludeva chi fa sport a livello professionistico o agonistico: per gli sportivi il valore è mostrato con questo avviso;
+- la TBW% dello studio viene dal software dell'analizzatore (Bodygram Plus), qui dalle equazioni di Sun 2003 o Matias: l'endomorfia può spostarsi di 0.6-0.7 punti ogni 10 punti di TBW%;
+- negli uomini l'endomorfia tende a risultare più alta del vero. Con i valori medi della tabella 1 dell'articolo si ottiene:
+
+| | Endomorfia calcolata | Endomorfia misurata | Mesomorfia calcolata | Mesomorfia misurata |
+|---|---:|---:|---:|---:|
+| Uomo | 5.0 | 3.5 | 5.6 | 5.5 |
+| Donna | 5.0 | 4.8 | 5.5 | 5.6 |
+
+La TBW% media non è nell'articolo: è ricavata dalla massa magra media, con idratazione 73.2%. L'equazione è applicata come pubblicata, con un avviso accanto al risultato.
+
+*Esempio Heath-Carter.* 84.6 kg, 180 cm, pliche 11, 14, 15 e 9 mm, diametri 7 e 9.4 cm, circonferenze 33.5 e 38 cm: endomorfia 3.9, mesomorfia 4.6, ectomorfia 1.4; mesomorfo endomorfico, $x = -2.4$, $y = 4.0$.
 
 ### Curve di crescita e percentili
 
@@ -1165,6 +1180,7 @@ Le stesse pliche danno 16.5% a 17 anni e 21.3% a 16 anni: il salto dipende dal c
 | Kyle fino a 59 anni, Sergi da 60 | Lo studio di Kyle copre 22-94 anni, ma Sergi è costruito su italiani di 60-85 anni: da 60 anni è il campione più vicino |
 | Equazione di Sergi 1994 per l'acqua extracellulare non usata | Le fonti ne riportano due versioni diverse |
 | Somatotipo: ectomorfia sempre con Heath-Carter | Dipende solo da peso e statura, quindi non va stimata |
+| Somatotipo da bioimpedenza: endomorfia maschile non corretta | L'equazione pubblicata dà circa 1.5 punti in più della media misurata; una correzione propria non sarebbe validata |
 | Vettore letto senza equazioni | Usa solo $R$, $X_c$ e statura: non risente degli errori di stima della composizione corporea |
 | Nessuna stima con $X_c \ge R$ o con peso o statura non positivi | A 50 kHz la reattanza è molto minore della resistenza: il caso opposto indica valori scambiati |
 
@@ -1474,7 +1490,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.21, in sviluppo attivo.
+Versione 1.0.22, in sviluppo attivo.
 
 ## Avvertenza
 
