@@ -84,7 +84,7 @@ export const tutteLeNote = (p) => {
 const DATI = [['nato il', (p) => p.dataNascita && giornoBreve(p.dataNascita)], ['codice fiscale', (p) => p.cf], ['telefono', (p) => p.cellulare || p.telefono], ['email', (p) => p.email], ['indirizzo', (p) => [p.indirizzo, p.cap, p.citta].filter(Boolean).join(', ')], ['lavoro', (p) => p.professione], ['obiettivo', (p) => p.obiettivo], ['patologie', (p) => p.patologie], ['farmaci e integratori', (p) => p.farmaci], ['allergie', (p) => p.allergie]];
 
 export const tuttaLaCartella = (p, db) => [
-    ok(`${nomePaziente(p)} · ${sessoDi(p) === 'F' ? 'donna' : 'uomo'}${etaAl(p) !== null ? `, ${etaAl(p)} anni` : ''}`),
+    ok(`${nomePaziente(p)} · ${{ F: 'donna', M: 'uomo' }[sessoDi(p)] || 'sesso non indicato'}${etaAl(p) !== null ? `, ${etaAl(p)} anni` : ''}`),
     ...sezione('dati', DATI.map(([n, v]) => [n, v(p)]).filter(([, t]) => pieno(t)).map(([n, t]) => voce(n, t))),
     ...tutteLeMisure(p, db).slice(1),
     ...gliEsami(p, db).slice(1),

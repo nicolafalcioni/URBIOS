@@ -4,7 +4,7 @@
 //  acqua extracellulare       Lukaski e Bolonchuk 1988 (20-73 anni), trascritta in Coratella 2021   doi 10.1111/sms.14033
 //  sportivi                   Matias 2016 (acqua) e 2021 (massa magra), trascritte in Campa 2024 doi 10.1186/s12967-024-05272-x
 //  muscolo scheletrico        Janssen 2000 (18-86 anni)         doi 10.1152/jappl.2000.89.2.465
-//  muscolo di braccia e gambe Kyle 2003 (22-94 anni) doi 10.1016/s0261-5614(03)00048-7; dai 60 anni Sergi 2015 (italiani)   doi 10.1016/j.clnu.2014.07.010
+//  muscolo di braccia e gambe Kyle 2003 (22-94 anni) doi 10.1016/s0261-5614(03)00048-7; dai 60 anni Sergi 2015 (italiani, 60-85 anni)   doi 10.1016/j.clnu.2014.07.010
 //  massa cellulare            acqua intracellulare / 0,70 (Wang 2004)   doi 10.1152/ajpendo.00227.2003
 // Sergi 1994 per l'acqua extracellulare è scartata: le fonti ne riportano due versioni diverse.
 import { POPULATIONS } from './db_defaults.js';
@@ -46,7 +46,7 @@ export const leggiVettore = (rH, xcH, pop) => {
 const etaStudiate = (atleta, eta) => ({
     ...(atleta ? {} : { tbw: [12, 94], ffm: [12, 94], ecw: [20, 73] }), // per gli sportivi le fonti danno solo l'età media
     smm: [18, 86],
-    asmm: eta >= 60 ? [60, Infinity] : [22, 94],
+    asmm: eta >= 60 ? [60, 85] : [22, 94],
 });
 export const fuoriEta = (eta, atleta = false) => Object.fromEntries(Object.entries(etaStudiate(atleta, eta)).filter(([, [da, a]]) => eta < da || eta > a).map(([k, [da, a]]) => [k, `${da}-${a}`]));
 

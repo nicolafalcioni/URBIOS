@@ -20,6 +20,7 @@ export const AnthropometryTab = ({ adjustedW, bmi, bmiStatus, calcData, grant, i
                     <div className="t-input-floating">
                         <label>Sesso</label>
                         <select value={calcData.sex} onChange={(e) => setCalcData({ ...calcData, sex: e.target.value })}>
+                            {!calcData.sex && <option value="">Da scegliere</option>}
                             <option value="M">M</option>
                             <option value="F">F</option>
                         </select>
@@ -62,7 +63,7 @@ export const AnthropometryTab = ({ adjustedW, bmi, bmiStatus, calcData, grant, i
                     </div>
                     <div className="smart-card">
                         <div className="smart-badge" style={{ background: whrStatus.color }}>
-                            {whrStatus.label}
+                            {calcData.sex ? whrStatus.label : 'Indica il sesso'}
                         </div>
                         <span className="smart-title">Rapporto WHR</span>
                         <span className="smart-value">{whr.toFixed(2)}</span>
@@ -72,10 +73,10 @@ export const AnthropometryTab = ({ adjustedW, bmi, bmiStatus, calcData, grant, i
                         <span className="smart-title">Peso Ideale / ABW</span>
                         <div style={{ display: 'flex', gap: '15px', alignItems: 'baseline', marginTop: '5px' }}>
                             <span style={{ fontSize: '22px', fontWeight: 900, color: '#1F8A5B' }}>
-                                {idealW.toFixed(1)} <span style={{ fontSize: '12px', color: '#6E6D69' }}>kg (PI)</span>
+                                {idealW > 0 ? idealW.toFixed(1) : '-'} <span style={{ fontSize: '12px', color: '#6E6D69' }}>kg (PI)</span>
                             </span>
                             <span style={{ fontSize: '18px', fontWeight: 800, color: '#121317' }}>
-                                {adjustedW.toFixed(1)} <span style={{ fontSize: '12px', color: '#6E6D69' }}>kg (ABW)</span>
+                                {idealW > 0 ? adjustedW.toFixed(1) : '-'} <span style={{ fontSize: '12px', color: '#6E6D69' }}>kg (ABW)</span>
                             </span>
                         </div>
                         <span className="smart-sub">Lorentz (PI) &bull; Aggiustato per Obesità (ABW)</span>
@@ -84,7 +85,7 @@ export const AnthropometryTab = ({ adjustedW, bmi, bmiStatus, calcData, grant, i
                         <span className="smart-title">Morfotipo (Grant)</span>
                         <span className="smart-value">{grant.toFixed(1)}</span>
                         <span className="smart-sub" style={{ color: '#121317', fontWeight: 800 }}>
-                            {getMorfotipo(grant, calcData.sex).toUpperCase()}
+                            {calcData.sex ? getMorfotipo(grant, calcData.sex).toUpperCase() : 'INDICA IL SESSO'}
                         </span>
                     </div>
                 </div>

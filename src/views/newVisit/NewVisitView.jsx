@@ -2,6 +2,8 @@ import React, { useState, useRef, useMemo } from 'react';
 import { SmartLabCard } from '../../components/ui/SmartLabCard';
 import { usePrintCenter, usePrintDraft } from '../../components/reports/printCenter/PrintCenterProvider';
 import { calculateEquation } from '../../logic/calculations';
+import { densitaPliche } from '../../logic/pliche';
+import { sessoNoto } from '../../logic/sesso';
 import { Analisi } from '../analisi/Analisi';
 import { Measure3DModal } from './modals/Measure3DModal';
 import { useCompact } from '../../hooks/useCompact';
@@ -108,7 +110,7 @@ export const NewVisitView = ({ patient, visitDraft, updateDraft, handleFinalizeV
         Object.keys(visitDraft).forEach((key) => {
             data[key] = parseFloat(String(visitDraft[key]).replace(',', '.')) || 0;
         });
-        data.sesso = (patient.sesso || 'M').toUpperCase();
+        data.sesso = sessoNoto(patient.sesso);
         data.eta = etaPaziente;
         data.sommaPliche = parseFloat(sommaPliche) || 0;
         data.logSomma = data.sommaPliche > 0 ? Math.log10(data.sommaPliche) : 0;
@@ -120,13 +122,13 @@ export const NewVisitView = ({ patient, visitDraft, updateDraft, handleFinalizeV
         const calcolaMetodo = (cfg) => {
             const fDens = db.formule.find((f) => f.id === Number(cfg.densId));
             const fConv = db.formule.find((f) => f.id === Number(cfg.convId));
-            const dcVal = fDens && calculationContext.sommaPliche > 0 ? calculateEquation(fDens.equazione, calculationContext) : 0;
+            const { dc: dcVal, titolo } = densitaPliche(fDens, calculationContext);
             const ctxConDc = { ...calculationContext, dc: dcVal };
             const fmVal = fDens && fConv && dcVal !== null ? calculateEquation(fConv.equazione, ctxConDc) : 0;
             const peso = calculationContext.peso || 0;
 
             return {
-                formula_densita: fDens?.titolo || 'N/A',
+                formula_densita: titolo,
                 formula_conv: fConv?.titolo || 'N/A',
                 densita: dcVal && dcVal !== 0 ? Number(dcVal).toFixed(4) : '--',
                 fm_percent: fmVal && fmVal !== 0 ? Number(fmVal).toFixed(2) : '--',

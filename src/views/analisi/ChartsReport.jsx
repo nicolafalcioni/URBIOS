@@ -95,7 +95,7 @@ export const ChartsPage = ({ page, patient, visitData, report, sesso, eta, model
             <p>
                 <b>{name}</b> · {fmtDate(date)}
                 <br />
-                {sesso === 'F' ? 'Donna' : 'Uomo'}
+                {{ F: 'Donna', M: 'Uomo' }[sesso] || 'Sesso non indicato'}
                 {eta ? ` · ${eta} anni` : ''}
                 {model.altezza ? ` · ${String(model.altezza).replace('.', ',')} cm` : ''}
                 {model.peso ? ` · ${String(model.peso).replace('.', ',')} kg` : ''}

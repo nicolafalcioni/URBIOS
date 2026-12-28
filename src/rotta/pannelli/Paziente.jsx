@@ -10,7 +10,7 @@ export const Paziente = ({ p, onChiudi, onSalva }) => {
     const [scritti, setScritti] = useState({}); // solo i campi davvero toccati
     const set = (k) => (e) => setD({ ...d, [k]: e?.target ? e.target.value : e });
     const ok = d.nome.trim() || d.cognome.trim();
-    const invia = (e) => { e.preventDefault(); if (ok) onSalva(p ? { ...d, ...scritti } : { id: nuovoIdPaziente(), ...d, ...scritti, nome: d.nome.trim(), cognome: d.cognome.trim(), sesso: d.sesso || 'M', status: 'Attivo', visite: [] }); };
+    const invia = (e) => { e.preventDefault(); if (ok) onSalva(p ? { ...d, ...scritti } : { id: nuovoIdPaziente(), ...d, ...scritti, nome: d.nome.trim(), cognome: d.cognome.trim(), status: 'Attivo', visite: [] }); };
     return (
         <Pannello titolo={p ? 'Dati del paziente' : 'Nuovo paziente'} sotto="Bastano il nome o il cognome. Sesso e data di nascita servono alle formule." onChiudi={onChiudi} piede={<button className="rt-b" form="rt-paz" disabled={!ok}>{p ? 'Salva' : 'Crea'}</button>}>
             <form id="rt-paz" onSubmit={invia} className="rt-modulo">

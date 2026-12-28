@@ -70,8 +70,20 @@ test('età fuori da quella dello studio: il numero resta, ma è scritto accanto'
         Object.values(righe).forEach((r) => assert.ok(r.v));
         return ['tbw', 'ffm', 'fm', 'ecw', 'icw', 'bcm', 'smm', 'asmm'].filter((k) => /studiata a/.test(righe[k]?.nota || ''));
     };
-    const casi = [[12, []], [17, []], [18, ['ecw', 'icw', 'bcm', 'asmm']], [19, ['ecw', 'icw', 'bcm', 'asmm']], [20, ['asmm']], [21, ['asmm']], [22, []], [59, []], [60, []], [73, []], [74, ['ecw', 'icw', 'bcm']], [86, ['ecw', 'icw', 'bcm']], [87, ['ecw', 'icw', 'bcm', 'smm']], [94, ['ecw', 'icw', 'bcm', 'smm']], [95, ['tbw', 'ffm', 'fm', 'ecw', 'icw', 'bcm', 'smm']]];
+    const casi = [[12, []], [17, []], [18, ['ecw', 'icw', 'bcm', 'asmm']], [19, ['ecw', 'icw', 'bcm', 'asmm']], [20, ['asmm']], [21, ['asmm']], [22, []], [59, []], [60, []], [73, []], [74, ['ecw', 'icw', 'bcm']], [85, ['ecw', 'icw', 'bcm']], [86, ['ecw', 'icw', 'bcm', 'asmm']], [87, ['ecw', 'icw', 'bcm', 'smm', 'asmm']], [94, ['ecw', 'icw', 'bcm', 'smm', 'asmm']], [95, ['tbw', 'ffm', 'fm', 'ecw', 'icw', 'bcm', 'smm', 'asmm']]];
     casi.forEach(([eta, attese]) => assert.deepEqual(note(eta), attese, `${eta} anni`));
     assert.deepEqual(note(19, '1'), ['asmm']);
     assert.equal(stimaBiva(uomo, { sesso: 'M', eta: 80 }).fuori.ecw, '20-73');
+});
+
+// Sergi 2015: 296 persone da 60 a 85 anni (tabella 1). A 60 anni compiuti si è già nel campione.
+test('muscolo di braccia e gambe: Kyle fino a 59 anni, Sergi da 60', () => {
+    const d = { peso: 75, altezza: 175, biva_rz: 480, biva_xc: 55 }, RI = 175 ** 2 / 480;
+    const kyle = (eta) => -4.211 + 0.267 * RI + 0.095 * 75 + 1.909 - 0.012 * eta + 0.058 * 55, sergi = -3.964 + 0.227 * RI + 0.095 * 75 + 1.384 + 0.064 * 55;
+    [[59, kyle(59)], [60, sergi], [61, sergi], [85, sergi]].forEach(([eta, atteso]) => {
+        const b = stimaBiva(d, { sesso: 'M', eta });
+        assert.ok(Math.abs(b.stime.asmm - atteso) < 1e-9, `${eta} anni`);
+        assert.equal(b.fuori.asmm, undefined);
+    });
+    assert.equal(stimaBiva(d, { sesso: 'M', eta: 86 }).fuori.asmm, '60-85');
 });

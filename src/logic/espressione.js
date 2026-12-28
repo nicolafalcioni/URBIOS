@@ -54,6 +54,7 @@ export const leggiFormula = (testo) => {
     const dato = (k) => ({ dati }) => {
         const v = Object.hasOwn(dati, k) ? dati[k] : undefined;
         if (k === 'eta' && !(v > 0)) throw new DatoMancante('età'); // senza data di nascita arriva zero: non è un'età
+        if (k === 'sesso' && !v) throw new DatoMancante('sesso'); // altrimenti ogni «=== 'M' ? … : …» darebbe la donna
         return v !== null && typeof v === 'object' || typeof v === 'function' ? undefined : v;
     };
     const argomenti = () => {

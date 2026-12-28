@@ -18,6 +18,8 @@ import { docsSummary } from '../../components/patient/info/documentsLogic';
 import { PatientNav, PatientSummary, NavSlot, PlanHome } from '../../stile/PatientNav';
 import { DietHome, TrainingHome, newDiet, newScheda } from '../../stile/PlanHome';
 import { lookOf } from '../../looks/looks';
+import { perSesso } from '../../logic/pliche';
+import { sessoNoto } from '../../logic/sesso';
 import { haDati } from '../../connect/scambio/letture';
 import { daLeggere } from '../../connect/scambio/smista';
 
@@ -88,6 +90,13 @@ export const PatientDetail = ({ patient, onBack, onUpdateDb, db, readOnly = fals
         densId: (formulePliche.find((f) => f.id === (patient?.sesso === 'F' ? 104 : 103)) || formulePliche[0])?.id,
         convId: formuleConv.find((f) => f.titolo?.includes('Siri'))?.id,
     });
+
+    // sesso scritto o corretto dopo: le equazioni di serie passano a quelle giuste
+    useEffect(() => {
+        const s = sessoNoto(patient?.sesso), cambia = (c) => ({ ...c, densId: perSesso(c.densId, s) });
+        setConfigA(cambia);
+        setConfigB(cambia);
+    }, [patient?.sesso]);
 
     // --- 2. STATO INPUT VISITA ---
     const [visitDraft, setVisitDraft] = useState({

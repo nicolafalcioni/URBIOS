@@ -1,6 +1,7 @@
 // URBIOS AI — costruisce il prompt da incollare nell'agente AI scelto dal professionista.
 // Il formato di risposta è fisso (vedi responseParser.js): l'AI deve restituire UN solo blocco JSON.
 import { PATIENT_FIELDS, getVisitFields } from './fieldRegistry';
+import { sessoNoto } from '../logic/sesso';
 import { dietContext, dietPromptBlock, dietTemplate } from './dietSection';
 import { trainingContext, trainingPromptBlock, trainingTemplate } from './trainingSection';
 
@@ -60,7 +61,7 @@ export const buildPrompt = ({ patient, visitDraft, db, answers, questions, secti
     const visitFields = getVisitFields(db?.rangeEmato);
 
     const age = ageOf(patient.dataNascita);
-    const sex = (patient.sesso || '').toUpperCase() === 'F' ? 'femmina' : 'maschio';
+    const sex = { F: 'femmina', M: 'maschio' }[sessoNoto(patient.sesso)] || 'sesso non indicato';
 
     const interview = questions
         .filter((q) => (answers[q.id] || '').trim())

@@ -162,7 +162,7 @@ export const PERSONA = [
     campo('luogonascita', /\b(dove e nat\w|luogo di nascita)\b/, 'luogoNascita', 'nato a'),
     regola('compleanno', ha(/\b(compleanno|compie|quando e nat\w|data di nascita)\b/), (p, c, n) => r(p.dataNascita ? `${n}: ${sessoDi(p) === 'F' ? 'nata' : 'nato'} il ${giornoBreve(p.dataNascita)}${etaAl(p) !== null ? `, ${etaAl(p)} anni` : ''}` : `${n}: data di nascita non scritta`)),
     regola('eta', (c) => /\b(anni ha|quanti anni|eta|nat[oa])\b/.test(c.t) && !/\bda quanti anni\b/.test(c.t), (p, c, n) => r(etaAl(p) === null ? `${n}: data di nascita non scritta` : `${n}: ${etaAl(p)} anni, ${sessoDi(p) === 'F' ? 'nata' : 'nato'} il ${giornoBreve(p.dataNascita)}`)),
-    regola('sesso', ha(/\b(sesso|uomo o donna|maschio o femmina)\b/), (p, c, n) => r(`${n}: ${sessoDi(p) === 'F' ? 'donna' : 'uomo'}`)),
+    regola('sesso', ha(/\b(sesso|uomo o donna|maschio o femmina)\b/), (p, c, n) => r(`${n}: ${{ F: 'donna', M: 'uomo' }[sessoDi(p)] || 'sesso non indicato'}`)),
     regola('dieta', ha(/\b(dieta|mangia|mangiare|kcal|calorie|proteine|carboidrati|carbo|lipidi|macro\w*|colazione|pranzo|cena|spuntino|merenda|indicazioni|raccomandazioni|bere|acqua)\b|\b(quanti )?grassi\b/), dieta),
     regola('scheda', ha(/\b(scheda|allena\w*|esercizi|massimal\w*|1rm|panca|squat|stacco|sedute)\b/), scheda),
     regola('fatture-paziente', ha(/\b(fattur\w*|pagat\w*|deve|incassare)\b/), fatture),

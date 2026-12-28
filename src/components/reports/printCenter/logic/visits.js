@@ -52,7 +52,7 @@ export const keyFigures = (d, p) => {
     const peso = num(d.peso);
     const alt = num(d.altezza);
     // grasso e magra come nell'Analisi clinica: metodo salvato (A, poi B), altrimenti la stima dalle pliche
-    const comp = getComposition(d, d, sexOf(p || {}), p ? ageAt(p, d.data) : null);
+    const comp = getComposition(d, d, p?.sesso, p ? ageAt(p, d.data) : null);
     const rz = num(d.biva_rz);
     const xc = num(d.biva_xc);
     const vita = num(d.cm_vita_min);

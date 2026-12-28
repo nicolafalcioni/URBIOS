@@ -114,7 +114,7 @@ const Acqua = ({ d, set }) => {
         <>
             <div className="rt-campi"><Campo nome="Peso"><Num nome="Peso" u="kg" value={d.peso} onChange={set('peso')} /></Campo><Campo nome="Quota scelta da te"><Num nome="Millilitri per kg" u="ml/kg" value={ml} onChange={setMl} /></Campo></div>
             {kg > 0 && ml > 0 && <Esito v={it((kg * ml) / 1000, 1)} u="litri al giorno" nota={`${it(kg, 1)} kg × ${it(ml)} ml`} />}
-            <Fonte>Riferimento: {it(C.ACQUA[d.sesso] / 1000, 1)} l al giorno, {C.ACQUA.fonte}.</Fonte>
+            {C.ACQUA[d.sesso] && <Fonte>Riferimento: {it(C.ACQUA[d.sesso] / 1000, 1)} l al giorno, {C.ACQUA.fonte}.</Fonte>}
         </>
     );
 };

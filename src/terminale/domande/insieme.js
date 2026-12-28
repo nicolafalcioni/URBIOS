@@ -205,9 +205,9 @@ const conteggio = {
     id: 'conteggio',
     se: (c) => !c.chi.length && /\b(quanti|quante|totale)\b/.test(c.t) && /\b(pazienti|uomini|donne|maschi|femmine|ne ho)\b/.test(c.t),
     fai: (c) => {
-        const l = tutti(c), f = l.filter((p) => sessoDi(p) === 'F').length, g = gruppo(c);
+        const l = tutti(c), f = l.filter((p) => sessoDi(p) === 'F').length, m = l.filter((p) => sessoDi(p) === 'M').length, g = gruppo(c);
         if (g.length !== l.length || /\b(donne|uomini|maschi|femmine)\b/.test(c.t)) return { righe: [ok(`${g.length} ${nomeGruppo(c, g.length)}, su ${l.length} in archivio`)] };
-        return { righe: [ok(`${l.length} pazienti in archivio: ${quanti(f, 'donna', 'donne')}, ${quanti(l.length - f, 'uomo', 'uomini')}`), sotto('pazienti  per l’elenco')] };
+        return { righe: [ok(`${l.length} pazienti in archivio: ${quanti(f, 'donna', 'donne')}, ${quanti(m, 'uomo', 'uomini')}${l.length > f + m ? `, ${l.length - f - m} senza sesso indicato` : ''}`), sotto('pazienti  per l’elenco')] };
     },
 };
 

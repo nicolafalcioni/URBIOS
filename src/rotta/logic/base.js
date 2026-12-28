@@ -1,4 +1,6 @@
 // Rotta — numeri, date e identificatori. Funzioni pure.
+import { sessoNoto } from '../../logic/sesso';
+
 export const GIORNO = 86400000;
 export const SETTIMANA = 7 * GIORNO;
 
@@ -47,7 +49,7 @@ export const etaAl = (p, iso = oggiIso()) => {
     const e = b.getFullYear() - a.getFullYear() - (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate()) ? 1 : 0);
     return e >= 0 && e < 130 ? e : null;
 };
-export const sessoDi = (p) => (String(p?.sesso || 'M').toUpperCase().startsWith('F') ? 'F' : 'M');
+export const sessoDi = (p) => sessoNoto(p?.sesso);
 
 // distanza di battitura (Damerau–Levenshtein, scambio di lettere vicine = 1), con arresto oltre `max`
 export const distanza = (a, b, max = 3) => {

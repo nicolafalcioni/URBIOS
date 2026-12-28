@@ -1,6 +1,9 @@
 // Composizione corporea di una visita: usa i risultati salvati (Metodo A, poi B); se mancano ma ci sono le pliche
 // la stima con Jackson-Pollock (7 o 3 pliche) o Durnin-Womersley (4 pliche) e Siri, dichiarando da dove viene.
 
+import { etaStudiata } from '../../../logic/pliche.js';
+import { sessoNoto } from '../../../logic/sesso.js';
+
 const num = (v) => {
     const n = parseFloat(String(v ?? '').replace(',', '.'));
     return Number.isFinite(n) ? n : 0;
@@ -11,33 +14,35 @@ const siri = (bd) => (bd > 0 ? 495 / bd - 450 : 0);
 // Durnin & Womersley 1974, tabella 5: coefficienti per fascia d'età (uomini da 17 anni, donne da 16).
 // Più giovani: Durnin & Rahaman 1967, tabella 5 (ragazzi 12,7-15,7 anni, ragazze 13,2-16,4).
 const DW = {
-    M: [[16, 1.1533, 0.0643], [19, 1.162, 0.063], [29, 1.1631, 0.0632], [39, 1.1422, 0.0544], [49, 1.162, 0.07], [200, 1.1715, 0.0779]],
-    F: [[15, 1.1369, 0.0598], [19, 1.1549, 0.0678], [29, 1.1599, 0.0717], [39, 1.1423, 0.0632], [49, 1.1333, 0.0612], [200, 1.1339, 0.0645]],
+    M: [[16, 1.1533, 0.0643], [19, 1.162, 0.063], [29, 1.1631, 0.0632], [39, 1.1422, 0.0544], [49, 1.162, 0.07], [72, 1.1715, 0.0779]],
+    F: [[15, 1.1369, 0.0598], [19, 1.1549, 0.0678], [29, 1.1599, 0.0717], [39, 1.1423, 0.0632], [49, 1.1333, 0.0612], [68, 1.1339, 0.0645]],
 };
 
-// null senza età: tutte e tre le formule ne dipendono
+// null senza sesso o età, e fuori dalle età studiate: si passa alla prima equazione che vale per quella persona
 export const estimateFromSkinfolds = (d, sesso, eta) => {
-    if (!(eta > 0)) return null;
-    const F = sesso === 'F';
+    const s = sessoNoto(sesso);
+    if (!s || !(eta > 0)) return null;
+    const F = s === 'F';
+    const jp = etaStudiata('jp', s, eta);
     const age = eta;
     const p = (k) => num(d[k]);
     const has = (keys) => keys.every((k) => p(k) > 0);
     const sum = (keys) => keys.reduce((a, k) => a + p(k), 0);
     const jp7 = ['pl_pettorale', 'pl_ascellare', 'pl_tricipite', 'pl_sottoscap', 'pl_addome', 'pl_sovrailiaca', 'pl_coscia'];
-    if (has(jp7)) {
+    if (jp && has(jp7)) {
         const S = sum(jp7);
         const bd = F ? 1.097 - 0.00046971 * S + 0.00000056 * S * S - 0.00012828 * age : 1.112 - 0.00043499 * S + 0.00000055 * S * S - 0.00028826 * age;
         return { fm: siri(bd), method: 'Jackson-Pollock 7 pliche' };
     }
     const jp3 = F ? ['pl_tricipite', 'pl_sovrailiaca', 'pl_coscia'] : ['pl_pettorale', 'pl_addome', 'pl_coscia'];
-    if (has(jp3)) {
+    if (jp && has(jp3)) {
         const S = sum(jp3);
         const bd = F ? 1.0994921 - 0.0009929 * S + 0.0000023 * S * S - 0.0001392 * age : 1.10938 - 0.0008267 * S + 0.0000016 * S * S - 0.0002574 * age;
         return { fm: siri(bd), method: 'Jackson-Pollock 3 pliche' };
     }
     const dw = ['pl_bicipite', 'pl_tricipite', 'pl_sottoscap', 'pl_sovrailiaca'];
-    if (has(dw)) {
-        const [, c, m] = DW[F ? 'F' : 'M'].find(([max]) => age <= max);
+    if (etaStudiata('dw', s, eta) && has(dw)) {
+        const [, c, m] = DW[s].find(([max]) => age <= max);
         return { fm: siri(c - m * Math.log10(sum(dw))), method: 'Durnin-Womersley 4 pliche' };
     }
     return null;

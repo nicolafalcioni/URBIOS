@@ -315,6 +315,8 @@ D = c_0 - c_1\,S + c_2\,S^2 - c_3\,a
 | 3 pliche, uomo | pettorale, addominale, coscia | 1.10938 | 0.0008267 | 0.0000016 | 0.0002574 |
 | 3 pliche, donna | tricipite, sovrailiaca, coscia | 1.0994921 | 0.0009929 | 0.0000023 | 0.0001392 |
 
+Campioni: uomini 18-61 anni, donne 18-55.
+
 **Durnin-Womersley** (1974, tabella 5), quattro pliche: bicipite, tricipite, sottoscapolare, sovrailiaca. I più giovani usano Durnin e Rahaman (1967, tabella 5).
 
 ```math
@@ -323,14 +325,16 @@ D = c - m \log_{10} S
 
 | Età, uomo | $c$ | $m$ | Età, donna | $c$ | $m$ |
 |---|---:|---:|---|---:|---:|
-| fino a 16 | 1.1533 | 0.0643 | fino a 15 | 1.1369 | 0.0598 |
+| 13-16 | 1.1533 | 0.0643 | 13-15 | 1.1369 | 0.0598 |
 | 17-19 | 1.1620 | 0.0630 | 16-19 | 1.1549 | 0.0678 |
 | 20-29 | 1.1631 | 0.0632 | 20-29 | 1.1599 | 0.0717 |
 | 30-39 | 1.1422 | 0.0544 | 30-39 | 1.1423 | 0.0632 |
 | 40-49 | 1.1620 | 0.0700 | 40-49 | 1.1333 | 0.0612 |
-| da 50 | 1.1715 | 0.0779 | da 50 | 1.1339 | 0.0645 |
+| 50-72 | 1.1715 | 0.0779 | 50-68 | 1.1339 | 0.0645 |
 
-Se la visita non ha un risultato salvato, la stima usa nell'ordine 7 pliche, 3 pliche e Durnin-Womersley, secondo le misure presenti, e indica il metodo. Le stime automatiche fuori dall'intervallo 2-70% non vengono mostrate.
+Età in anni compiuti. Durnin e Rahaman hanno misurato ragazzi di 12.7-15.7 anni e ragazze di 13.2-16.4; a 16 anni, tra i due campioni maschili, valgono i coefficienti dei ragazzi.
+
+Se la visita non ha un risultato salvato, la stima usa nell'ordine 7 pliche, 3 pliche e Durnin-Womersley, secondo le misure presenti e solo alle età del campione, e indica il metodo. Con la formula scelta nella visita, sotto l'età studiata non c'è risultato; sopra, il valore riporta accanto le età dello studio. Senza sesso o data di nascita non c'è stima. Le stime automatiche fuori dall'intervallo 2-70% non vengono mostrate.
 
 ### Bioimpedenza
 
@@ -350,7 +354,7 @@ RI = \frac{H^2}{R} \qquad XI = \frac{H^2}{X_c} \qquad \varphi = \arctan\frac{X_c
 | | sportivi | 1.579 + 0.055·RI + 0.127·P + 0.006·XI + 0.932·s | Matias 2016 |
 | Muscolo scheletrico SMM (kg) | adulti | 0.401·RI + 3.825·s - 0.071·a + 5.102 | Janssen 2000 (18-86) |
 | Muscolo appendicolare ASMM (kg) | 18-59 anni | -4.211 + 0.267·RI + 0.095·P + 1.909·s - 0.012·a + 0.058·Xc | Kyle 2003 (22-94) |
-| | da 60 anni | -3.964 + 0.227·RI + 0.095·P + 1.384·s + 0.064·Xc | Sergi 2015 (oltre 60) |
+| | da 60 anni | -3.964 + 0.227·RI + 0.095·P + 1.384·s + 0.064·Xc | Sergi 2015 (60-85) |
 
 Grandezze derivate. La massa cellulare BCM usa la quota di acqua intracellulare di Wang (2004):
 
@@ -445,7 +449,7 @@ Le curve disegnate sono il 3°, 15°, 50°, 85° e 97° percentile ($z$ = -1.880
 
 ### Metabolismo basale
 
-Valori in kcal al giorno.
+Valori in kcal al giorno. Se il sesso non è indicato, le equazioni che ne dipendono non danno risultato.
 
 | Equazione | Uomo | Donna |
 |---|---|---|
@@ -1031,7 +1035,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.12, in sviluppo attivo.
+Versione 1.0.13, in sviluppo attivo.
 
 ## Avvertenza
 

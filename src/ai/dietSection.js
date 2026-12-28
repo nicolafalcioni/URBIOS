@@ -2,6 +2,7 @@
 // Principio: l'AI decide COSA e QUANTO (alimenti, grammi, LAF, macro %). Il software calcola TUTTO il resto
 // (fabbisogno, kcal e macro degli alimenti dal database, totali). Così i numeri non dipendono da un'AI che sbaglia i conti.
 import { calculateRMR } from '../components/patient/diet/logic/clinicalFormulas';
+import { sessoNoto } from '../logic/sesso';
 import { foodValues, matchFood, normalize } from './foodMatcher';
 
 const genId = () => 'id-' + Math.random().toString(36).slice(2, 11);
@@ -35,7 +36,7 @@ export const dietContext = (patient, visitDraft) => {
         }
     }
     const calc = {
-        sex: (patient?.sesso || 'M').toUpperCase() === 'F' ? 'F' : 'M',
+        sex: sessoNoto(patient?.sesso),
         age: age ?? '',
         weight: pick('peso', lastPeso) ?? '',
         height: pick('altezza') ?? '',
@@ -46,7 +47,7 @@ export const dietContext = (patient, visitDraft) => {
         weightTarget: 'actual',
         formula: 'mifflin',
     };
-    const ok = calc.weight && calc.height && calc.age !== '';
+    const ok = calc.sex && calc.weight && calc.height && calc.age !== '';
     const rmr = ok ? Math.round(calculateRMR(calc)) : null;
     return { calc, rmr };
 };

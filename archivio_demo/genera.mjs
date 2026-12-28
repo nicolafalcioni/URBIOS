@@ -93,7 +93,7 @@ const ricette = [
         'Uno spuntino salato che sazia a lungo.'),
 ];
 
-// ---------- ricette e menù di prova per Chef: «Matrimonio di Paola e Fausto» (compaiono in ogni archivio, ma non finiscono nel file) ----------
+// ---------- ricette e menù di prova per Chef: «Matrimonio di Paola e Marco» (compaiono in ogni archivio, ma non finiscono nel file) ----------
 const evRicette = [
     recipe('ev-caprese', 'Caprese di bufala e basilico', 4, [['Mozzarella di bufala', 400], ['Pomodori, maturi', 400], ['Basilico, fresco', 10], ['Olio di oliva extra vergine', 20]],
         ['Taglia pomodori e mozzarella a fette dello stesso spessore.', 'Alterna le fette nel piatto con le foglie di basilico.', 'Condisci con olio a filo e sale al momento di servire.'], 'Servire a 10–12 °C: la mozzarella non deve essere gelida.'),
@@ -117,7 +117,7 @@ const evRicette = [
         ['Taglia il pollo a listarelle e le patate a bastoncini.', 'Cuoci in forno a 200 °C per 20 minuti, girando a metà.'], 'Pollo ben cotto: 75 °C al cuore.'),
 ];
 const L = [
-    'Questo è il menù che abbiamo pensato per Paola e Fausto: un pranzo di nozze di stagione, con piatti riconoscibili e sapori semplici, in cui gli ospiti possano ritrovarsi e stare bene a tavola. Servono 200 invitati, 20 bambini e 10 persone di staff, per un totale di 230 coperti.',
+    'Questo è il menù che abbiamo pensato per Paola e Marco: un pranzo di nozze di stagione, con piatti riconoscibili e sapori semplici, in cui gli ospiti possano ritrovarsi e stare bene a tavola. Servono 200 invitati, 20 bambini e 10 persone di staff, per un totale di 230 coperti.',
     'Il menù è in sei momenti: antipasto, due primi, due secondi, piccola pasticceria e frutta, con le bevande. Le quantità per porzione sono già calcolate nelle schede; la lista della spesa è per 210 coperti (invitati e staff) più il menù dei bambini. Tutti i piatti vanno impiattati con lo stesso peso, perché le calorie dichiarate in tavola devono corrispondere a quelle servite.',
     'Ci sono ospiti con esigenze alimentari precise: 3 celiaci, 2 celiaci senza lattosio, 1 senza pomodoro e senza nichel, 1 senza aglio e 1 senza frutta secca. Sono nelle pagine Special: ogni menù va preparato a parte, con utensili, pentole e piani di lavoro dedicati, e il piatto va segnalato al servizio con il nome dell’ospite.',
     'HACCP: controllate e registrate le temperature di frigoriferi e abbattitore a inizio servizio; tenete l’etichettatura con data e ora di produzione su ogni preparazione; il personale lavora con mani lavate, guanti cambiati tra crudo e cotto e abiti puliti. Conservate gli alimenti da campionare per 72 ore.',
@@ -125,8 +125,8 @@ const L = [
     'Contaminazioni: separate sempre il crudo dal cotto, il pesce dalla carne e i prodotti con glutine, lattosio, frutta a guscio e sedano dagli special, usando taglieri e coltelli di colori diversi. Chi serve gli special consegna il piatto di persona, mai insieme agli altri.',
 ];
 const evMenu = {
-    id: 'es-menu-nozze', esempio: true, title: 'Paola e Fausto', subtitle: 'Matrimonio · Villa Falcioni',
-    event: { name: 'Paola e Fausto', kind: 'Matrimonio', guests: '210', style: 'Mediterranea di stagione', location: 'Villa Falcioni', needs: [] },
+    id: 'es-menu-nozze', esempio: true, title: 'Paola e Marco', subtitle: 'Matrimonio · Villa Falcioni',
+    event: { name: 'Paola e Marco', kind: 'Matrimonio', guests: '210', style: 'Mediterranea di stagione', location: 'Villa Falcioni', needs: [] },
     sections: [
         ['Antipasto', ['ev-caprese']], ['Primi', ['ev-risotto', 'ev-paccheri']], ['Secondi', ['ev-spigola', 'ev-vitello']],
         ['Piccola pasticceria', ['ev-pasticceria']], ['Frutta', ['ev-frutta']], ['Bevande', ['ev-bevande']],

@@ -1,5 +1,7 @@
 import { fotografia } from '../../../logic/womenStatus';
 import { calculateEquation } from '../../../logic/calculations';
+import { densitaPliche } from '../../../logic/pliche';
+import { sessoNoto } from '../../../logic/sesso';
 
 // Bozza visita: aggiornamento campi, anagrafica paziente, salvataggio visita (handleFinalizeVisit)
 export const usePatientVisitActions = ({ configA, configB, db, onUpdateDb, patient, setView, setVisitDraft, visitDraft }) => {
@@ -39,7 +41,7 @@ export const usePatientVisitActions = ({ configA, configB, db, onUpdateDb, patie
             if (oggi.getMonth() < nascita.getMonth() || (oggi.getMonth() === nascita.getMonth() && oggi.getDate() < nascita.getDate())) eta--;
 
             const calculationContext = {
-                sesso: (patient.sesso || 'M').toUpperCase(),
+                sesso: sessoNoto(patient.sesso),
                 eta: eta,
             };
 
@@ -64,15 +66,11 @@ export const usePatientVisitActions = ({ configA, configB, db, onUpdateDb, patie
                 const fDens = db.formule.find((f) => f.id === Number(cfg.densId));
                 const fConv = db.formule.find((f) => f.id === Number(cfg.convId));
 
-                let dcVal = 0;
+                const { dc: dcVal, titolo } = densitaPliche(fDens, calculationContext);
                 let fmVal = 0;
 
                 // Eseguiamo i calcoli solo se abbiamo le formule e la funzione calculateEquation esiste
                 try {
-                    if (fDens && sommaPliche > 0 && typeof calculateEquation === 'function') {
-                        dcVal = calculateEquation(fDens.equazione, calculationContext);
-                    }
-
                     const ctxConDc = { ...calculationContext, dc: dcVal };
 
                     if (fDens && fConv && dcVal !== null && typeof calculateEquation === 'function') {
@@ -87,7 +85,7 @@ export const usePatientVisitActions = ({ configA, configB, db, onUpdateDb, patie
 
                 // FORMATTAZIONE SOLO PER IL SALVATAGGIO (Output Stringhe)
                 return {
-                    formula_densita: fDens?.titolo || 'N/A',
+                    formula_densita: titolo,
                     formula_conv: fConv?.titolo || 'N/A',
                     densita: dcVal && dcVal !== 0 ? Number(dcVal).toFixed(4) : '--',
                     fm_percent: fmVal && fmVal !== 0 ? Number(fmVal).toFixed(2) : '--',

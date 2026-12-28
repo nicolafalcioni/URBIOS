@@ -15,18 +15,18 @@ const fasciaS = (eta) => [...SCHOFIELD].reverse().find((x) => eta >= x[0]);
 const FAO = [[60, 'schofield_60'], [30, 'schofield_30_59'], [18, 'schofield_18_29'], [10, 'schofield_10_17'], [3, 'schofield_3_9'], [0, 'schofield_0_3']];
 
 export const FORMULE = [
-    { id: 'mifflin', nome: 'Mifflin–St Jeor', fonte: 'Mifflin e altri, 1990 (adulti)', serve: ['peso', 'altezza', 'eta'], eta: adulto, scritta: (d) => `10 × ${it(d.kg, 1)} kg + 6,25 × ${it(d.altezza, 1)} cm − 5 × ${d.eta} anni ${d.sesso === 'M' ? '+ 5' : '− 161'}` },
-    { id: 'harris', nome: 'Harris–Benedict', fonte: 'revisione di Roza e Shizgal, 1984 (adulti)', serve: ['peso', 'altezza', 'eta'], eta: adulto, scritta: (d) => (d.sesso === 'M' ? `88,362 + 13,397 × ${it(d.kg, 1)} kg + 4,799 × ${it(d.altezza, 1)} cm − 5,677 × ${d.eta} anni` : `447,593 + 9,247 × ${it(d.kg, 1)} kg + 3,098 × ${it(d.altezza, 1)} cm − 4,33 × ${d.eta} anni`) },
+    { id: 'mifflin', nome: 'Mifflin–St Jeor', fonte: 'Mifflin e altri, 1990 (adulti)', serve: ['sesso', 'peso', 'altezza', 'eta'], eta: adulto, scritta: (d) => `10 × ${it(d.kg, 1)} kg + 6,25 × ${it(d.altezza, 1)} cm − 5 × ${d.eta} anni ${d.sesso === 'M' ? '+ 5' : '− 161'}` },
+    { id: 'harris', nome: 'Harris–Benedict', fonte: 'revisione di Roza e Shizgal, 1984 (adulti)', serve: ['sesso', 'peso', 'altezza', 'eta'], eta: adulto, scritta: (d) => (d.sesso === 'M' ? `88,362 + 13,397 × ${it(d.kg, 1)} kg + 4,799 × ${it(d.altezza, 1)} cm − 5,677 × ${d.eta} anni` : `447,593 + 9,247 × ${it(d.kg, 1)} kg + 3,098 × ${it(d.altezza, 1)} cm − 4,33 × ${d.eta} anni`) },
     { id: 'katch', nome: 'Katch–McArdle', fonte: 'McArdle, Katch e Katch, 1996 (dalla massa magra)', serve: ['peso', 'fm'], scritta: (d) => `370 + 21,6 × ${it(d.kg * (1 - d.fm / 100), 1)} kg di massa magra` },
-    { id: 'fao', nome: 'FAO/OMS/UNU', fonte: 'FAO/OMS/UNU, 1985 (per fascia di età, sul peso)', serve: ['peso', 'eta'], scritta: (d) => `equazione per ${fascia(d.eta)}, ${it(d.kg, 1)} kg` },
-    { id: 'schofield', nome: 'Schofield', fonte: 'Schofield, 1985, in FAO/OMS/UNU 2004 (per fascia di età, sul peso)', serve: ['peso', 'eta'], scritta: (d) => { const [a, b] = fasciaS(d.eta)[d.sesso === 'F' ? 2 : 1]; return `${it(a, 3)} × ${it(d.kg, 1)} kg ${b < 0 ? '−' : '+'} ${it(Math.abs(b), 1)}`; } },
+    { id: 'fao', nome: 'FAO/OMS/UNU', fonte: 'FAO/OMS/UNU, 1985 (per fascia di età, sul peso)', serve: ['sesso', 'peso', 'eta'], scritta: (d) => `equazione per ${fascia(d.eta)}, ${it(d.kg, 1)} kg` },
+    { id: 'schofield', nome: 'Schofield', fonte: 'Schofield, 1985, in FAO/OMS/UNU 2004 (per fascia di età, sul peso)', serve: ['sesso', 'peso', 'eta'], scritta: (d) => { const [a, b] = fasciaS(d.eta)[d.sesso === 'F' ? 2 : 1]; return `${it(a, 3)} × ${it(d.kg, 1)} kg ${b < 0 ? '−' : '+'} ${it(Math.abs(b), 1)}`; } },
 ];
 const fascia = (e) => { const i = SCHOFIELD.findIndex((x) => x === fasciaS(e)); return SCHOFIELD[i + 1] ? `${SCHOFIELD[i][0]}–${SCHOFIELD[i + 1][0] - 1} anni` : '60 anni e oltre'; };
-const NOMI = { peso: 'peso', altezza: 'altezza', eta: 'età', fm: 'massa grassa %' };
+const NOMI = { sesso: 'sesso', peso: 'peso', altezza: 'altezza', eta: 'età', fm: 'massa grassa %' };
 
 export const PESI = [['actual', 'attuale'], ['ideal', 'di Lorentz'], ['adjusted', 'aggiustato']];
 export const pesoUsato = ({ sesso, peso, altezza, quale }) => {
-    if (quale === 'actual' || !(altezza > 0)) return peso;
+    if (quale === 'actual' || !(altezza > 0) || !sesso) return peso;
     const l = calculateIdealWeight(sesso, altezza);
     return quale === 'ideal' ? l : getAdjustedWeight(peso, l);
 };
@@ -38,7 +38,7 @@ export const metabolismi = ({ sesso, eta, peso, altezza, fm, quale = 'actual' })
     const d = { sesso, eta: num(eta), peso: num(peso), altezza: num(altezza), fm: num(fm) };
     d.kg = pesoUsato({ ...d, quale });
     return FORMULE.map((f) => {
-        const manca = f.serve.filter((k) => !(d[k] > 0) && !(k === 'eta' && d.eta === 0));
+        const manca = f.serve.filter((k) => (k === 'sesso' ? !d.sesso : !(d[k] > 0)) && !(k === 'eta' && d.eta === 0));
         if (manca.length) return { ...f, scritta: '', kcal: null, manca: `manca ${manca.map((k) => NOMI[k]).join(' e ')}` };
         if (f.eta && !f.eta(d.eta)) return { ...f, scritta: '', kcal: null, manca: 'ricavata sugli adulti' };
         if (f.id === 'katch' && !(d.fm >= 2 && d.fm <= 75)) return { ...f, scritta: '', kcal: null, manca: 'massa grassa % da ricontrollare' };

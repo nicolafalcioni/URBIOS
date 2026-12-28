@@ -1,9 +1,15 @@
 // --- MOTORE CLINICO: FORMULE METABOLICHE E ANTROPOMETRIA ---
-// --- MOTORE CLINICO: FORMULE METABOLICHE E ANTROPOMETRIA ---
-// --- MOTORE CLINICO: FORMULE METABOLICHE (CORRETTO) ---
+import { sessoNoto } from '../../../../logic/sesso.js';
+
+// queste equazioni sono uguali per uomini e donne (col peso di oggi)
+const SENZA_SESSO = ['katch', 'fao_0_12_formula', 'fao_0_12_breast'];
+
 export const calculateRMR = (data) => {
     // Ora estraiamo anche weightTarget dallo stato
-    const { sex, age, weight, height, fatPct, formula, weightTarget } = data;
+    const { age, weight, height, fatPct, formula, weightTarget } = data;
+    const sex = sessoNoto(data.sex);
+    // senza sesso non si sceglie al posto del professionista: nessun risultato
+    if (!sex && !(SENZA_SESSO.includes(formula) && (formula === 'katch' || !['ideal', 'adjusted'].includes(weightTarget)))) return 0;
 
     const actualW = parseFloat(weight) || 0;
     const h = parseFloat(height) || 0;
@@ -92,6 +98,6 @@ export const getMorfotipo = (grant, sex) => {
 };
 
 export const calculateIdealWeight = (sex, h) => {
-    if (!h) return 0;
-    return sex === 'M' ? h - 100 - (h - 150) / 4 : h - 100 - (h - 150) / 2;
+    if (!h || !sessoNoto(sex)) return 0;
+    return sessoNoto(sex) === 'M' ? h - 100 - (h - 150) / 4 : h - 100 - (h - 150) / 2;
 };

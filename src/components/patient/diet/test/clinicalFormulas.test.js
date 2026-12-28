@@ -1,7 +1,7 @@
 // Prove delle formule metaboliche:  node --test src/components/patient/diet/test/clinicalFormulas.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateRMR } from '../logic/clinicalFormulas.js';
+import { calculateIdealWeight, calculateRMR } from '../logic/clinicalFormulas.js';
 
 // Valori calcolati a mano dalle equazioni di Schofield 1985 in MJ/giorno e altezza in metri
 // (Kruizenga et al. 2016, tab. 4, doi:10.1186/s12986-016-0145-3), poi MJ / 4,184 × 1000.
@@ -31,4 +31,15 @@ test('Katch-McArdle: conta la massa magra di oggi, qualunque peso di riferimento
 
 test('Katch-McArdle senza una percentuale di grasso credibile non si calcola', () => {
     ['', undefined, null, 'x', 0, 0.3, -5, 90].forEach((fatPct) => assert.equal(calculateRMR({ sex: 'M', age: 35, weight: 75, height: 180, fatPct, formula: 'katch' }), 0, String(fatPct)));
+});
+
+test('metabolismo: senza sesso, o con un valore non riconosciuto, nessun risultato', () => {
+    const dati = { age: 40, weight: 80, height: 180, formula: 'mifflin' };
+    assert.deepEqual(['M', 'm', 'Maschio', 'F', 'f'].map((sex) => calculateRMR({ ...dati, sex })), [1730, 1730, 1730, 1564, 1564]);
+    const conSesso = ['mifflin', 'harris', 'schofield_0_3', 'schofield_3_9', 'schofield_10_17', 'schofield_18_29', 'schofield_30_59', 'schofield_60', 'schofield_wh_18_29', 'schofield_wh_30_59'];
+    for (const sex of ['', ' ', undefined, null, 'X', 'altro', 0]) {
+        conSesso.forEach((formula) => assert.equal(calculateRMR({ ...dati, sex, formula }), 0, `${formula} ${sex}`));
+        assert.equal(calculateIdealWeight(sex, 180), 0);
+        assert.equal(Math.round(calculateRMR({ ...dati, sex, formula: 'katch', fatPct: 20 })), 1752); // dalla massa magra: il sesso non entra
+    }
 });

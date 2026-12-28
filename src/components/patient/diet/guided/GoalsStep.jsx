@@ -5,6 +5,7 @@ import { FootSlot } from '../../shared/GuidedParts';
 import { createPortal } from 'react-dom';
 import { ACTIVITY, GOALS, MACRO_PRESETS, MEAL_PRESETS, typeName, computeRmr, computeTdee, distFor, macroGrams, dayLaf, prefillCalc, sumDist, sumPct, typeTargetKcal, datiDaVisita, visiteConMisure, fmtLong, genId } from './guidedLogic';
 import { dietContext } from '../../../../ai/dietSection';
+import { calculateIdealWeight } from '../logic/clinicalFormulas';
 
 // Passo 1 — Obiettivi: poche domande in parole semplici; il resto (kcal, macro, pasti) si calcola da solo.
 
@@ -84,7 +85,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     const [editP, setEditP] = useState(false);
     const [showCalc, setShowCalc] = useState(false);
     const [pesoInfo, setPesoInfo] = useState(false);
-    // sesso non indicato in anagrafica: il valore di partenza è Uomo, ma va segnalato finché non lo si conferma
+    // sesso non indicato in anagrafica: nei piani già salvati può esserci Uomo messo in automatico, da confermare
     const sexMissing = !['M', 'F'].includes(String(patient?.sesso || '').toUpperCase()) && !(calcData.guided || {}).sexChecked;
     // l'elenco delle giornate è uno solo: il Menù mostra esattamente queste
     const emptyDay = () => ({ id: genId(), title: 'Giorno tipo', meals: [] });
@@ -124,6 +125,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     const sign = goalId === 'dim' ? -1 : 1;
     const missing = [];
     const n = (v) => parseFloat(String(v).replace(',', '.'));
+    if (!calcData.sex) missing.push('sesso');
     if (!(n(calcData.age) > 0)) missing.push('età');
     if (!(n(calcData.weight) > 0)) missing.push('peso');
     if (!(n(calcData.height) > 0)) missing.push('altezza');
@@ -238,7 +240,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                         </div>,
                         document.body
                     )}
-                {sexMissing && (
+                {sexMissing && calcData.sex && (
                     <div className="dg-warn" style={{ marginTop: 0, marginBottom: 12 }} role="alert">
                         <b>Sesso biologico mancante</b>
                         <div className="flex gap-2 mt-2">
@@ -424,9 +426,9 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                 </button>
                 {pesoInfo && (() => {
                     const h = n(calcData.height), w = n(calcData.weight);
-                    const ideale = calcData.sex === 'F' ? h - 100 - (h - 150) / 2 : h - 100 - (h - 150) / 4;
+                    const ideale = calculateIdealWeight(calcData.sex, h);
                     // con un'altezza o un peso senza senso i chili non si scrivono
-                    const kg = (v) => (h >= 100 && w > 0 ? ` (${String(Math.round(v * 10) / 10).replace('.', ',')} kg)` : '');
+                    const kg = (v) => (h >= 100 && w > 0 && ideale > 0 ? ` (${String(Math.round(v * 10) / 10).replace('.', ',')} kg)` : '');
                     return (
                         <div className="dg-hint" style={{ marginTop: 0, marginBottom: 12 }}>
                             <p>Il peso usato nella formula.</p>

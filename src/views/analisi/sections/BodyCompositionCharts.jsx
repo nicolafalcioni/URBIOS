@@ -4,6 +4,7 @@ import { stimaBiva, gruppiBiva } from '../../../logic/biva';
 import { BivaGrafici, Legenda, Riquadri } from '../../../components/charts/BivaGrafici';
 import { graficiCorpo, storiaCorpo } from '../../../logic/corpoGrafici';
 import { ageAt } from '../../../dataExchange/util';
+import { sessoNoto } from '../../../logic/sesso';
 import { BandGauge, Donut, HBars, MiniTrend, fmt } from './svgCharts';
 
 // Grafici della composizione corporea: stessi componenti nella finestra di Analisi e nelle pagine del report.
@@ -131,7 +132,7 @@ const trendSeries = (patient, visitData, report, sesso, eta, date, compact) => {
     rows.sort((a, b) => new Date(a.date) - new Date(b.date));
     const all = rows.map((x) => {
         const anni = patient?.dataNascita ? Math.floor(ageAt(patient.dataNascita, x.date)) : eta; // l'età di quella visita, non di oggi
-        const c = getComposition(x.d, x.r, sesso, anni);
+        const c = getComposition(x.d, x.r, patient ? patient.sesso : sesso, anni);
         // nella pagina stampata restano i quattro di sempre: acqua, cellule e muscolo sono nel documento dei progressi
         const b = compact ? null : stimaBiva(x.d, { sesso: patient ? patient.sesso : sesso, eta: anni })?.stime;
         return { date: x.date, peso: num(x.d.peso), fm: c.fm, ffm: c.ffmKg, vita: num(x.d.cm_vita_min), tbw: b?.tbw, bcm: b?.bcm, smm: b?.smm };
@@ -152,7 +153,7 @@ const trendSeries = (patient, visitData, report, sesso, eta, date, compact) => {
 export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M', eta = null, only = null, compact = false, patient = null, date = null, columns }) => {
     const sx = sesso === 'F' ? 'F' : 'M';
     const show = (id) => !only || only.includes(id);
-    const k = useMemo(() => bodyIndices(visitData, report, sx, eta), [visitData, report, sx, eta]);
+    const k = useMemo(() => bodyIndices(visitData, report, patient ? patient.sesso : sesso, eta), [visitData, report, patient, sesso, eta]);
     const comp = k.comp;
     const biva = useMemo(() => stimaBiva(visitData, { sesso: patient ? patient.sesso : sx, eta }), [visitData, patient, sx, eta]);
     const hasFm = comp.fm > 0;
@@ -210,7 +211,7 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                     </div>
                 </div>
             ) : (
-                <Empty>{pliche.length && !(eta > 0) ? 'Per stimare la massa grassa dalle pliche serve la data di nascita: aggiungila in anagrafica.' : 'Inserisci le pliche nella visita: la massa grassa viene calcolata (o stimata) in automatico.'}</Empty>
+                <Empty>{pliche.length && !(eta > 0) ? 'Per stimare la massa grassa dalle pliche serve la data di nascita: aggiungila in anagrafica.' : pliche.length && !sessoNoto(patient ? patient.sesso : sesso) ? 'Per stimare la massa grassa dalle pliche serve il sesso: indicalo in anagrafica.' : pliche.length > 2 ? 'Con queste pliche e a questa età nessuna equazione è stata studiata: restano le misure.' : 'Inserisci le pliche nella visita: la massa grassa viene calcolata (o stimata) in automatico.'}</Empty>
             )}
         </Card>,
         hasFm

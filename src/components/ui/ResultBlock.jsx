@@ -1,5 +1,6 @@
 import React from 'react';
 import { calculateEquation } from '../../logic/calculations';
+import { densitaPliche } from '../../logic/pliche';
 
 export const ResultBlock = ({ title, config, setConfig, formuleDensita, formuleConversione, calculationContext, accent }) => {
     // Configurazione colori per modalità chiara (Light Mode)
@@ -11,9 +12,7 @@ export const ResultBlock = ({ title, config, setConfig, formuleDensita, formuleC
     // Calcoli (Invariati)
     const formulaDensita = formuleDensita.find((f) => f.id === Number(config.densId));
     // senza pliche inserite le formule darebbero valori privi di senso (es. massa grassa negativa): non si calcola nulla
-    const hasPliche = (parseFloat(calculationContext.sommaPliche) || 0) > 0;
-    const dc = formulaDensita && hasPliche ? calculateEquation(formulaDensita.equazione, calculationContext) : null;
-    const senzaEta = hasPliche && formulaDensita && !(calculationContext.eta > 0) && /\beta\b/.test(formulaDensita.equazione);
+    const { dc, nota } = densitaPliche(formulaDensita, calculationContext);
     const convContext = { ...calculationContext, dc: dc };
 
     const formulaConv = formuleConversione.find((f) => f.id === Number(config.convId));
@@ -52,7 +51,7 @@ export const ResultBlock = ({ title, config, setConfig, formuleDensita, formuleC
                 </div>
 
                 {formulaDensita?.note && <p className="text-xs text-[color:var(--muted)]">{formulaDensita.note}</p>}
-                {senzaEta && <p className="text-xs text-[color:var(--warn)]">Questa formula dipende dall’età: aggiungi la data di nascita in anagrafica.</p>}
+                {nota && <p className="text-xs text-[color:var(--warn)]">{nota}</p>}
 
                 {/* SELECT CONVERSIONE */}
                 <div>

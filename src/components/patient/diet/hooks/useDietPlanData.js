@@ -1,4 +1,5 @@
 import { inMenopausa } from '../../../../logic/womenStatus';
+import { sessoNoto } from '../../../../logic/sesso';
 import { useState, useEffect, useRef } from 'react';
 import { defaultFoodDB } from '../data/defaultFoodDB';
 import { defaultDrv } from '../data/defaultDrv';
@@ -39,7 +40,7 @@ export const useDietPlanData = ({ db, onUpdateDb, patient, initialVisitId = null
         }
 
         // Estrazione REALE dei dati: se non esistono nel DB, rimangono vuoti ('') o 0
-        const sessoReale = currentPatient?.sesso || 'M';
+        const sessoReale = sessoNoto(currentPatient?.sesso);
         const pesoReale = parseFloat(visitaAttiva?.peso) || parseFloat(ultimaVisitaReale?.peso) || '';
         const altezzaReale = parseFloat(ultimaVisitaReale?.dettagli?.altezza) || '';
         const vitaReale = parseFloat(ultimaVisitaReale?.dettagli?.cm_vita_min) || '';
@@ -104,7 +105,7 @@ export const useDietPlanData = ({ db, onUpdateDb, patient, initialVisitId = null
             const fill = (key, val) => {
                 if ((next[key] === '' || next[key] == null) && val) next[key] = val;
             };
-            if (!next.sex && sessoP) next.sex = sessoP;
+            if (!next.sex && sessoNoto(sessoP)) next.sex = sessoNoto(sessoP);
             // ogni misura dall'ultimo posto in cui c'è: la visita in sospeso, poi le visite dalla più recente
             const ultimo = (k) => parseFloat(String([currentPatient?.bozza, ...listaVisite.map((v) => ({ peso: v.peso, ...v.dettagli }))].find((d) => parseFloat(d?.[k]))?.[k] ?? '').replace(',', '.')) || '';
             fill('weight', ultimo('peso'));

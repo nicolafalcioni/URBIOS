@@ -124,7 +124,7 @@ export const COMANDI = [
         esegui: ({ arg, db }) => {
             const parole = arg.split(/\s+/);
             const nascitaScritta = /\d/.test(parole[parole.length - 1] || '') ? parole.pop() : '';
-            const sesso = /^[mf]$/i.test(parole[parole.length - 1] || '') ? parole.pop().toUpperCase() : 'M';
+            const sesso = /^[mf]$/i.test(parole[parole.length - 1] || '') ? parole.pop().toUpperCase() : '';
             const resto = parole.join(' ');
             const [nome, cognome] = (resto.includes(',') ? resto.split(',') : [parole[0] || '', parole.slice(1).join(' ')]).map((x) => x.trim());
             if (!nome || !cognome) return { righe: [no('Servono nome e cognome: nuovo Mario Rossi M 3/4/1990')] };
@@ -133,8 +133,8 @@ export const COMANDI = [
             const nuovo = { id: nuovoIdPaziente(db.pazienti), nome, cognome, sesso, dataNascita, status: 'Attivo', visite: [] };
             const doppio = (db.pazienti || []).find((p) => normalize(nomePaziente(p)) === normalize(`${nome} ${cognome}`));
             return {
-                righe: [ok(`Creato ${nome} ${cognome}, ${sesso}${dataNascita ? `, ${it(etaAl(nuovo))} anni` : ''}`), ...(doppio ? [att(`C’era già un ${nomePaziente(doppio)} (${anno(doppio)}): se è la stessa persona scrivi annulla`)] : [])],
-                dice: `crea ${nome} ${cognome}, ${sesso}${dataNascita ? `, nato il ${giornoBreve(dataNascita)}` : ''}`,
+                righe: [ok(`Creato ${nome} ${cognome}, ${sesso || 'sesso da indicare'}${dataNascita ? `, ${it(etaAl(nuovo))} anni` : ''}`), ...(doppio ? [att(`C’era già un ${nomePaziente(doppio)} (${anno(doppio)}): se è la stessa persona scrivi annulla`)] : [])],
+                dice: `crea ${nome} ${cognome}, ${sesso || 'sesso da indicare'}${dataNascita ? `, nato il ${giornoBreve(dataNascita)}` : ''}`,
                 scrivi: { lista: 'pazienti', id: nuovo.id, prima: undefined, dopo: nuovo, testo: 'paziente nuovo' },
                 apri: nuovo.id,
             };
@@ -149,7 +149,7 @@ export const COMANDI = [
             return {
                 righe: [
                     r(nomePaziente(p).toUpperCase(), 'acc'),
-                    r(`${sessoDi(p)}${etaAl(p) !== null ? `, ${etaAl(p)} anni` : ''}`),
+                    r(`${sessoDi(p) || 'sesso non indicato'}${etaAl(p) !== null ? `, ${etaAl(p)} anni` : ''}`),
                     ...voce('telefono', p.cellulare), ...voce('patologie', p.patologie), ...voce('farmaci', p.farmaci), ...voce('allergie', p.allergie), ...voce('obiettivo', p.obiettivo),
                     ...(u ? [r(`visita      ${giornoBreve(u.t)}${u.peso ? ` · ${it(u.peso, 1)} kg` : ''}${u.statura ? ` · ${it(u.statura)} cm` : ''}${u.mg ? ` · grasso ${it(u.mg.fm, 1)}% (${u.mg.nome})` : ''}`)] : [sotto('Nessuna visita')]),
                     ...m.appunti.slice(0, 3).map((a) => r(`nota        ${giornoBreve(a.quando)} · ${a.nota}`)),

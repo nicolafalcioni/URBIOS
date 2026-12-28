@@ -7,6 +7,7 @@ import { Analisi } from '../../../views/analisi/Analisi';
 import { DietPreviewModal } from './modals/DietPreviewModal';
 import { HistoryStatsCards } from './sections/HistoryStatsCards';
 import { versoPeso } from '../../../logic/peso';
+import { sessoNoto } from '../../../logic/sesso';
 import { ageAt } from '../../reports/printCenter/logic/visits';
 import { HistoryToolbar } from './sections/HistoryToolbar';
 import { VisitList } from './sections/VisitList';
@@ -64,7 +65,7 @@ export const HistoryView = ({ patient, events = [], recipes = {}, onOpenChef, on
         const at = new Date(visit.data);
         let eta = at.getFullYear() - nascita.getFullYear();
         if (at.getMonth() < nascita.getMonth() || (at.getMonth() === nascita.getMonth() && at.getDate() < nascita.getDate())) eta--;
-        return { visitData: { ...det, peso: visit.peso ?? det.peso, data: visit.data }, eta, sesso: patient.sesso && patient.sesso.toUpperCase() === 'F' ? 'F' : 'M' };
+        return { visitData: { ...det, peso: visit.peso ?? det.peso, data: visit.data }, eta, sesso: sessoNoto(patient.sesso) };
     };
 
     // ── Helpers ───────────────────────────────────────────────────────────────

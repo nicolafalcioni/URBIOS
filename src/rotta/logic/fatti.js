@@ -36,6 +36,7 @@ export const osservazioni = (p, inds) => {
 export const mancanti = (p) => {
     const out = [], vis = visiteMisurate(p), u = vis[vis.length - 1]?.v;
     if (!p) return out;
+    if (!sessoDi(p)) out.push({ cosa: 'sesso', per: 'fabbisogno e massa grassa da pliche', apri: 'paziente' });
     if (etaAl(p) === null) out.push({ cosa: 'data di nascita', per: 'fabbisogno e massa grassa da pliche', apri: 'paziente' });
     if (vis.length && !vis.some((x) => misura(x.v.dettagli, 'altezza'))) out.push({ cosa: 'altezza', per: 'IMC, FFMI e fabbisogno', apri: 'visita' });
     if (u && !masseGrasse(u, p).length) {

@@ -134,7 +134,7 @@ export const puntoCorpo = ({ data: d = {}, date, nome = '', report }, p = {}, se
     const mesi = p.dataNascita ? mesiTra(p.dataNascita, date || new Date()) : null;
     const eta = mesi == null || Number.isNaN(mesi) ? null : Math.floor(mesi / 12);
     const b = stimaBiva(d, { sesso, eta });
-    const comp = getComposition(d, report || d, F ? 'F' : 'M', eta);
+    const comp = getComposition(d, report || d, sesso, eta);
     const m2 = (num(d.altezza) / 100) ** 2;
     const [fm, ffm] = comp.fmKg > 0 && comp.ffmKg > 0 ? [comp.fmKg, comp.ffmKg] : b?.stime ? [b.stime.fm, b.stime.ffm] : [0, 0];
     const s = somatotipoDi(d);
