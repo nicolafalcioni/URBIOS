@@ -670,7 +670,7 @@ I nomi scritti dall'AI o importati si confrontano con la banca dati per radici d
 s = 0.55\,\frac{2\,|q \cap e|}{|q| + |e|} + 0.35\,\frac{|q \cap e|}{|q|} + 0.08\,\frac{\text{parole identiche}}{|q|} + correzioni
 ```
 
-Le correzioni sono +0.06 se il nome comincia allo stesso modo, +0.05 se coincide la prima parola, ±0.05 per lo stato di cottura, +0.04 o +0.03 per le varietà comuni e -0.12 per ogni preparazione non richiesta (al massimo due). Il nome identico vale 1, gli altri al massimo 0.99. Un abbinamento è sicuro da 0.9 con distacco di almeno 0.1 dal secondo, o da 0.8 con distacco di almeno 0.2; da 0.5 è da controllare.
+Le correzioni sono +0.06 se il nome comincia allo stesso modo, +0.05 se coincide la prima parola, +0.05 se l'alimento è crudo e la cottura non è richiesta (+0.02 se è richiesta), -0.05 se è cotto senza che sia richiesto, +0.05 se la cottura è richiesta e coincide anche l'alimento, +0.04 o +0.03 per le varietà comuni e -0.12 per ogni preparazione non richiesta (al massimo due). Il nome identico vale 1, gli altri al massimo 0.99. Un abbinamento è sicuro da 0.9 con distacco di almeno 0.1 dal secondo, o da 0.8 con distacco di almeno 0.2; da 0.5 è da controllare.
 
 ### Ottimizzazione delle quantità
 
@@ -817,7 +817,7 @@ Per la settimana $i$ ($i = 0$ è quella di partenza), con incremento $\delta$ in
 | Doppia progressione | con intervallo a-b e L = b - a + 1: ripetizioni a + (i mod L), carico aumentato ⌊i / L⌋ volte |
 | Onda 5/3/1 | training max = 0.9 · 1RM; settimane 65-75-85%, 70-80-90%, 75-85-95%, scarico 40-50-60% |
 | Per sforzo | RPE iniziale + 0.5·i, massimo 9 |
-| Scarico | 60% delle serie, 90% del carico, RPE - 1.5 (minimo 5) |
+| Scarico | 60% delle serie, arrotondate per eccesso, 90% del carico, RPE - 1.5 (minimo 5) |
 
 ### Frequenza cardiaca e VO2max
 
@@ -860,7 +860,7 @@ Lettura indicativa del VO₂max, che non tiene conto di età e sesso: molto bass
 kcal = MET \cdot P \cdot \frac{t}{60} \qquad kcal_{nette} = (MET - 1)\cdot P \cdot \frac{t}{60} \qquad MET = \frac{VO_2}{3.5}
 ```
 
-Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5 (RPE - 6)/3$; 5 se non è indicato. Il dispendio di una seduta somma la parte di pesi, con i minuti della seduta meno quelli di aerobica, e ogni esercizio aerobico con il proprio MET (6 se non è noto).
+Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5 (RPE - 6)/3$. Se lo sforzo non è scritto vale quello dell'obiettivo, o 6 senza obiettivo. Il dispendio di una seduta somma la parte di pesi, con i minuti della seduta meno quelli di aerobica, e ogni esercizio aerobico con il proprio MET (6 se non è noto).
 
 Equazioni ACSM, con $v$ velocità in m/min, $g$ pendenza in frazione e $W$ potenza in watt:
 
@@ -1109,7 +1109,7 @@ I test confrontano le formule di serie e 3.000 espressioni generate casualmente 
 
 ### Dove si trovano nel codice
 
-La colonna Test indica le prove automatiche dedicate; dove è vuota non ce n'è una specifica.
+La colonna Test indica le prove automatiche dedicate a ogni gruppo di formule.
 
 | Formule | Codice | Test |
 |---|---|---|
@@ -1121,21 +1121,21 @@ La colonna Test indica le prove automatiche dedicate; dove è vuota non ce n'è 
 | Curve di crescita e percentili | `src/logic/crescita.js`, `src/logic/oms.js` | `corpo.test.js` |
 | Limiti delle misure | `src/logic/limiti.js` | `valori.test.js` |
 | Verso atteso del peso | `src/logic/peso.js` | `src/logic/test/peso.test.js` |
-| Fabbisogno, pasti e sostituzioni | `src/components/patient/diet/guided/guidedLogic.js`, `src/components/patient/diet/logic/macros.js` | |
+| Fabbisogno, pasti e sostituzioni | `src/components/patient/diet/guided/guidedLogic.js`, `src/components/patient/diet/logic/macros.js` | `dietaCucina.test.js` |
 | Ottimizzazione delle quantità | `src/components/patient/diet/logic/grammi.js` | `grammi.test.js` |
 | Copertura dei nutrienti | `src/components/patient/diet/analysis/drvEngine.js` | `indices.test.js` |
 | Indici della dieta | `src/components/patient/diet/analysis/indices.js` | `indices.test.js` |
-| Ricette, menù e cucina | `src/chef/chefLogic.js` | |
-| Abbinamento degli alimenti | `src/ai/foodMatcher.js` | |
-| Massimale, frequenza cardiaca, dispendio | `src/components/patient/training/logic/science/` | |
-| Volume, carico interno e avvisi | `src/components/patient/training/logic/analysis.js` | |
-| Progressioni | `src/components/patient/training/logic/periodization.js` | |
+| Ricette, menù e cucina | `src/components/patient/diet/guided/recipeLogic.js`, `src/chef/chefLogic.js` | `dietaCucina.test.js` |
+| Abbinamento degli alimenti | `src/ai/foodMatcher.js` | `dietaCucina.test.js` |
+| Massimale, frequenza cardiaca, dispendio | `src/components/patient/training/logic/science/` | `allenamento.test.js` |
+| Volume, carico interno e avvisi | `src/components/patient/training/logic/analysis.js` | `allenamento.test.js` |
+| Progressioni | `src/components/patient/training/logic/periodization.js` | `allenamento.test.js` |
 | Calcoli rapidi, scenari, confronto tra visite | `src/rotta/logic/` | `src/rotta/test/rotta.test.jsx` |
 | Conversioni degli esami | `src/logic/referto.js` | `referto.test.js` |
-| Salute della donna | `src/logic/womenClinical.js` | |
+| Salute della donna | `src/logic/womenClinical.js` | `cicloFatture.test.js` |
 | Statistica | `src/research/logic/stats/` | `selfcheck.mjs`, 29 valori calcolati con R |
 | App paziente | `src/patient/ui/logic.js`, `src/patient/ui/muscles.js`, `src/patient/ui/spese.js` | `src/patient/test/` |
-| Fatture e contabilità | `src/invoices/invoiceLogic.js`, `src/invoices/accountingLogic.js` | |
+| Fatture e contabilità | `src/invoices/invoiceLogic.js`, `src/invoices/accountingLogic.js` | `cicloFatture.test.js` |
 
 Le prove di Rotta e della statistica si lanciano a mano, con il comando scritto all'inizio dei rispettivi file; le altre fanno parte dei comandi di [Sviluppo](#sviluppo).
 
@@ -1357,7 +1357,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.17, in sviluppo attivo.
+Versione 1.0.18, in sviluppo attivo.
 
 ## Avvertenza
 

@@ -43,7 +43,9 @@ const tokens = (s) => words(s).map(stem);
 const COOKED = ['cott', 'bollit', 'less', 'griglia', 'arrost', 'frit', 'padella', 'forno', 'vapore', 'microonde', 'stufat'];
 const DISH = ['sugo', 'umido', 'frit', 'frittur', 'impanat', 'torron', 'pate', 'risott', 'parmigiana', 'conserv', 'succ', 'farin', 'sott', 'salamoia', 'affumicat', 'surgelat', 'polvere', 'aromatizzat', 'zuppa', 'crema', 'gelato', 'torta', 'biscott', 'merend', 'ricett', 'ripien', 'bevand'];
 const PREFERRED = ['gallin', 'vacc', 'extra', 'crud', 'integral'];
-const hasStem = (toks, list) => toks.some((t) => list.some((p) => t.startsWith(p)));
+// le parole confrontate hanno già perso la vocale finale: «torta» è «tort». Si accetta la parola intera, non il prefisso (altrimenti anche «tortellini»)
+const haRadice = (toks, p) => toks.some((t) => t.startsWith(p) || t === stem(p));
+const hasStem = (toks, list) => list.some((p) => haRadice(toks, p));
 
 export const foodValues = (f) => ({
     kcal: Number(f.energy_kcal ?? f.kcal) || 0,
@@ -72,14 +74,15 @@ const score = (q, e) => {
     // chi scrive "Petto di pollo" intende il prodotto base, non un piatto: preferisco il crudo/fresco
     const qCooked = hasStem(q.toks, COOKED);
     const eCooked = hasStem(e.toks, COOKED);
-    if (!qCooked && e.toks.some((t) => t.startsWith('crud'))) s += 0.05;
+    if (e.toks.some((t) => t.startsWith('crud'))) s += qCooked ? 0.02 : 0.05; // chiesto cotto: il crudo resta un ripiego, dopo il cotto
     if (!qCooked && eCooked) s -= 0.05;
-    if (qCooked && eCooked) s += 0.05;
+    // la cottura in comune conta solo se coincide anche l'alimento: «farro al forno» non è «trota al forno»
+    if (qCooked && eCooked && q.toks.some((t) => e.toks.includes(t) && !hasStem([t], COOKED))) s += 0.05;
     // piatti e preparazioni industriali: non devono battere l'alimento semplice (a meno che non siano richiesti)
-    const extraDish = DISH.filter((p) => e.toks.some((t) => t.startsWith(p)) && !q.toks.some((t) => t.startsWith(p))).length;
+    const extraDish = DISH.filter((p) => haRadice(e.toks, p) && !haRadice(q.toks, p)).length;
     s -= 0.12 * Math.min(extraDish, 2);
     // varietà più comuni a parità di resto (uova di gallina, latte di vacca, olio extra vergine, pane/pasta integrale)
-    if (PREFERRED.some((p) => e.toks.some((t) => t.startsWith(p)) && q.toks.some((t) => t.startsWith(p)))) s += 0.04;
+    if (PREFERRED.some((p) => haRadice(e.toks, p) && haRadice(q.toks, p))) s += 0.04;
     else if (e.toks.some((t) => t.startsWith('gallin') || t.startsWith('vacc'))) s += 0.03;
     return Math.max(0, Math.min(s, 0.99));
 };

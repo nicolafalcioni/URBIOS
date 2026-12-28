@@ -373,7 +373,7 @@ export const buildWarnings = (weeks, goal, level) => {
         else if (w.acwr !== null && w.acwr < 0.8 && !deload)
             add(w, 'info', `Rapporto acuto:cronico ${f1(w.acwr)}: carico in calo rispetto alle settimane precedenti (desallenamento o scarico).`);
         if (w.change !== null && w.change > 30) add(w, 'alert', `Carico settimanale +${Math.round(w.change)}% rispetto alla settimana precedente.`);
-        else if (w.change !== null && w.change > 10 && w.acwr === null)
+        else if (w.change !== null && w.change > 10)
             add(w, 'info', `Carico settimanale +${Math.round(w.change)}% rispetto alla settimana precedente (regola pratica: non oltre +10%).`);
         // cardio per salute / dimagrimento
         if (goal && ['salute', 'dimagrimento'].includes(goal.id) && w.cardioMin < CARDIO_WEEKLY_MIN[0])
