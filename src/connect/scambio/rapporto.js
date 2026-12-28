@@ -17,17 +17,18 @@ export const sigillaRapporto = async ({ studio, dati }) => {
 
 export const trovaRapporti = (testo) => codici(SEGNO, testo);
 
-// Lato professionista: a chi appartiene e cosa contiene. Errori: PAZIENTE_SCONOSCIUTO, NON_SI_APRE.
+// Lato professionista: a chi appartiene e cosa contiene. Errori: PAZIENTE_SCONOSCIUTO, NON_SI_APRE, TROPPE_VOCI.
 export const apriRapporto = async (db, bytes) => {
     if (!bytes || bytes.length > MAX_BYTE || bytes.length < 10 || bytes[0] !== 1) throw new Error('NON_SI_APRE');
     const testa = bytes.subarray(0, 10), pid = b64u.enc(bytes.subarray(1, 10));
     const patient = (db?.pazienti || []).find((p) => b64u.enc(pidDi(p.id)) === pid);
     if (!patient) throw new Error('PAZIENTE_SCONOSCIUTO');
     for (const chiave of chiaviDi(db)) {
+        let dati;
         try {
-            const dati = await apriBusta({ sk: coppiaDi(chiave).secretKey, psk: pskDi(chiave, patient.id), testa, scopo: SCOPO, busta: bytes.subarray(10), maxAperto: MAX_APERTO });
-            return { patientId: patient.id, dati: pulisci(dati) };
-        } catch { /* si prova la chiave dopo */ }
+            dati = await apriBusta({ sk: coppiaDi(chiave).secretKey, psk: pskDi(chiave, patient.id), testa, scopo: SCOPO, busta: bytes.subarray(10), maxAperto: MAX_APERTO });
+        } catch { continue; }   // si prova la chiave dopo
+        return { patientId: patient.id, dati: pulisci(dati) };
     }
     throw new Error('NON_SI_APRE');
 };

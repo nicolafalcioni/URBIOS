@@ -22,8 +22,8 @@ export const vociScambio = async ({ db, patient, conDati, onRipristino, now = Da
         const diario = diarioPerRipristino(patient.dallApp, { giorni, giorniPasti, now });
         const box = await sigillaRipristino({ rp, psk, pid: studio.pid, diario });
         if (box.length > MAX_BOX) continue;
-        const tutto = diarioPerRipristino(patient.dallApp, { giorni: 36500, giorniPasti: 36500, now });
-        onRipristino?.({ giorni, giorniPasti, parziale: ['allenamenti', 'pasti', 'extra'].some((c) => diario[c].length < tutto[c].length) });
+        const manca = (c) => diario[c].length < Object.keys(patient.dallApp[c] || {}).length;
+        onRipristino?.({ giorni, giorniPasti, parziale: ['allenamenti', 'pasti', 'extra', 'pesi', 'note'].some(manca), note: manca('note') ? diario.note.length : 0, pesi: manca('pesi') ? diario.pesi.length : 0 });
         return [studio, { t: 'ripristino', v: 1, box }];
     }
     throw new Error('Il diario è troppo grande per un messaggio.');

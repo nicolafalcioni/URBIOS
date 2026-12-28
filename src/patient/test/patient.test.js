@@ -6,11 +6,13 @@ import { createVault } from '../../storage/cryptoVault.js';
 import { utf8 } from '../../connect/crypto/bytes.js';
 import { memoryKv } from '../../connect/persist/kv.js';
 import { impacchetta, apri } from '../../connect/offline/formato.js';
-import { nuovaChiave } from '../../connect/scambio/chiavi.js';
+import { nuovaChiave, pidDi, pskDi } from '../../connect/scambio/chiavi.js';
+import { sigillaRipristino } from '../../connect/scambio/ripristino.js';
+import { b64u } from '../../connect/crypto/bytes.js';
 import { vociScambio } from '../../connect/scambio/perPiano.js';
 import { trovaRapporti, apriRapporto } from '../../connect/scambio/rapporto.js';
 import { unisciRapporto } from '../../connect/scambio/unisci.js';
-import { pulisci } from '../../connect/scambio/validare.js';
+import { pulisci, LIMITI } from '../../connect/scambio/validare.js';
 
 const PASS = 'passphrase di prova lunga';
 const consenso = { terms: true, sync: true };
@@ -296,4 +298,34 @@ test('elimina tutto non riuscito: l’errore esce e l’app torna a salvare', as
     kv.delete = via;
     await rt.log.update((l) => { l.weights.push({ date: '2026-12-01', kg: 70 }); });
     assert.equal((await apriApp()).log.get().weights.length, 1);
+});
+
+test('diario oltre i limiti: il telefono accorcia il periodo e lo dice, il programma riceve tutto quello che è partito', async () => {
+    const db = studioDb(), t = await telefono();
+    await t.rt.importa(await pacco(db, db.pazienti[0]));
+    const giorno = (i) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    for (const [quanti, intero] of [[1500, true], [1501, false]]) {
+        await t.rt.log.update((l) => { l.weights = Array.from({ length: quanti }, (_, i) => ({ date: giorno(quanti - 1 - i), kg: 70, at: 1 })); });
+        const m = await t.rt.scambio.rapporto({}), r = await apriRapporto(db, trovaRapporti(m.testo)[0]);
+        assert.equal(r.dati.pesi.length, m.conteggi.pesi);
+        assert.deepEqual([m.conteggi.pesi === quanti, !!m.tagliato, !!r.dati.tagliato], [intero, !intero, !intero]);
+    }
+});
+
+test('ripristino con troppe voci: rifiutato, il diario del telefono non cambia e il messaggio resta da riprovare', async () => {
+    const db = studioDb(), paziente = db.pazienti[0], uno = await telefono(), due = await telefono();
+    await uno.rt.importa(await pacco(db, paziente));
+    await uno.rt.scambio.impostaRipristino(PASS);
+    await uno.rt.log.update((l) => { l.weights.push({ date: '2026-12-01', kg: 70, at: 1 }); });
+    const r = await apriRapporto(db, trovaRapporti((await uno.rt.scambio.rapporto({})).testo)[0]), { dallApp } = unisciRapporto(null, r.dati);
+    // un messaggio fatto male (non dal programma, che resta sotto i limiti)
+    const psk = pskDi(db.scambio.chiavi[0], paziente.id), pid = b64u.enc(pidDi(paziente.id));
+    const pesi = Array.from({ length: LIMITI.pesi + 1 }, (_, i) => ({ data: new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10), kg: 70 }));
+    const [studio] = await vociScambio({ db, patient: { ...paziente, dallApp } });
+    const falso = await sigillaRipristino({ rp: dallApp.rp, psk, pid, diario: { v: 1, il: 1, pesi } });
+    await due.rt.importa(await impacchetta([doc(1, 'Dieta'), studio, { t: 'ripristino', v: 1, box: falso }]));
+    await due.rt.log.update((l) => { l.weights.push({ date: '2026-12-20', kg: 68, at: 2 }); });
+    await assert.rejects(due.rt.scambio.ripristina(PASS), /TROPPE_VOCI/);
+    assert.deepEqual(due.rt.log.get().weights.map((w) => w.kg), [68]);
+    assert.equal(due.rt.scambio.stato().ripristinoInAttesa, true);
 });

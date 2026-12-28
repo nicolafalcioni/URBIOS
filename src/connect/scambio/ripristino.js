@@ -22,11 +22,13 @@ export const sigillaRipristino = async ({ rp, psk, pid, diario }) => {
     return b64u.enc(concat(b64u.dec(rp.salt), busta));
 };
 
-// Lato paziente. Lancia PASSPHRASE se non è quella usata allora.
+// Lato paziente. Lancia PASSPHRASE se non è quella usata allora, TROPPE_VOCI se il diario supera i limiti (non se ne prende una parte).
 export const apriRipristino = async ({ box, passphrase, psk, pid, iterazioni }) => {
     const b = b64u.dec(box), sale = b.subarray(0, 16);
     const coppia = generateKeys(await daPassphrase(passphrase, new Uint8Array(sale), iterazioni));
+    let diario;
     try {
-        return pulisci(await apriBusta({ sk: coppia.secretKey, psk: b64u.dec(psk), testa: testaDi(pid), scopo: SCOPO, busta: b.subarray(16), maxAperto: MAX_APERTO }));
+        diario = await apriBusta({ sk: coppia.secretKey, psk: b64u.dec(psk), testa: testaDi(pid), scopo: SCOPO, busta: b.subarray(16), maxAperto: MAX_APERTO });
     } catch { throw new Error('PASSPHRASE'); }
+    return pulisci(diario);
 };

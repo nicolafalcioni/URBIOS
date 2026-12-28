@@ -17,6 +17,7 @@ export const unisciDallApp = (mio, altro) => {
     out.rp = nuovo.rp || vecchio.rp || null;
     out.controllo = nuovo.controllo || vecchio.controllo || null;
     if (nuovo.tagliato || vecchio.tagliato) out.tagliato = nuovo.tagliato || vecchio.tagliato;
+    if (nuovo.uscite || vecchio.uscite) out.uscite = Object.fromEntries(MAPPE.map((c) => [c, [nuovo.uscite?.[c] || '', vecchio.uscite?.[c] || ''].sort().at(-1)]).filter(([, g]) => g));
     out.buco = nuovo.buco && vecchio.seq !== nuovo.seq - 1 ? nuovo.buco : false;   // `buco` = da che giorno può mancare qualcosa
     const letto = Math.max(mio.letto || 0, altro.letto || 0);
     if (letto) out.letto = letto;

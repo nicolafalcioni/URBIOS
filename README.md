@@ -102,7 +102,7 @@ sequenceDiagram
 1. **Preparazione.** Il programma estrae dalla scheda i soli dati necessari al piano, li comprime e li divide in uno o più QR, oppure in un messaggio di testo. Insieme al piano viaggiano la chiave pubblica del professionista e un segreto specifico del paziente.
 2. **Ricezione.** L'app verifica struttura e dimensioni prima di accettare i dati. Dall'esterno è possibile solo aggiungere o aggiornare un piano, non rimuoverlo.
 3. **Risposta.** Il diario viene compresso, portato a multipli di 256 byte e cifrato con AES-256-GCM. La chiave deriva, tramite HKDF, dallo scambio X-Wing e dal segreto del paziente.
-4. **Acquisizione.** Il programma decifra il messaggio, conserva solo i campi previsti e li aggiunge ai dati del paziente corrispondente.
+4. **Acquisizione.** Il programma decifra il messaggio, conserva solo i campi previsti e li aggiunge ai dati del paziente corrispondente. Un messaggio o un ripristino con più di 1.500 allenamenti, 4.000 pasti, 2.000 extra, 1.500 pesi o 1.000 note viene rifiutato per intero, senza accorciarlo; l'app resta sotto questi limiti riducendo il periodo inviato, e lo segnala.
 
 ### Persistenza
 
@@ -1035,7 +1035,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.13, in sviluppo attivo.
+Versione 1.0.14, in sviluppo attivo.
 
 ## Avvertenza
 

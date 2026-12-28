@@ -57,6 +57,7 @@ export const DallApp = ({ db, patient, onUpdateDb, readOnly = false, onUsaPeso, 
             </div>
             {d.buco && <p className="da-avviso"><i className="ph ph-warning"></i><span>Un invio precedente non è arrivato: può mancare qualcosa di quel periodo.</span></p>}
             {d.tagliato && <p className="da-avviso"><i className="ph ph-warning"></i><span>Il diario non stava tutto in un messaggio: prima del {new Date(d.tagliato + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} può mancare qualcosa.</span></p>}
+            {d.uscite && <p className="da-avviso"><i className="ph ph-warning"></i><span>Il diario ha raggiunto il massimo, alcune voci sono uscite: {Object.entries(d.uscite).map(([c, g]) => `${c} fino al ${new Date(g + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}`).join(', ')}.</span></p>}
 
             <div className="seg da-seg" role="tablist">
                 {linguette.map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{l}</button>)}
@@ -76,7 +77,7 @@ export const DallApp = ({ db, patient, onUpdateDb, readOnly = false, onUsaPeso, 
                 {chat && <a className="vw-back" href={`https://wa.me/${chat}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i className="ph ph-whatsapp-logo"></i><span>WhatsApp</span></a>}
             </div>
             <p className="da-nota">Ha cambiato telefono o perso i dati? Mandagli questo messaggio: con la sua passphrase riavrà piano e diario.</p>
-            {esito?.ripristino?.parziale && <p className="da-avviso"><i className="ph ph-info"></i><span>Nel messaggio ci sono gli allenamenti degli ultimi {esito.ripristino.giorni} giorni e i pasti degli ultimi {esito.ripristino.giorniPasti}. Il resto resta qui.</span></p>}
+            {esito?.ripristino?.parziale && <p className="da-avviso"><i className="ph ph-info"></i><span>Nel messaggio ci sono gli allenamenti degli ultimi {esito.ripristino.giorni} giorni e i pasti degli ultimi {esito.ripristino.giorniPasti}{esito.ripristino.note > 0 && `, le ultime ${esito.ripristino.note} note`}{esito.ripristino.pesi > 0 && `, gli ultimi ${esito.ripristino.pesi} pesi`}. Il resto resta qui.</span></p>}
             {esito?.errore && <p className="da-avviso" role="alert"><i className="ph ph-warning"></i><span>{esito.errore}</span></p>}
             {esito?.testo && <><textarea className="fld da-testo" readOnly value={esito.testo} aria-label="Messaggio da copiare" onFocus={(e) => e.target.select()} /><button type="button" className="vw-chip" onClick={(e) => { const t = e.currentTarget.previousElementSibling; t.focus(); t.select(); }}>Seleziona tutto</button></>}
         </div>

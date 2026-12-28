@@ -45,7 +45,7 @@ export const Backup = ({ rt, onBack }) => {
         try {
             if (f.size > MAX_BACKUP) throw new Error('NON_BACKUP');
             const b = leggiBackup(await f.text()), c = rt.backup.confronta(b);
-            if (c.vecchio || c.pieno) setFase({ chiede: b, ...c }); else await carica(b);
+            if (c.vecchio || c.pieno || b.saltate) setFase({ chiede: b, ...c }); else await carica(b);
         } catch (x) { setMsg(ERRORI[x.message] || 'Questo non è un backup di URBIOS.'); }
     };
     if (fase?.fatto) return (
@@ -60,7 +60,7 @@ export const Backup = ({ rt, onBack }) => {
     );
     if (fase?.chiede) { const b = fase.chiede; return (
         <Pagina key="chiede" t={fase.vecchio ? 'È più vecchio!' : 'Carico questo?'} onBack={() => setFase(null)}
-            righe={[`È il numero ${b.n}, ${del(b.at)}.${fase.vecchio ? ` L’ultimo che hai fatto è il ${fase.ultimo.n}, ${del(fase.ultimo.at)}.` : ''}`, ...(fase.pieno ? [`Quello che hai segnato dopo ${dopo(b.at)} sparisce da questo telefono.`] : [])]}
+            righe={[`È il numero ${b.n}, ${del(b.at)}.${fase.vecchio ? ` L’ultimo che hai fatto è il ${fase.ultimo.n}, ${del(fase.ultimo.at)}.` : ''}`, ...(b.saltate ? [b.saltate === 1 ? 'Nel file c’è una voce rovinata: quella non torna.' : `Nel file ci sono ${b.saltate} voci rovinate: quelle non tornano.`] : []), ...(fase.pieno ? [`Quello che hai segnato dopo ${dopo(b.at)} sparisce da questo telefono.`] : [])]}
             tasto={<button type="button" className="ag-cta" disabled={fermo} onClick={() => setFase(null)}>No, lascia tutto così</button>}
             sotto={<button type="button" className="an-voce is-via" disabled={fermo} onClick={() => carica(b)}>Caricalo lo stesso</button>} />
     ); }

@@ -3,6 +3,7 @@
 import { sigillaRapporto } from '../connect/scambio/rapporto.js';
 import { chiaveRipristino, apriRipristino } from '../connect/scambio/ripristino.js';
 import { impronta } from '../connect/scambio/pubblica.js';
+import { pulisci } from '../connect/scambio/validare.js';
 import { raccogli, applica } from './diario.js';
 
 const GIORNO = 86400000, MAX_TESTO = 60000;
@@ -10,6 +11,8 @@ const ymd = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(
 const vuoto = () => ({ studio: null, dal: 0, seq: 0, ultimoInvio: 0, penultimo: 0, limite: 0, rp: null, box: null });
 // il giorno di ogni voce raccolta
 const giorni = (d) => [...d.allenamenti, ...d.pasti, ...d.extra, ...d.pesi].map((x) => x.data).concat(d.note.map((n) => ymd(n.il)));
+// il programma rifiuta per intero un messaggio oltre i limiti: qui si accorcia il periodo, e lo si dice
+const entroLimiti = (d) => { try { pulisci(d); return true; } catch { return false; } };
 const conta = (d) => ({ allenamenti: d.allenamenti.length, pasti: d.pasti.length + d.extra.length, pesi: d.pesi.length, note: d.note.length });
 
 export const creaScambio = ({ log, documento, salva, iterazioni }) => {
@@ -64,6 +67,7 @@ export const creaScambio = ({ log, documento, salva, iterazioni }) => {
                 const dal = limite && (!periodo || periodo < limite) ? limite : periodo;
                 const tagliato = dal && tutte.some((g) => g < dal && g >= mandato) ? dal : null;   // voci mai mandate che restano fuori
                 const dati = { v: 1, seq: s.seq + 1, il: now, dal, ...(tagliato ? { tagliato } : {}), messaggio: String(messaggio).slice(0, 600), ...(manda ? { rp: s.rp } : {}), ...prendi(dal) };
+                if (!entroLimiti(dati)) continue;
                 const testo = await sigillaRapporto({ studio: s.studio, dati });
                 if (testo.length <= MAX_TESTO) return { testo, conteggi: conta(dati), il: now, seq: dati.seq, tagliato };
             }

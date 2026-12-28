@@ -1,7 +1,9 @@
 // Lato professionista: gli aggiornamenti del paziente si accumulano in `patient.dallApp`. PURO.
 // Non si cancella mai: ciò che arriva si aggiunge o aggiorna la voce con lo stesso id.
+import { LIMITI } from './validare.js';
+
 const CATEGORIE = ['allenamenti', 'pasti', 'extra', 'note'];
-const MASSIMI = { allenamenti: 1200, pasti: 4000, extra: 2000, pesi: 1200, note: 800 };
+export const MASSIMI = { allenamenti: 1200, pasti: 4000, extra: 2000, pesi: 1200, note: 800 };
 const giorno = (t) => new Date(t).toISOString().slice(0, 10);
 const zero = () => ({ allenamenti: 0, pasti: 0, extra: 0, pesi: 0, note: 0 });
 const vuoto = () => ({ v: 1, seq: 0, ultimo: 0, rp: null, controllo: null, allenamenti: {}, pasti: {}, extra: {}, pesi: {}, note: {}, messaggi: [], arrivi: [] });
@@ -39,10 +41,12 @@ export const unisciRapporto = (prima, d, ora = Date.now()) => {
             if (!c_e || !vecchio) m[r.id] = r;
         }
         out[c] = capienza(m, p[c], MASSIMI[c], ora);
+        segnaUscite(out, c, m, nuovi, p[c]);
     }
     const pesi = { ...p.pesi };
     for (const x of d.pesi || []) { if (x.data > domani) continue; if (!pesi[x.data]) nuovi.pesi++; if (!pesi[x.data] || !vecchio) pesi[x.data] = x; }
     out.pesi = capienza(pesi, p.pesi, MASSIMI.pesi, ora);
+    segnaUscite(out, 'pesi', pesi, nuovi, p.pesi);
     if (d.messaggio) out.messaggi = [...p.messaggi, { il: d.il, testo: d.messaggio }].sort((a, b) => a.il - b.il).slice(-60);
     // manca un aggiornamento in mezzo: ne è saltato uno e questo non arriva abbastanza indietro
     const buco = !!(p.seq && d.seq > p.seq + 1 && d.dal && d.dal > giorno(p.ultimo));
@@ -55,10 +59,20 @@ export const unisciRapporto = (prima, d, ora = Date.now()) => {
     return { dallApp: out, nuovi, doppio: false, buco };
 };
 
-// Ciò che si ridà al paziente: tutti i pesi e le note, allenamenti e pasti degli ultimi `giorni`.
+// Cosa è uscito perché l'archivio era pieno: per categoria, il giorno più recente toccato. Si mostra: niente sparisce in silenzio.
+const segnaUscite = (out, c, tutte, nuovi, prima) => {
+    const via = Object.keys(tutte).filter((k) => !Object.hasOwn(out[c], k));
+    if (!via.length) return;
+    nuovi[c] -= via.filter((k) => !Object.hasOwn(prima, k)).length;
+    out.uscite = { ...out.uscite, [c]: [out.uscite?.[c] || '', ...via.map((k) => quando(tutte[k]))].sort().at(-1) };
+};
+
+// Ciò che si ridà al paziente: i pesi, le ultime 200 note, allenamenti e pasti degli ultimi `giorni`.
+// Le più recenti, entro i limiti che il telefono accetta: chi chiama confronta con l'archivio e dice cosa resta fuori.
 export const diarioPerRipristino = (dallApp, { giorni = 180, giorniPasti = Math.min(giorni, 60), now = Date.now() } = {}) => {
     const da = giorno(now - giorni * 86400000), pasti = giorno(now - giorniPasti * 86400000);
     const dopo = (m, d) => Object.values(m || {}).filter((r) => r.data >= d);
-    return { v: 1, il: now, allenamenti: dopo(dallApp.allenamenti, da), pasti: dopo(dallApp.pasti, pasti), extra: dopo(dallApp.extra, pasti),
-        pesi: Object.values(dallApp.pesi || {}), note: Object.values(dallApp.note || {}).slice(-200) };
+    const ultime = (l, max) => l.sort((a, b) => quando(a).localeCompare(quando(b)) || (a.il || 0) - (b.il || 0)).slice(-max);
+    return { v: 1, il: now, allenamenti: ultime(dopo(dallApp.allenamenti, da), LIMITI.allenamenti), pasti: ultime(dopo(dallApp.pasti, pasti), LIMITI.pasti), extra: ultime(dopo(dallApp.extra, pasti), LIMITI.extra),
+        pesi: ultime(Object.values(dallApp.pesi || {}), LIMITI.pesi), note: ultime(Object.values(dallApp.note || {}), 200) };
 };

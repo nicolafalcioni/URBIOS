@@ -4,7 +4,7 @@ import { unisciRapporto } from './unisci.js';
 
 // Decifra tutti i messaggi del testo. → [{ patientId, dati } | { errore }]
 export const apriMessaggi = (db, testo) => Promise.all(trovaRapporti(testo).map((bytes) => apriRapporto(db, bytes)
-    .catch((e) => ({ errore: e?.message === 'PAZIENTE_SCONOSCIUTO' ? 'PAZIENTE_SCONOSCIUTO' : 'NON_SI_APRE' }))));
+    .catch((e) => ({ errore: ['PAZIENTE_SCONOSCIUTO', 'TROPPE_VOCI'].includes(e?.message) ? e.message : 'NON_SI_APRE' }))));
 
 // PURO: si può richiamare dentro onUpdateDb(prev => …). → { db, esiti: [{ patientId, nome, nuovi, doppio, buco, messaggi }] }
 export const applicaRapporti = (db, aperti, ora = Date.now()) => {

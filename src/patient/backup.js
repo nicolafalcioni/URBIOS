@@ -42,16 +42,19 @@ const diario = (x) => {
         tools: tieni(l.tools, (v, k) => !STRUMENTI[k] || STRUMENTI[k](v)),
     };
 };
-// → { n, at, nome, limite, log, docs }, oppure un errore: NON_BACKUP · ROVINATO · PIU_NUOVO
+// quante registrazioni ci sono (appunti compresi)
+const quante = (l) => ['sessions', 'meals', 'extras', 'weights'].reduce((n, k) => n + (l[k] && typeof l[k] === 'object' ? Object.keys(l[k]).length : 0), 0) + arr(l.tools?.notes).length + arr(l.tools?.notePiano).length;
+// → { n, at, nome, limite, log, docs, saltate }, oppure un errore: NON_BACKUP · ROVINATO · PIU_NUOVO
 export const leggiBackup = (scritto) => {
     let x;
     try { x = JSON.parse(scritto); } catch { throw new Error(String(scritto).slice(0, 60).includes(TIPO) ? 'ROVINATO' : 'NON_BACKUP'); }
     if (!oggetto(x) || x.tipo !== TIPO) throw new Error('NON_BACKUP');
-    if (x.v > VERSIONE) throw new Error('PIU_NUOVO');
+    if (x.v !== VERSIONE) throw new Error(x.v > VERSIONE ? 'PIU_NUOVO' : 'ROVINATO');
     if (!Number.isInteger(x.n) || x.n < 1 || x.n > 1e6 || !numero(x.at, 1, 1e14) || !oggetto(x.log) || !Array.isArray(x.docs)) throw new Error('ROVINATO');
-    // un piano storto si salta: il professionista lo può rimandare, il diario no
-    const docs = x.docs.slice(0, 500).flatMap((d) => { try { return [controlla({ ...d, v: 1, t: 'doc.put', ref: 'b'.repeat(22) })]; } catch { return []; } });
-    return { n: x.n, at: x.at, nome: testo(x.nome, 40), limite: numero(x.limite, 0, 1e14) ?? 0, log: diario(x.log), docs };
+    // un piano storto si salta: il professionista lo può rimandare, il diario no. `saltate` = registrazioni e piani illeggibili: lo si dice prima di caricare
+    const docs = x.docs.flatMap((d) => { try { return [controlla({ ...d, v: 1, t: 'doc.put', ref: 'b'.repeat(22) })]; } catch { return []; } });
+    const log = diario(x.log);
+    return { n: x.n, at: x.at, nome: testo(x.nome, 40), limite: numero(x.limite, 0, 1e14) ?? 0, log, docs, saltate: quante(x.log) - quante(log) + x.docs.length - docs.length };
 };
 
 const giorni = (log) => [...Object.keys(log.sessions).filter((k) => setsDone(log, k)), ...Object.keys(log.meals)].map((k) => k.split('|').pop()).concat(Object.keys(log.extras), log.weights.map((p) => p.date)).filter(dataOk).sort();

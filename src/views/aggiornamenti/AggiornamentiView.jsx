@@ -14,6 +14,7 @@ const iniziali = (nome) => String(nome).split(/\s+/).slice(0, 2).map((w) => w.ch
 const ERRORI = {
     PAZIENTE_SCONOSCIUTO: ['Paziente non trovato', 'Non è in questo archivio: forse è stato cancellato, o il messaggio era per un altro studio.'],
     NON_SI_APRE: ['Messaggio che non si apre', 'È tagliato (fallo copiare di nuovo per intero) oppure il piano è stato consegnato da un altro archivio: in quel caso consegnalo di nuovo.'],
+    TROPPE_VOCI: ['Messaggio con troppe voci', 'Non ne ho presa nessuna, per non perderne una parte. Chiedi al paziente di chiudere e riaprire l’app, poi di rimandarlo.'],
 };
 
 export const AggiornamentiView = ({ db, onUpdateDb, onBack, onOpenPatient, onOpenSettings, compact = false, readOnly = false, ricordo }) => {

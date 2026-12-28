@@ -69,10 +69,13 @@ test('file sbagliati, tagliati o scritti apposta', async () => {
     const { testo } = rt.backup.prepara('Nicola'), x = JSON.parse(testo), con = (y) => leggiBackup(JSON.stringify({ ...x, ...y }));
     for (const t of ['', 'ciao', '[]', 'null', '{"a":1}']) assert.throws(() => leggiBackup(t), /NON_BACKUP/);
     assert.throws(() => leggiBackup(testo.slice(0, -40)), /ROVINATO/);
-    assert.throws(() => con({ v: 2 }), /PIU_NUOVO/);
+    assert.equal(con({ v: 1 }).n, 1); assert.throws(() => con({ v: 2 }), /PIU_NUOVO/);
+    for (const v of [0, -1, 0.5, '1', null, undefined, {}]) assert.throws(() => con({ v }), /ROVINATO/, `versione ${v}`);
     for (const y of [{ n: 0 }, { n: '3' }, { at: null }, { log: [] }, { docs: null }]) assert.throws(() => con(y), /ROVINATO/);
     const s = con({ docs: [{ docId: id, kind: 'diet', rev: 1, title: 'x', at: 1, body: { giorni: 'no' } }], log: { ...x.log, weights: [{ date: 'ieri', kg: 70 }, { date: '2026-12-01', kg: 'tanto' }, { date: '2026-12-02', kg: 71 }],
         sessions: { 't|0|0|2026-12-04': { sets: { 0: [{ kg: { a: 1 } }] } }, 't|0|0|2026-12-05': { sets: { 0: [{ kg: 50 }] } }, boh: { sets: {} } }, hist: { Panca: 'x' }, tools: { notes: 'x', shop: { a: true } } } });
+    assert.equal(s.saltate, 5);   // un piano, due pesi, due sedute
+    assert.equal(leggiBackup(testo).saltate, 0);
     assert.deepEqual(s.docs, []); assert.deepEqual(s.log.weights, [{ date: '2026-12-02', kg: 71 }]);
     assert.deepEqual(Object.keys(s.log.sessions), ['t|0|0|2026-12-05']); assert.deepEqual(Object.keys(s.log.hist), []); assert.deepEqual(s.log.tools, { shop: { a: true } });
     leggiBackup(testo.replace('"tools":{', '"tools":{"__proto__":{"rotto":true},')); assert.equal({}.rotto, undefined);

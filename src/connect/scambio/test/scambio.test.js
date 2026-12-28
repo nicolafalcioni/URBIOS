@@ -5,8 +5,11 @@ import { nuovaChiave, assicuraChiave, chiaviDi } from '../chiavi.js';
 import { vociStudio, leggiStudio, numeroWhatsApp, impostazioniApp } from '../studio.js';
 import { sigillaRapporto, trovaRapporti, apriRapporto } from '../rapporto.js';
 import { chiaveRipristino, sigillaRipristino, apriRipristino } from '../ripristino.js';
-import { pulisci, dataOk } from '../validare.js';
-import { unisciRapporto, diarioPerRipristino } from '../unisci.js';
+import { pulisci, dataOk, LIMITI } from '../validare.js';
+import { vociScambio } from '../perPiano.js';
+import { apriMessaggi } from '../smista.js';
+import { unisciDallApp } from '../../../storage/sync/dallApp.js';
+import { unisciRapporto, diarioPerRipristino, MASSIMI } from '../unisci.js';
 import { pidDi, pskDi } from '../chiavi.js';
 
 const chiave = nuovaChiave(1), db = { scambio: { chiavi: [chiave] }, pazienti: [{ id: 'p1', nome: 'Mario' }, { id: 'p2' }], appPaziente: { telefono: '333 123 4567', nome: 'Studio Rossi' } };
@@ -120,4 +123,64 @@ test('un invio accorciato si segnala', () => {
 test('date: il giorno deve esistere davvero', () => {
     ['2026-02-28', '2028-02-29', '2026-12-31', '2026-01-01'].forEach((d) => assert.ok(dataOk(d), d));
     ['2026-02-29', '2026-02-31', '2026-04-31', '2100-02-29', '2026-13-01', '2026-00-10', '2026-01-00', '2026-1-1', '', null, 20260101].forEach((d) => assert.ok(!dataOk(d), String(d)));
+});
+
+// ---- nessuna registrazione sparisce in silenzio ----
+const giornoN = (i) => new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10);
+const FA = {
+    allenamenti: (i) => ({ id: `t|0|0|${i}`, data: giornoN(i), scheda: 'A', giorno: 'B', sett: 1, min: 60, esercizi: [{ n: 'Panca', i: 0, serie: [{ kg: 50, reps: 8 }] }] }),
+    pasti: (i) => ({ id: `d|0|${i}|x`, data: giornoN(i >> 2), pasto: 'Pranzo', giorno: 'Lunedì', kcal: 500, voci: [{ n: 'Riso', g: 80, b: 80, kcal: 280 }] }),
+    extra: (i) => ({ id: `e|${i}`, data: giornoN(i), nome: 'Gelato', g: 100, kcal: 200, il: 1 }),
+    pesi: (i) => ({ data: giornoN(i), kg: 70 }),
+    note: (i) => ({ id: 'n' + i, il: 1 + i, tipo: 'generale', testo: 'Nota ' + i }),
+};
+const tante = (c, n) => Array.from({ length: n }, (_, i) => FA[c](i));
+
+test('limiti: al numero esatto passa tutto, con una voce in più si rifiuta tutto', () => {
+    for (const c of Object.keys(FA)) {
+        for (const n of [LIMITI[c] - 1, LIMITI[c]]) assert.equal(pulisci(dati({ [c]: tante(c, n) }))[c].length, n, `${c} ${n}`);
+        assert.throws(() => pulisci(dati({ [c]: tante(c, LIMITI[c] + 1) })), /TROPPE_VOCI/, c);
+        assert.ok(LIMITI[c] >= MASSIMI[c], `${c}: ciò che sta in archivio deve poter tornare al telefono`);
+    }
+    const conSerie = (n) => dati({ allenamenti: [{ ...FA.allenamenti(0), esercizi: [{ n: 'Panca', i: 0, serie: Array.from({ length: n }, () => ({ kg: 50, reps: 8 })) }] }] });
+    assert.equal(pulisci(conSerie(200)).allenamenti[0].esercizi[0].serie.length, 200);
+    assert.throws(() => pulisci(conSerie(201)), /TROPPE_VOCI/);
+});
+
+test('ripristino e rapporto oltre i limiti: errore esplicito, mai un successo a metà', async () => {
+    const s = studio(), rp = await chiaveRipristino('la mia passphrase', undefined, 1000);
+    for (const [n, esito] of [[LIMITI.allenamenti, null], [LIMITI.allenamenti + 1, /TROPPE_VOCI/]]) {
+        const d = dati({ allenamenti: tante('allenamenti', n) });
+        const box = await sigillaRipristino({ rp, psk: b64u.dec(s.k), pid: s.pid, diario: d }), apri = () => apriRipristino({ box, passphrase: 'la mia passphrase', psk: s.k, pid: s.pid, iterazioni: 1000 });
+        const testo = await sigillaRapporto({ studio: s, dati: d }), [letto] = await apriMessaggi(db, testo);
+        if (esito) { await assert.rejects(apri(), esito); assert.deepEqual(letto, { errore: 'TROPPE_VOCI' }); }
+        else { assert.equal((await apri()).allenamenti.length, n); assert.equal(letto.dati.allenamenti.length, n); }
+    }
+});
+
+test('archivio pieno di pesi: tornano tutti al telefono; le note oltre 200 restano qui e lo si dice', async () => {
+    const rp = await chiaveRipristino('la mia passphrase', undefined, 1000), now = Date.parse('2023-04-20');
+    const mappa = (c, n) => Object.fromEntries(tante(c, n).map((x) => [x.id || x.data, x]));
+    const base = { v: 1, seq: 1, ultimo: 1, rp, allenamenti: {}, pasti: {}, extra: {}, messaggi: [], arrivi: [], pesi: mappa('pesi', MASSIMI.pesi) };
+    for (const [note, parziale] of [[200, false], [201, true]]) {
+        let detto; const s = studio();
+        const [, voce] = await vociScambio({ db, patient: { id: 'p1', dallApp: { ...base, note: mappa('note', note) } }, conDati: true, onRipristino: (x) => { detto = x; }, now });
+        const d = await apriRipristino({ box: voce.box, passphrase: 'la mia passphrase', psk: s.k, pid: s.pid, iterazioni: 1000 });
+        assert.deepEqual([d.pesi.length, d.note.length, detto.parziale, detto.note], [MASSIMI.pesi, 200, parziale, parziale ? 200 : 0]);
+        assert.equal(d.note.at(-1).id, 'n' + (note - 1));   // restano fuori le più vecchie
+    }
+});
+
+test('archivio pieno: le voci che escono vengono segnalate, anche dopo la sincronizzazione', () => {
+    const pasto = (i, data) => ({ id: `a|0|${i}|${data}`, data, pasto: 'x', voci: [] }), max = MASSIMI.pasti;
+    const pieno = unisciRapporto(null, pulisci(dati({ pasti: Array.from({ length: max }, (_, i) => pasto(i, i < 3 ? '2025-01-0' + (i + 1) : '2027-03-01')) })), ORA);
+    assert.equal(pieno.dallApp.uscite, undefined); assert.equal(pieno.nuovi.pasti, max);
+    const oltre = unisciRapporto(pieno.dallApp, pulisci(dati({ seq: 2, il: ORA - 1000, pasti: [pasto(9001, '2027-03-04'), pasto(9002, '2027-03-04')] })), ORA);
+    assert.equal(Object.keys(oltre.dallApp.pasti).length, max);
+    assert.deepEqual([oltre.dallApp.uscite, oltre.nuovi.pasti], [{ pasti: '2025-01-02' }, 2]);
+    // nessuna voce vecchia da togliere: restano fuori le nuove, che non si contano come arrivate
+    const recenti = unisciRapporto(null, pulisci(dati({ pasti: Array.from({ length: max }, (_, i) => pasto(i, '2027-03-01')) })), ORA).dallApp;
+    const fuori = unisciRapporto(recenti, pulisci(dati({ seq: 2, il: ORA - 1000, pasti: [pasto(9001, '2027-03-04')] })), ORA);
+    assert.deepEqual([fuori.dallApp.uscite, fuori.nuovi.pasti], [{ pasti: '2027-03-04' }, 0]);
+    for (const [a, b] of [[oltre.dallApp, pieno.dallApp], [pieno.dallApp, oltre.dallApp]]) assert.deepEqual(unisciDallApp(a, b).uscite, { pasti: '2025-01-02' });
 });
