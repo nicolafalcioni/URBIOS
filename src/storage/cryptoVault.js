@@ -25,7 +25,13 @@ export const b64 = {
         for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
         return btoa(s);
     },
-    dec: (str) => Uint8Array.from(atob(str), (c) => c.charCodeAt(0)),
+    // un ciclo, non `Uint8Array.from`: quello passa da un elenco e sopra i 128 milioni di byte (archivi da 170 MB) si ferma
+    dec: (str) => {
+        const s = atob(str);
+        const out = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+        return out;
+    },
 };
 
 // ---- Codice di recupero: 20 caratteri (100 bit), alfabeto senza caratteri ambigui ----

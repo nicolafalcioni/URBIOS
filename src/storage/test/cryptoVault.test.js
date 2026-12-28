@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createVault, unlockVault, rewrapPassword } from '../cryptoVault.js';
+import { b64, createVault, unlockVault, rewrapPassword } from '../cryptoVault.js';
 import { buildEncryptedText, parseArchiveText, openEncrypted } from '../archiveFile.js';
 
 const PWD = 'una password lunga', db = { pazienti: [{ id: 'p1', nome: 'Prova' }] };
@@ -42,4 +42,10 @@ test('un byte cambiato nella chiave o nei dati: non si apre', async () => {
     await assert.rejects(openEncrypted(c, PWD), /CORRUPTED/);
     const d = copia(); d.payload.ct = d.payload.ct.slice(0, 20);
     await assert.rejects(openEncrypted(d, PWD), /CORRUPTED/);
+});
+
+test('un archivio più grande di 170 MB si rilegge', () => {
+    const gruppi = Math.ceil(2 ** 27 / 3) + 1; // 4 lettere = 3 byte; in tutto oltre il massimo di voci di un elenco
+    assert.equal(b64.dec('AAAA'.repeat(gruppi)).length, gruppi * 3);
+    assert.deepEqual([...b64.dec(b64.enc(new Uint8Array([0, 1, 127, 128, 255])))], [0, 1, 127, 128, 255]);
 });

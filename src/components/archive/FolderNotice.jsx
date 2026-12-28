@@ -91,6 +91,6 @@ export const FolderNotice = () => {
             </Velo>
         );
     }
-    const riga = a.syncNews || (striscia && `Il tuo archivio resta su questo dispositivo. Non toccare la cartella ${CARTELLA}.`);
+    const riga = (a.copiaFallita && 'Lo spazio su questo dispositivo è finito. Salva adesso, poi libera spazio.') || a.syncNews || (striscia && `Il tuo archivio resta su questo dispositivo. Non toccare la cartella ${CARTELLA}.`);
     return riga ? ReactDOM.createPortal(<div className="fn-striscia" role="status">{riga}</div>, document.body) : null;
 };

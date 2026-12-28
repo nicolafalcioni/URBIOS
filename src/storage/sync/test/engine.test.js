@@ -368,3 +368,23 @@ test('aggiornamenti dall’app letti su due dispositivi: si tengono tutti', () =
         assert.equal(data.appPaziente.testo, mio.appPaziente.testo);
     }
 });
+
+test('tre dispositivi: rinominato, eliminato con un appuntamento nuovo, visita aggiunta. In ogni ordine lo stesso risultato', async () => {
+    const mosse = [
+        (d) => { const p = P(d, '1'); p.cognome = 'Bianchi'; p.visite[0].peso = 59; },
+        (d) => { d.pazienti = d.pazienti.filter((p) => p.id !== '1'); d.agenda = [{ id: 'a15', pid: '1' }]; },
+        (d) => { const p = P(d, '1'); p.anamnesi = 'ipertensione'; p.visite.unshift(visit(20, '2026-02-01', 58)); },
+    ];
+    for (const ordine of [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]]) {
+        const { dir, m } = await setup();
+        m.edit((d) => { d.agenda = [{ id: 'a10', pid: '1' }]; });
+        await m.save();
+        const file = [];
+        for (const fn of mosse) file.push((await phone(dir)).edit(fn));
+        for (const i of ordine) { await file[i].saveAs(`d${i}.json`); await m.check(); }
+        const p = P(m.data, '1');
+        assert.deepEqual([m.data.pazienti.length, p.cognome, p.anamnesi], [2, 'Bianchi', 'ipertensione']);
+        assert.deepEqual(p.visite.map((v) => [v.id, v.peso]), [[20, 58], [10, 59]]);
+        assert.deepEqual(m.data.agenda.map((a) => `${a.id}>${a.pid}`).sort(), ['a10>1', 'a15>1']);
+    }
+});

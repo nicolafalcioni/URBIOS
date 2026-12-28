@@ -24,7 +24,8 @@ const run = async (mode, fn) => {
             db.close();
             resolve(req && req.result);
         };
-        tx.onerror = () => {
+        // memoria piena: il browser annulla e basta (`abort`, senza `error`). Senza risposta si fermerebbero anche i salvataggi dopo
+        tx.onerror = tx.onabort = () => {
             db.close();
             reject(tx.error);
         };

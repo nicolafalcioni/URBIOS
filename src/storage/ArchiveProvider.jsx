@@ -58,6 +58,7 @@ export const ArchiveProvider = ({ children }) => {
     const [ready, setReady] = useState(false);
     const [folderActive, setFolderActive] = useState(false); // salvataggio automatico nella cartella
     const [folderProblem, setFolderProblem] = useState(null); // manca | cambiato | permesso | errore
+    const [copiaFallita, setCopiaFallita] = useState(false); // memoria del browser piena: la copia di lavoro non si aggiorna
     const [folderWelcome, setFolderWelcome] = useState(false);
     const [folderOffer, setFolderOffer] = useState(false); // aperto da un file sciolto: si propone la cartella
     const [hasFolder, setHasFolder] = useState(false); // c'è una cartella ricordata
@@ -151,8 +152,10 @@ export const ArchiveProvider = ({ children }) => {
             const full = { ...d, sync: syncRef.current };
             const text = encryptedRef.current ? await buildEncryptedText(full, masterRef.current, keyBlockRef.current) : buildPlainText(full);
             await saveWorking({ text, fileHash: fileHashRef.current, currentHash: h, savedAt: Date.now(), fileName: fileNameRef.current, encrypted: encryptedRef.current, folder: !!folderRef.current, mtime: folderRef.current ? folderRef.current.mtime : null });
+            setCopiaFallita(false);
         } catch (e) {
             console.error('Copia di lavoro non salvata', e);
+            setCopiaFallita(true);
         }
     }, []);
 
@@ -576,6 +579,7 @@ export const ArchiveProvider = ({ children }) => {
         folderAllowed: allowed,
         folderActive,
         folderProblem,
+        copiaFallita: copiaFallita && !folderActive, // con la cartella i dati sono già al sicuro nel file
         folderWelcome,
         folderOffer,
         syncNews: mac.news,
