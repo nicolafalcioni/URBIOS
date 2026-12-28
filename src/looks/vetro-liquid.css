@@ -1,0 +1,689 @@
+/* ============================================================
+   ASPETTO "VETRO" - CONTROLLI LIQUID GLASS
+   Regole dalle Human Interface Guidelines di Apple:
+   - il Liquid Glass sta SOLO nel livello di navigazione e controlli (barre, tab bar, pulsanti delle barre);
+     il contenuto usa i materiali standard di vetro.css;
+   - mai vetro su vetro: un controllo dentro un pannello o un foglio diventa un riempimento "vibrant";
+   - variante "regular": sfoca e schiarisce ciò che c'è dietro per tenere leggibili le etichette;
+   - etichette monocromatiche; il colore (l'accento) solo sullo SFONDO dell'azione principale, una per vista;
+   - alla pressione il vetro si gonfia con un rimbalzo; aree di tocco di almeno 44 pt;
+   - Riduci trasparenza, Aumenta contrasto e Riduci movimento cambiano l'aspetto.
+   Vale solo con <html data-look="vetro">.
+   ============================================================ */
+
+html[data-look='vetro'] {
+    --vl-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --vl-filter: blur(12px) saturate(1.9) brightness(1.06);
+    /* vetro neutro: riflesso morbido in alto a sinistra sopra un velo bianco */
+    --vl-fill:
+        radial-gradient(120% 90% at 28% -10%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.24) 100%);
+    --vl-fill-hover:
+        radial-gradient(120% 90% at 28% -10%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 55%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.36) 100%);
+    /* bordo luminoso, riflesso netto in alto, bagliore di rifrazione in basso */
+    --vl-rim:
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.8),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.5),
+        inset 0 -10px 18px -12px rgba(255, 255, 255, 0.95),
+        inset 0 8px 14px -12px rgba(0, 0, 0, 0.1);
+    --vl-drop: 0 0.5px 1px rgba(0, 0, 0, 0.08), 0 6px 18px -6px rgba(40, 30, 10, 0.22);
+    --vl-drop-hi: 0 1px 2px rgba(0, 0, 0, 0.1), 0 14px 30px -10px rgba(40, 30, 10, 0.3);
+    /* riempimento "vibrant": quello che diventa il vetro quando sta dentro altro vetro */
+    --vl-vibrant: rgba(118, 118, 128, 0.12);
+    --vl-vibrant-hover: rgba(118, 118, 128, 0.2);
+    /* vetro colorato dell'azione principale: l'accento, l'unico colore dell'aspetto */
+    --vl-tint: 91, 87, 217;
+    --vl-tint-fill:
+        radial-gradient(120% 90% at 28% -10%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 50%),
+        linear-gradient(180deg, rgba(var(--vl-tint), 0.82) 0%, rgba(var(--vl-tint), 0.96) 100%);
+    --vl-tint-rim:
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.4),
+        inset 0 -10px 18px -12px rgba(255, 255, 255, 0.35);
+    --vl-ring: 0 0 0 3px rgba(91, 87, 217, 0.5);
+}
+
+/* ---------- vetro neutro (livello dei controlli) ---------- */
+html[data-look='vetro'] body :is(.vw-back, .vw-chip, .m-pill:not(.save), button.rounded-full.bg-gray-100, button.rounded-full.bg-white) {
+    background: var(--vl-fill);
+    -webkit-backdrop-filter: var(--vl-filter);
+    backdrop-filter: var(--vl-filter);
+    border: 0;
+    color: var(--ink);
+    box-shadow: var(--vl-rim), var(--vl-drop);
+    transition: transform 0.45s var(--vl-spring), box-shadow 0.3s ease, background 0.3s ease, filter 0.2s ease;
+}
+html[data-look='vetro'] body :is(.vw-back, .vw-chip, .m-pill:not(.save), button.rounded-full.bg-gray-100, button.rounded-full.bg-white):hover:not(:disabled) {
+    background: var(--vl-fill-hover);
+    box-shadow: var(--vl-rim), var(--vl-drop-hi);
+}
+
+/* pulsanti icona e "indietro" delle barre: cerchi e capsule di vetro che galleggiano, 44 pt */
+html[data-look='vetro'] .m-icon:not(.solid),
+html[data-look='vetro'] .m-back {
+    background: var(--vl-fill);
+    -webkit-backdrop-filter: var(--vl-filter);
+    backdrop-filter: var(--vl-filter);
+    box-shadow: var(--vl-rim), var(--vl-drop);
+    transition: transform 0.45s var(--vl-spring), background 0.3s ease;
+}
+html[data-look='vetro'] .m-icon { width: 44px; height: 44px; }
+html[data-look='vetro'] .m-icon.solid { width: 44px; height: 44px; margin: 0; font-size: 19px; }
+html[data-look='vetro'] .m-back { height: 44px; padding: 0 14px 0 8px; border-radius: 999px; }
+html[data-look='vetro'] .m-back:active { opacity: 1; }
+html[data-look='vetro'] .m-pill { height: 36px; padding: 0 14px; }
+
+/* voci della barra in alto (home desktop): come la barra di macOS, la lente appare al passaggio */
+html[data-look='vetro'] .home-quiet {
+    transition: transform 0.45s var(--vl-spring), background 0.3s ease, box-shadow 0.3s ease, color 0.2s;
+}
+html[data-look='vetro'] .home-quiet:hover {
+    background: var(--vl-fill-hover);
+    box-shadow: var(--vl-rim), var(--vl-drop);
+    color: var(--ink);
+}
+
+/* ---------- vetro colorato: l'azione principale della vista ---------- */
+html[data-look='vetro'] body :is(.vw-next, .m-icon.solid, .m-pill.save) {
+    background: var(--vl-tint-fill);
+    -webkit-backdrop-filter: var(--vl-filter);
+    backdrop-filter: var(--vl-filter);
+    color: #fff;
+    border: 0;
+    box-shadow: var(--vl-tint-rim), 0 1px 2px rgba(0, 0, 0, 0.12), 0 12px 26px -10px rgba(var(--vl-tint), 0.55);
+    transition: transform 0.45s var(--vl-spring), box-shadow 0.3s ease, filter 0.2s ease;
+}
+html[data-look='vetro'] .vw-next { font-weight: 600; letter-spacing: -0.01em; }
+html[data-look='vetro'] body :is(.vw-next, .m-icon.solid, .m-pill.save):hover:not(:disabled) {
+    transform: none;
+    filter: brightness(1.1);
+    box-shadow: var(--vl-tint-rim), 0 1px 2px rgba(0, 0, 0, 0.12), 0 16px 32px -10px rgba(var(--vl-tint), 0.6);
+}
+/* un solo controllo colorato per vista: se c'è "Salva" (dati da salvare), il "+" accanto torna vetro neutro */
+html[data-look='vetro'] body .m-pill.save ~ .m-icon.solid {
+    background: var(--vl-fill);
+    color: var(--ink);
+    box-shadow: var(--vl-rim), var(--vl-drop);
+}
+
+/* ---------- pressione: il vetro si gonfia e rimbalza ---------- */
+html[data-look='vetro'] body :is(.vw-back, .vw-next, .vw-chip, .home-quiet, .m-icon, .m-back, .m-pill, button.rounded-full.bg-gray-100, button.rounded-full.bg-white):active:not(:disabled) {
+    transform: scale(1.06);
+    filter: brightness(1.08) saturate(1.1);
+    transition-duration: 0.12s;
+}
+
+/* ---------- mai vetro su vetro: dentro pannelli e fogli i controlli diventano riempimenti vibrant ---------- */
+html[data-look='vetro'] body :is(.panel, .sheet, .m-group, .patient-row, .bg-white) :is(.vw-back, .vw-chip, .m-pill:not(.save), button.rounded-full.bg-gray-100, button.rounded-full.bg-white, .m-icon:not(.solid)) {
+    background: var(--vl-vibrant);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+html[data-look='vetro'] body :is(.panel, .sheet, .m-group, .patient-row, .bg-white) :is(.vw-back, .vw-chip, .m-pill:not(.save), button.rounded-full.bg-gray-100, button.rounded-full.bg-white, .m-icon:not(.solid)):hover:not(:disabled) {
+    background: var(--vl-vibrant-hover);
+    box-shadow: none;
+}
+html[data-look='vetro'] body :is(.panel, .sheet, .m-group, .bg-white) .vw-next {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+/* ---------- controllo a segmenti (contenuto): binario vibrant, la voce scelta è la lente chiara ---------- */
+html[data-look='vetro'] .seg {
+    padding: 3px;
+    background: var(--vl-vibrant);
+    border: 0;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+html[data-look='vetro'] .seg button { font-weight: 500; color: #57554F; transition: background 0.3s ease, color 0.2s, box-shadow 0.3s ease, transform 0.45s var(--vl-spring); }
+html[data-look='vetro'] .seg button.on {
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.08), 0 3px 10px -2px rgba(40, 30, 10, 0.18);
+}
+/* mentre lo si tocca il segmento diventa vetro per un attimo (controlli transitori) */
+html[data-look='vetro'] .seg button:active {
+    transform: scale(1.05);
+    background: var(--vl-fill-hover);
+    box-shadow: var(--vl-rim), var(--vl-drop);
+}
+
+/* passi della nuova visita: il passo attivo è una lente neutra (il colore resta al pulsante "Avanti") */
+html[data-look='vetro'] .vw-step.is-active {
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--ink);
+    box-shadow: var(--vl-rim), 0 6px 16px -8px rgba(40, 30, 10, 0.25);
+}
+html[data-look='vetro'] .vw-step-dot { background: var(--vl-vibrant); box-shadow: none; }
+html[data-look='vetro'] .vw-step.is-active .vw-step-dot { background: var(--ink); color: #fff; }
+html[data-look='vetro'] .vw-step.is-done .vw-step-dot { background: rgba(62, 154, 94, 0.18); color: var(--ok); }
+
+/* ---------- TELEFONO ---------- */
+/* barra in alto: niente fascia né divisorio, solo l'effetto bordo di scorrimento che sfoca il contenuto sotto */
+html[data-look='vetro'] .m-nav {
+    /* l'intestazione ridisegna la sua fetta dello stesso sfondo di vetro della pagina: copre il contenuto che scorre
+       sotto senza diventare una fascia di un altro colore */
+    background: none;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 18px), transparent);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    border-bottom: 0 !important;
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 18px;
+}
+html[data-look='vetro'] .m-nav::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--v-bg);
+}
+html[data-look='vetro'] .m-brand { padding-left: 4px; }
+
+/* sopra la barra delle sezioni il contenuto sfuma nel fondo, come sotto l'intestazione: tagliato di netto, le schede
+   e le loro ombre lasciavano una riga con due tinte diverse. La fetta di fondo è quella della pagina, in trasparenza. */
+html[data-look='vetro'] .m-tabbar::before {
+    --barra: calc(60px + max(10px, env(safe-area-inset-bottom)));
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100dvh;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--v-bg);
+    -webkit-mask-image: linear-gradient(180deg, transparent calc(100% - var(--barra) - 40px), #000 calc(100% - var(--barra)));
+    mask-image: linear-gradient(180deg, transparent calc(100% - var(--barra) - 40px), #000 calc(100% - var(--barra)));
+}
+
+/* i passi della visita e dei piani, come l'intestazione: ridisegnano la loro fetta di fondo, senza velo né stacco.
+   L'elenco dei passi scorre di lato e taglierebbe l'ombra della pastiglia a rettangolo: sul telefono non c'è. */
+@media (max-width: 639px) {
+    html[data-look='vetro'] body :is(.visit-wizard > .vw-steps, .vw-steps:has(~ .ph-foot)) {
+        overflow: hidden;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 8px), transparent);
+        mask-image: linear-gradient(180deg, #000 calc(100% - 8px), transparent);
+    }
+    html[data-look='vetro'] body :is(.visit-wizard > .vw-steps, .vw-steps:has(~ .ph-foot))::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100dvh;
+        z-index: -1;
+        pointer-events: none;
+        background: var(--v-bg);
+    }
+    html[data-look='vetro'] body .visit-wizard > .vw-steps .vw-step { box-shadow: none; }
+    html[data-look='vetro'] body .visit-wizard > .vw-steps .vw-step.is-active { box-shadow: inset 0 0 0 1px rgba(23, 24, 27, 0.1); }
+}
+
+/* barra delle sezioni: capsula di vetro sospesa, etichette monocromatiche, la scheda scelta ha la sua lente */
+html[data-look='vetro'] .m-tabbar {
+    margin: 0 16px max(10px, env(safe-area-inset-bottom));
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    border: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.m-tab-ico { position: relative; display: inline-grid; place-items: center; font-size: 24px; line-height: 1; }
+.m-tab-ico i { font-size: 24px; }
+.m-gbtn { flex: none; width: 44px; height: 44px; margin: 0 2px; }
+.m-gbtn i { font-size: 22px; line-height: 1; }
+html[data-look='vetro'] .m-tab-dot,
+html[data-look='vetro'] .m-tab-badge { border-color: rgba(255, 255, 255, 0.9); }
+
+/* ---------- accessibilità ---------- */
+html[data-look='vetro'] body :is(.vw-back, .vw-next, .vw-chip, .home-quiet, .m-icon, .m-back, .m-pill, .m-tab, .seg button):focus-visible {
+    outline: none;
+    box-shadow: var(--vl-rim), var(--vl-ring);
+}
+
+/* Riduci trasparenza: il vetro diventa opaco e smette di sfocare */
+@media (prefers-reduced-transparency: reduce) {
+    html[data-look='vetro'] body :is(.vw-back, .vw-chip, .m-pill, .m-icon, .m-back, .m-tabbar, .seg, .seg button.on, .home-quiet:hover, .m-nav) {
+        background: rgba(255, 255, 255, 0.98);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+    html[data-look='vetro'] body :is(.vw-next, .m-icon.solid, .m-pill.save) {
+        background: rgb(var(--vl-tint));
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* Aumenta contrasto: bordi netti, niente riflessi, accento più scuro */
+@media (prefers-contrast: more) {
+    html[data-look='vetro'] {
+        --vl-tint: 62, 58, 178;
+        --vl-vibrant: rgba(23, 24, 27, 0.1);
+        --vl-vibrant-hover: rgba(23, 24, 27, 0.16);
+    }
+    html[data-look='vetro'] body :is(.vw-back, .vw-chip, .m-pill:not(.save), .m-icon:not(.solid), .m-back, .m-tabbar, .home-quiet:hover, button.rounded-full.bg-gray-100, button.rounded-full.bg-white) {
+        background: rgba(255, 255, 255, 0.96);
+        box-shadow: inset 0 0 0 1px rgba(23, 24, 27, 0.55);
+    }
+    html[data-look='vetro'] .seg button.on { box-shadow: inset 0 0 0 1px rgba(23, 24, 27, 0.55); }
+    html[data-look='vetro'] :is(.m-tab, .seg button) { color: var(--ink); }
+}
+
+/* Riduci movimento: niente gonfiaggio né rimbalzo */
+@media (prefers-reduced-motion: reduce) {
+    html[data-look='vetro'] body :is(.vw-back, .vw-next, .vw-chip, .home-quiet, .m-icon, .m-back, .m-pill, .m-tab, .seg button):active { transform: none; }
+    html[data-look='vetro'] body :is(.vw-back, .vw-next, .vw-chip, .home-quiet, .m-icon, .m-back, .m-pill, .m-tab, .seg button) { transition-timing-function: ease; }
+}
+
+/* barra alta: il vetro della voce sta nella "lente" (::before, vedi .hq in index.css), non sul tasto */
+html[data-look='vetro'] .home-quiet.hq:hover { box-shadow: none; }
+html[data-look='vetro'] .hq::before { background: var(--vl-fill-hover); box-shadow: var(--vl-rim), var(--vl-drop); }
+/* niente vetro su vetro: l'etichetta sta dentro la barra, quindi materiale chiaro e testo nitido */
+html[data-look='vetro'] .hq-tip { background: rgba(255, 255, 255, 0.92); border: 0; box-shadow: var(--vl-rim), var(--vl-drop); font-weight: 400; }
+/* la pillola di vetro ha 8px di bordo attorno ai tasti: l'etichetta scende un po' di più per staccarsi */
+html[data-look='vetro'] .hq-text { top: calc(100% + 18px); }
+
+
+/* tasto di chiusura delle finestre grafiche (Smart Plot): lente di vetro invece del nero pieno */
+html[data-look='vetro'] body .sp-close {
+    background: var(--vl-fill);
+    color: var(--ink);
+    -webkit-backdrop-filter: var(--vl-filter);
+    backdrop-filter: var(--vl-filter);
+    box-shadow: var(--vl-rim), var(--vl-drop);
+}
+
+/* assistente AI: la barra dei tasti in basso lascia vedere lo sfondo, niente fascia con bordo netto */
+
+/* passi e piede dei piani (Obiettivo / Menù / Consegna, Scheda): niente fascia beige piatta, sfumano sullo sfondo come la barra in alto */
+html[data-look='vetro'] body .dg-stepbar {
+    background: transparent;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    -webkit-mask-image: linear-gradient(180deg, #000 86%, transparent);
+    mask-image: linear-gradient(180deg, #000 86%, transparent);
+}
+html[data-look='vetro'] body .dg-foot {
+    background: transparent;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    -webkit-mask-image: linear-gradient(0deg, #000 86%, transparent);
+    mask-image: linear-gradient(0deg, #000 86%, transparent);
+}
+
+/* griglia del training: una scheda di vetro con i margini della pagina (non più a filo dello schermo), colonna fissa chiara */
+html[data-look='vetro'] body .t-grid-wrap {
+    margin: 12px 0 0;
+    padding: 0;
+    border-radius: 24px;
+    background: var(--v-material);
+    border: 1px solid var(--v-edge);
+    box-shadow: var(--v-shadow);
+    -webkit-backdrop-filter: var(--v-blur);
+    backdrop-filter: var(--v-blur);
+}
+html[data-look='vetro'] body .t-grid tbody th,
+html[data-look='vetro'] body .t-grid thead th:first-child { background: rgba(255, 255, 255, 0.94); }
+html[data-look='vetro'] body .t-grid tbody th { box-shadow: 8px 0 10px -8px rgba(0, 0, 0, 0.22); }
+html[data-look='vetro'] body .t-grid tbody tr:last-child > * { border-bottom-color: transparent; }
+html[data-look='vetro'] body .t-grid th,
+html[data-look='vetro'] body .t-grid td { border-bottom-color: rgba(23, 24, 27, 0.06); }
+
+/* telefono: i fogli che salgono dal basso (menù «…», Altro, nuovo paziente) fluttuano staccati dai bordi, come in iOS */
+@media (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
+    html[data-look='vetro'] body .sheet:not(.pc-main *) {
+        width: calc(100% - 16px);
+        margin-bottom: max(8px, env(safe-area-inset-bottom));
+        padding-bottom: 20px;
+        border-radius: 36px;
+    }
+}
+
+/* ---------- CENTRO STAMPA: solo l'interfaccia (barre, pannelli, pulsanti); i fogli A4 restano carta bianca ---------- */
+html[data-look='vetro'] body .pc-overlay { background: var(--v-bg); background-attachment: fixed; }
+html[data-look='vetro'] body .pc-top { background: transparent; border-bottom: 0; }
+html[data-look='vetro'] body .pc-brand h1 { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', Outfit, sans-serif; font-style: normal; font-weight: 600; font-size: 24px; letter-spacing: -0.03em; }
+html[data-look='vetro'] body :is(.pc-ic:not(.on), .pc-btn:not(.primary)) {
+    background: var(--vl-fill);
+    -webkit-backdrop-filter: var(--vl-filter);
+    backdrop-filter: var(--vl-filter);
+    border: 0;
+    box-shadow: var(--vl-rim), var(--vl-drop);
+}
+html[data-look='vetro'] body .pc-btn.primary,
+html[data-look='vetro'] body .pc-bar .pc-bar-print {
+    background: var(--vl-tint-fill);
+    border: 0;
+    color: #fff;
+    box-shadow: var(--vl-tint-rim), 0 8px 22px -8px rgba(var(--vl-tint), 0.6);
+}
+html[data-look='vetro'] body .pc-tools { background: var(--vl-fill); border-bottom: 0; -webkit-backdrop-filter: var(--vl-filter); backdrop-filter: var(--vl-filter); }
+html[data-look='vetro'] body .pc-menu { background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(32px) saturate(1.7); backdrop-filter: blur(32px) saturate(1.7); border: 0; border-radius: 24px; }
+html[data-look='vetro'] body :is(.pc-item, .pc-chip:not(.on)) { background: var(--v-material); border-color: var(--v-edge); }
+html[data-look='vetro'] body .pc-item { border-radius: 20px; }
+
+@media screen and (max-width: 640px) {
+    /* barra in basso: capsula sospesa come la barra delle sezioni */
+    html[data-look='vetro'] body .pc-bar {
+        margin: 0 16px max(10px, env(safe-area-inset-bottom));
+        padding: 5px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--vl-fill);
+        -webkit-backdrop-filter: var(--vl-filter);
+        backdrop-filter: var(--vl-filter);
+        box-shadow: var(--vl-rim), var(--vl-drop-hi);
+    }
+    html[data-look='vetro'] body .pc-bar button { border-radius: 999px; color: var(--ink); text-shadow: none; }
+    /* cerchio al centro della capsula, stessa aria sopra, sotto e a lato; niente ombre dentro la barra */
+    html[data-look='vetro'] body .pc-bar .pc-bar-close { margin-left: 4px; box-shadow: none !important; }
+    html[data-look='vetro'] body .pc-bar .pc-bar-print { color: #fff; box-shadow: none; }
+    html[data-look='vetro'] body .pc-bar button.on { background: var(--vl-vibrant); }
+    /* pannelli: foglio di vetro che galleggia sopra la barra */
+    html[data-look='vetro'] body .pc-side {
+        left: 8px;
+        right: 8px;
+        width: auto;
+        bottom: 8px;
+        border-radius: 36px;
+        border: 1px solid var(--v-edge);
+        background: rgba(255, 255, 255, 0.82);
+        -webkit-backdrop-filter: blur(32px) saturate(1.7);
+        backdrop-filter: blur(32px) saturate(1.7);
+        box-shadow: var(--vl-rim), var(--vl-drop-hi);
+    }
+    html[data-look='vetro'] body .pc-side::before { background: rgba(60, 60, 67, 0.3); }
+    html[data-look='vetro'] body .pc-scrim { background: rgba(0, 0, 0, 0.14); }
+}
+@media screen and (max-width: 640px) {
+    html[data-look='vetro'] body .pc-top { padding: calc(env(safe-area-inset-top) + 14px) 16px 8px; }
+}
+@media screen and (max-width: 640px) {
+    /* le pagine non finiscono più con un taglio netto sopra la barra: sfumano sullo sfondo */
+    html[data-look='vetro'] body .pc-desk {
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 44px), transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0, #000 16px, #000 calc(100% - 44px), transparent 100%);
+    }
+}
+
+/* ---------- WIDGET (browser largo): vetro come i widget di iOS ---------- */
+html[data-look='vetro'] body .wd-box {
+    background: color-mix(in srgb, var(--wd-bg) 58%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(1.8);
+    backdrop-filter: blur(28px) saturate(1.8);
+    border: 0;
+    border-radius: 26px;
+    box-shadow:
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.7),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+        0 0.5px 1px rgba(0, 0, 0, 0.08),
+        0 12px 30px -14px rgba(40, 30, 10, 0.3);
+}
+html[data-look='vetro'] body .wd-card { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Outfit, sans-serif; }
+html[data-look='vetro'] body .wd-title { font-weight: 600; letter-spacing: -0.015em; }
+/* al passaggio il widget si alza appena, senza alone colorato né riflesso */
+html[data-look='vetro'] body .wd-dock:not(.is-editing) .wd-item:hover .wd-box {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow:
+        inset 0 0 0 0.5px rgba(255, 255, 255, 0.8),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+        0 1px 2px rgba(0, 0, 0, 0.1),
+        0 20px 36px -14px rgba(40, 30, 10, 0.34);
+}
+html[data-look='vetro'] body .wd-dock:not(.is-editing) .wd-item:hover .wd-box::after { opacity: 0; animation: none; }
+html[data-look='vetro'] body .wd-dock:not(.is-editing) .wd-rail:hover .wd-item:not(:hover) .wd-box { opacity: 1; filter: none; transform: none; }
+html[data-look='vetro'] body .wd-item.is-lifted .wd-box { transform: scale(1.05); box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.8), 0 28px 50px -16px rgba(40, 30, 10, 0.45); }
+/* modifica: il tasto per togliere è il tondo grigio con il meno, come in iOS */
+html[data-look='vetro'] body .wd-remove {
+    background: rgba(110, 110, 118, 0.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 0;
+    box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.5), 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+html[data-look='vetro'] body :is(.wd-seg, .wd-dots, .wd-plus) {
+    background: var(--vl-fill);
+    -webkit-backdrop-filter: var(--vl-filter);
+    backdrop-filter: var(--vl-filter);
+    border: 0;
+    box-shadow: var(--vl-rim), var(--vl-drop);
+}
+html[data-look='vetro'] body .wd-tray,
+html[data-look='vetro'] body .wd-pick {
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(32px) saturate(1.7);
+    backdrop-filter: blur(32px) saturate(1.7);
+    border: 0;
+    box-shadow: var(--vl-rim), var(--vl-drop-hi);
+}
+html[data-look='vetro'] body .wd-tray { border-radius: 32px; }
+html[data-look='vetro'] body .wd-pick { border-radius: 26px; }
+html[data-look='vetro'] body .wd-tile { background: var(--vl-vibrant); border: 0; border-radius: 18px; }
+html[data-look='vetro'] body .wd-done { background: var(--vl-tint-fill); box-shadow: var(--vl-tint-rim); }
+html[data-look='vetro'] body .wd-fly { background: var(--vl-fill); -webkit-backdrop-filter: var(--vl-filter); backdrop-filter: var(--vl-filter); border: 0; box-shadow: var(--vl-rim), var(--vl-drop-hi); }
+html[data-look='vetro'] body .wd-ghost { border-radius: 26px; }
+
+/* ---------- WIDGET 2026: più grandi di carattere, molle, un po' pazzerelli ---------- */
+html[data-look='vetro'] body .wd-item { --spring: cubic-bezier(.34, 1.7, .5, 1); }
+html[data-look='vetro'] body .wd-box { transition: transform .45s var(--spring), box-shadow .3s, rotate .45s var(--spring); }
+html[data-look='vetro'] body .wd-dock:not(.is-editing) .wd-item:hover .wd-box { transform: translateY(-4px) scale(1.04); rotate: 0deg; }
+html[data-look='vetro'] body .wd-title { font-size: 15px; font-weight: 800; letter-spacing: -0.03em; }
+html[data-look='vetro'] body .wd-title i { font-size: 17px; }
+/* tocco di colore: un velo che sfuma dall'accento del tono */
+html[data-look='vetro'] body .wd-box::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit;
+    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--wd-acc) 22%, transparent), transparent 60%);
+}
+html[data-look='vetro'] body .wd-box { isolation: isolate; }
+/* sticker leggermente storti */
+html[data-look='vetro'] body .wd-box:has(.wd-postit) { rotate: -2.5deg; }
+html[data-look='vetro'] body .wd-box:has(.wd-quote) { rotate: 1.8deg; }
+html[data-look='vetro'] body .wd-box:has(.wd-bday) { rotate: -1.5deg; }
+html[data-look='vetro'] body .wd-box:has(.wd-water-title) { rotate: 1.5deg; }
+/* appuntamenti: il riassunto è un pastiglione, le righe sono bolle */
+html[data-look='vetro'] body .wd-sum { display: inline-block; margin: 0 0 8px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--wd-acc) 16%, transparent); color: var(--wd-acc); font-weight: 700; font-size: 11.5px; }
+html[data-look='vetro'] body .wd-agenda li { padding: 3px 0; border: 0; }
+html[data-look='vetro'] body .wd-agenda .wd-row { width: 100%; padding: 6px 8px; border-radius: 16px; background: color-mix(in srgb, var(--wd-fg) 5%, transparent); text-align: left; display: flex; align-items: center; gap: 8px; transition: transform .3s var(--spring), background .2s; }
+html[data-look='vetro'] body .wd-agenda .wd-row:hover { transform: scale(1.03); background: color-mix(in srgb, var(--wd-acc) 14%, transparent); }
+html[data-look='vetro'] body .wd-when b { font-weight: 800; }
+html[data-look='vetro'] body .wd-round { background: var(--wd-acc); color: #fff !important; box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--wd-acc) 60%, transparent); }
+html[data-look='vetro'] body .wd-round:hover { transform: rotate(90deg) scale(1.12); }
+html[data-look='vetro'] body .wd-open { padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--wd-acc) 14%, transparent); }
+/* compleanni: l'oggi è una pillola grande */
+html[data-look='vetro'] body .wd-bday-now { background: linear-gradient(135deg, color-mix(in srgb, var(--wd-acc) 30%, transparent), color-mix(in srgb, var(--wd-acc) 10%, transparent)); border-radius: 18px; }
+html[data-look='vetro'] body .wd-bday-now b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; }
+html[data-look='vetro'] body .wd-bday li { padding: 5px 10px; margin-top: 4px; border-radius: 999px; background: color-mix(in srgb, var(--wd-fg) 6%, transparent); }
+html[data-look='vetro'] body .wd-bday li em { font-weight: 700; color: var(--wd-acc); }
+/* foglietto: bigliettino con scotch */
+html[data-look='vetro'] body .wd-box:has(.wd-postit)::after { content: ''; position: absolute; top: 6px; left: 50%; width: 46px; height: 14px; margin-left: -23px; border-radius: 3px; background: rgba(255, 255, 255, 0.55); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); transform: rotate(-3deg); z-index: 2; }
+html[data-look='vetro'] body .wd-postit { padding-top: 30px; }
+html[data-look='vetro'] body .wd-postit textarea { font-size: 25px; }
+html[data-look='vetro'] body .wd-pin { display: none; }
+/* da fare: caselle tonde che saltano */
+html[data-look='vetro'] body .wd-todo li { border: 0; padding: 5px 0; font-weight: 600; }
+html[data-look='vetro'] body .wd-check { width: 20px; height: 20px; border-radius: 999px; border-width: 2px; font-size: 11px; transition: transform .35s var(--spring), background .2s; }
+html[data-look='vetro'] body .wd-todo li.done .wd-check { transform: scale(1.15); box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--wd-acc) 70%, transparent); }
+html[data-look='vetro'] body .wd-todo form { margin-top: 4px; padding: 6px 10px; border-radius: 999px; background: color-mix(in srgb, var(--wd-fg) 6%, transparent); }
+/* calendario: oggi è una bolla piena */
+html[data-look='vetro'] body .wd-cal-head { font-weight: 800; letter-spacing: -0.03em; font-size: 16px; }
+html[data-look='vetro'] body .wd-cal-grid button.today, html[data-look='vetro'] body .wd-cal-grid .today { background: var(--wd-acc); color: #fff !important; box-shadow: 0 4px 10px -2px color-mix(in srgb, var(--wd-acc) 65%, transparent); }
+html[data-look='vetro'] body .wd-cal-grid button { transition: transform .25s var(--spring), background .15s; } html[data-look='vetro'] body .wd-cal-grid button:hover { transform: scale(1.25); }
+/* timer, luna, acqua, pensiero */
+html[data-look='vetro'] body .wd-timer-ring strong { font-size: 25px; font-weight: 800; letter-spacing: -0.04em; }
+html[data-look='vetro'] body .wd-timer-presets button { border: 0; background: color-mix(in srgb, var(--wd-fg) 10%, transparent); transition: transform .3s var(--spring); } html[data-look='vetro'] body .wd-timer-presets button:hover:not(:disabled) { transform: scale(1.12); }
+html[data-look='vetro'] body .wd-timer-presets button.on { background: var(--wd-acc); color: #fff !important; }
+html[data-look='vetro'] body .wd-timer-actions button { background: var(--wd-acc); color: #fff !important; box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--wd-acc) 70%, transparent); transition: transform .3s var(--spring); } html[data-look='vetro'] body .wd-timer-actions button:hover { transform: scale(1.08); }
+html[data-look='vetro'] body .wd-timer-actions button:last-child { background: color-mix(in srgb, var(--wd-fg) 12%, transparent); color: var(--wd-fg) !important; box-shadow: none; }
+html[data-look='vetro'] body .wd-moon svg { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--wd-acc) 55%, transparent)); animation: wd-bob 5s ease-in-out infinite; }
+html[data-look='vetro'] body .wd-moon p b { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; }
+@keyframes wd-bob { 50% { transform: translateY(-4px) rotate(4deg); } }
+html[data-look='vetro'] body .wd-qmark { font-size: 64px; opacity: 0.35; top: -8px; }
+html[data-look='vetro'] body .wd-quote p { font-size: 15px; font-weight: 700; letter-spacing: -0.02em; }
+html[data-look='vetro'] body .wd-water-title b { font-size: 15px; font-weight: 800; }
+html[data-look='vetro'] body .wd-glasses button:hover { transform: translateY(-5px) scale(1.15); transition: transform .3s var(--spring); }
+html[data-look='vetro'] body .wd-clock-date { font-weight: 700; letter-spacing: -0.01em; }
+@media (prefers-reduced-motion: reduce) { html[data-look='vetro'] body .wd-moon svg { animation: none; } }
+/* orologio: numeri tondi e pesanti, secondi in accento */
+html[data-look='vetro'] body .wd-clock svg text { font-family: Outfit, -apple-system, sans-serif !important; font-weight: 800 !important; }
+html[data-look='vetro'] body .wd-clock svg > line:last-of-type { stroke: var(--wd-acc); stroke-width: 2; }
+html[data-look='vetro'] body .wd-clock svg > circle:first-child { stroke-width: 5; stroke: var(--wd-acc); opacity: 0.9; }
+html[data-look='vetro'] body .wd-clock svg > circle:nth-child(2) { display: none; }
+/* margini: calendario più alto (riempie il riquadro), appuntamenti con aria sotto */
+html[data-look='vetro'] body .wd-cal { padding: 16px 14px 16px; }
+html[data-look='vetro'] body .wd-cal-head { margin-bottom: 10px; }
+html[data-look='vetro'] body .wd-cal-grid { row-gap: 3px; }
+html[data-look='vetro'] body .wd-cal-grid b { padding-bottom: 6px; }
+html[data-look='vetro'] body .wd-cal-grid span, html[data-look='vetro'] body .wd-cal-grid button { line-height: 25px; }
+html[data-look='vetro'] body .wd-agenda { padding-bottom: 22px; }
+html[data-look='vetro'] body .wd-agenda .wd-open { margin-top: 12px; }
+html[data-look='vetro'] body .wd-fit.scroll { padding-bottom: 6px; }
+
+/* ---------- Leggibilità: testi secondari scuri e bordi dei riquadri visibili ---------- */
+html[data-look='vetro'],
+html[data-look='vetro'] body :is(.dg-modal, .t-modal-card, .modal-window, .sr-modal, .sheet, .vd-sheet, .ch-pop, .ch-sc, .bg-white.shadow-2xl):not(.pc-main *) {
+    --muted: #45433E;
+    --line: rgba(23, 24, 27, 0.2);
+}
+html[data-look='vetro'] body :is(.dg-card, .panel, .patient-row, .m-group, .m-empty):not(.pc-main *) { border: 1px solid var(--line); }
+html[data-look='vetro'] body :is(.dg-chip, .uai-chip, .vw-chip):not(.on):not(.pc-main *) { border: 1px solid var(--line); }
+html[data-look='vetro'] body .fld:not(:focus):not(.pc-main *) { border-color: rgba(23, 24, 27, 0.26); }
+html[data-look='vetro'] body .fld::placeholder { color: #77746D; }
+html[data-look='vetro'] body :is(.text-gray-300, .text-gray-400, .text-gray-500):not(.pc-main *) { color: var(--muted); }
+html[data-look='vetro'] body .dg-chip small, html[data-look='vetro'] body .fld-label .opacity-60 { opacity: 1; }
+
+/* Nutrienti: le scelte stanno su una riga sola */
+html body .dg-oneline > .dg-chip { flex: 1 0 auto; padding-left: 12px; padding-right: 12px; }
+html body .dg-oneline > button.dg-chip.row { flex: 0 0 auto; align-self: stretch; justify-content: center; }
+
+/* Pasti affiancati su una riga */
+.gm-line { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; }
+.gm-meal { position: relative; flex: 1 1 0; min-width: 92px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px 6px 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.gm-x { position: absolute; top: 3px; right: 5px; font-size: 12px; color: var(--muted); }
+.gm-name { width: 100%; resize: none; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.25; background: transparent; border: 0; border-radius: 8px; overflow: hidden; }
+.gm-name:focus { outline: 2px solid var(--ink); }
+.gm-val { display: flex; flex-direction: column; align-items: center; font-size: 13px; }
+.gm-val small, .gm-val em { font-size: 11.5px; font-style: normal; color: var(--muted); }
+.gm-val input { width: 44px; text-align: center; font-size: 16px; font-weight: 600; border: 1px solid var(--line); border-radius: 9px; padding: 4px 0; margin-right: 3px; background: #fff; }
+.gm-confirm { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #fff; border-radius: 13px; font-size: 13px; }
+.gm-confirm button { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; }
+.gm-confirm button.yes { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+
+/* Obiettivi su schermo largo: due colonne ordinate, caratteri grandi, stessi pesi del sito */
+@media (min-width: 1180px) {
+    html body .dg-body:has(.gs-grid) { padding: 0; }
+    html body .dg-root:has(.gs-grid) { max-width: 82rem; padding: 8px 24px 16px; }
+    html body .gs-grid.max-w-3xl { max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    html body .gs-grid .gs-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    html body .gs-grid .dg-card { margin: 0; padding: 18px 20px; }
+    html body .gs-grid .gs-paz { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; padding: 12px 20px; }
+    html body .gs-grid .gs-paz > * { margin: 0; }
+    html body .gs-grid .gs-paz .dg-q { margin: 0 10px 0 0; }
+    html body .gs-grid .gs-paz .gm-sum { flex: 1; }
+    html body .gs-grid .gs-days .fld-label { display: none; }
+    html body .gs-grid .gs-days .dg-seg { margin-bottom: 12px; }
+    html body .gs-grid > .dg-foot { grid-column: 1 / -1; position: static; margin: 0; padding: 0; background: none; justify-content: flex-end; }
+}
+.gs-back { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(18, 19, 23, 0.35); }
+.gs-panel { width: min(440px, 100%); max-height: 90vh; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px rgba(18, 19, 23, 0.22); color: var(--ink); }
+/* gerarchia: titoli chiari, testi medi invece che tutto in grassetto */
+html body .gs-grid .dg-q { font-size: 18px; font-weight: 500; letter-spacing: -0.015em; }
+html body .gs-grid .dg-chip { font-weight: 500; font-size: 15px; }
+html body .gs-grid .dg-chip small { font-size: 13px; font-weight: 400; }
+/* Nutrienti: quattro colonne uguali più la matita */
+html body .gs-grid .dg-oneline > .dg-chip { flex: 1 1 0; min-width: 0; }
+html body .gs-grid .dg-oneline > button.dg-chip.row { flex: 0 0 52px; }
+html body .gs-grid .dg-oneline small > span { flex-direction: column; gap: 0; }
+/* al telefono quattro colonne non ci stanno: due per riga, la matita a lato */
+@media (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
+    html body .gs-grid .dg-oneline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 44px; }
+    html body .gs-grid .dg-oneline > button.dg-chip.row { grid-column: 3; grid-row: 1 / span 2; }
+    html body .gs-grid .dg-oneline > .dg-chip:not(.row) { padding-left: 6px; padding-right: 6px; }
+}
+html body .gs-grid .gm-name { font-size: 14px; font-weight: 500; }
+html body .gs-grid .gm-line { gap: 8px; }
+html body .gs-grid .gm-meal { min-width: 100px; }
+html body .gs-grid .gm-meal { min-width: 86px; padding-left: 3px; padding-right: 3px; }
+@media (min-width: 1180px) {
+    html body .gs-grid.max-w-3xl, html body .gs-grid .gs-col { gap: 12px; }
+    html body .gs-grid .dg-card { padding: 14px 20px; }
+    html body .gs-grid .gs-paz { padding: 10px 20px; }
+    html body .dg-root:has(.gs-grid) { padding-bottom: 6px; }
+}
+/* riquadri uguali: due colonne della stessa larghezza e, su ogni riga, della stessa altezza */
+@media (min-width: 1180px) {
+    html body .gs-grid.max-w-3xl { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+    html body .gs-grid .gs-col { display: contents; }
+    html body .gs-grid .gs-days { grid-column: 1; grid-row: 2; }
+    html body .gs-grid .gs-nut { grid-column: 2; grid-row: 2; }
+    html body .gs-grid .gs-goal { grid-column: 1; grid-row: 3; }
+    html body .gs-grid .gs-meals { grid-column: 2; grid-row: 3; }
+}
+
+/* attività: tutte le risposte, "Altro LAF" compreso, su una riga */
+@media (min-width: 1180px) {
+    html body .gs-grid .gs-act { flex-wrap: nowrap; gap: 6px; }
+    html body .gs-grid .gs-act .dg-chip { flex: 1 1 auto; justify-content: center; align-items: center; white-space: nowrap; padding-left: 8px; padding-right: 8px; font-size: 13.5px; min-width: 0; }
+}
+
+/* Il numero del riquadro in un cerchio che ne "taglia" l'angolo in alto a sinistra (l'anello chiaro fa il taglio) */
+html body .gs-grid .dg-card.gs-paz, html body .gs-grid .dg-card.gs-days, html body .gs-grid .dg-card.gs-goal, html body .gs-grid .dg-card.gs-nut, html body .gs-grid .dg-card.gs-meals { position: relative; overflow: visible; border-top-left-radius: 26px; padding-left: 28px; }
+.gs-paz::before, .gs-days::before, .gs-goal::before, .gs-nut::before, .gs-meals::before { position: absolute; top: -13px; left: -13px; z-index: 2; display: grid; place-items: center; width: 38px; height: 38px; box-sizing: border-box; border-radius: 50%; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; border: 5px solid var(--paper); box-shadow: 0 0 0 1px var(--line); }
+.gs-paz::before { content: '1'; }
+.gs-days::before { content: '2'; }
+.gs-goal::before { content: '3'; }
+.gs-nut::before { content: '4'; }
+.gs-meals::before { content: '5'; }
+@media (min-width: 1180px) { html body .dg-root:has(.gs-grid) { padding-top: 14px; padding-bottom: 2px; } }
+/* Avanti e Fine in alto: senza ombra */
+html[data-look] body .vw-steps .vw-next, html[data-look] body .vw-steps .vw-next:hover { box-shadow: none !important; filter: none; }
+
+/* niente ombre sotto i tasti d'azione */
+html body .vw-next, html body .vw-back, html[data-look] body .vw-next, html[data-look] body .vw-back, html[data-look='vetro'] body .gs-back .vw-next, html[data-look='vetro'] body .dg-foot button { box-shadow: none !important; filter: none; }
+
+/* matita a sinistra e X a destra, in una riga loro: il nome sta sotto e non ci finisce sopra */
+html body .gm-line.gm-line .gm-meal.gm-meal { padding-top: 32px; }
+html body .gm-line.gm-line .gm-meal.gm-meal .gm-x { position: absolute; top: 3px; right: 3px; width: 30px; height: 28px; display: grid; place-items: center; font-size: 14px; }
+html body .gm-line.gm-line .gm-meal.gm-meal .gm-pen { left: 3px; right: auto; }
+
+/* telefono: obiettivo in tre tasti uguali, icona sopra il nome */
+@media (max-width: 639px) and (orientation: portrait) {
+    html body .gs-grid .gs-goal > .flex-wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    html body .gs-grid .gs-goal > .flex-wrap .dg-chip { width: 100%; min-height: 56px; padding: 6px 2px; align-items: center; justify-content: center; font-size: 13px; }
+    html body .gs-grid .gs-goal > .flex-wrap .dg-chip > span { display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: nowrap; }
+    html body .gs-grid .gs-goal > .flex-wrap .dg-chip i { font-size: 18px; }
+    /* paziente: cinque dati in riquadri uguali più «Modifica», sotto la visita */
+    html body .gs-grid .dg-card.gs-paz:not([hidden]) .gp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; order: 1; }
+    html body .gp-tiles > * { min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+    html body .gp-tiles small { font-size: 11.5px; color: var(--muted); }
+    html body .gp-tiles b { font-size: 17px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    html body .gp-tiles b span { font-size: 12px; font-weight: 400; color: var(--muted); }
+    html body .gp-tiles button { flex-direction: row; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+    html body .gs-grid .gp-visit { flex-wrap: nowrap; margin: 0 0 12px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 14px; }
+    html body .gs-grid .gp-visit > span { min-width: 0; font-size: 13px; }
+    html body .gs-grid .gp-visit > button { flex: none; }
+}
+
+/* linguette delle visite (Metabolico, Organi…): scritte piccole, scelta a pastiglia */
+@media (max-width: 639px) and (orientation: portrait) {
+    html body .visit-bar .ph-parti { grid-auto-columns: auto; justify-content: center; gap: 4px; }
+    html body .visit-bar .ph-parti button { font-size: 10px; border-radius: 999px; padding: 0 7px; min-height: 34px; }
+}

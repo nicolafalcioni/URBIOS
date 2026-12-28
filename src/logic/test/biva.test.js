@@ -1,0 +1,64 @@
+// node --test src/logic/test/biva.test.js
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { stimaBiva, gruppiBiva, leggiVettore } from '../biva.js';
+import { graficiBiva, colonneSvg, vettoreSvg } from '../bivaGrafici.js';
+import { POPULATIONS } from '../db_defaults.js';
+
+const uomo = { peso: '75', altezza: '178', biva_rz: '480', biva_xc: '55' };
+const donna = { peso: 60, altezza: 165, biva_rz: 580, biva_xc: 55 };
+const vicino = (a, b, t = 0.05) => assert.ok(Math.abs(a - b) <= t, `${a} non è ${b}`);
+
+test('adulti: i conti fatti a mano sulle equazioni pubblicate', () => {
+    const u = stimaBiva(uomo, { sesso: 'M', eta: 35 }).stime; // H²/R = 66,008
+    vicino(u.tbw, 1.2 + 29.704 + 13.5);
+    vicino(u.ffm, -10.68 + 42.905 + 19.5 + 9.6);
+    vicino(u.ecw, 1.03 + 12.476 + 3.9 - 0.115);
+    vicino(u.smm, 26.469 + 3.825 - 2.485 + 5.102);
+    vicino(u.asmm, -4.211 + 17.624 + 7.125 + 1.909 - 0.42 + 3.19);
+    vicino(u.bcm, (u.tbw - u.ecw) / 0.7);
+    const f = stimaBiva(donna, { sesso: 'F', eta: 35 }).stime; // H²/R = 46,940
+    vicino(f.tbw, 3.75 + 21.123 + 6.6);
+    vicino(f.ffm, -9.53 + 32.389 + 10.2 + 11.6);
+});
+test('le parti tornano: acqua, massa magra e grassa, valori plausibili', () => {
+    for (const [d, sesso] of [[uomo, 'M'], [donna, 'F']]) for (const eta of [20, 45, 70]) for (const biva_sport of ['', '1']) {
+        const s = stimaBiva({ ...d, biva_sport }, { sesso, eta }).stime;
+        vicino(s.ecw + s.icw, s.tbw, 1e-9);
+        vicino(s.ffm + s.fm, Number(d.peso), 1e-9);
+        vicino(s.bcm + s.ecm, s.ffm, 1e-9);
+        assert.ok(s.tbw / s.ffm > 0.66 && s.tbw / s.ffm < 0.78, `idratazione ${s.tbw / s.ffm}`);
+        assert.ok(s.ecwPct > 36 && s.ecwPct < 50, `extracellulare ${s.ecwPct}`);
+        assert.ok(s.asmm < s.smm && s.smm < s.ffm);
+    }
+});
+test('virgola italiana, dati mancanti, bambini, sesso ignoto, numeri impossibili', () => {
+    vicino(stimaBiva({ ...uomo, peso: '75,0', biva_xc: '55,0' }, { sesso: 'M', eta: 35 }).stime.tbw, 44.4);
+    assert.equal(stimaBiva({ peso: 75 }, { sesso: 'M', eta: 35 }), null);
+    assert.match(stimaBiva({ ...uomo, peso: '' }, { sesso: 'M', eta: 35 }).manca, /peso e altezza/);
+    assert.match(stimaBiva(uomo, { sesso: '', eta: 35 }).manca, /sesso/);
+    assert.match(stimaBiva(uomo, { sesso: 'M', eta: 9 }).manca, /12 anni/);
+    assert.match(stimaBiva(uomo, { sesso: 'M', eta: null }).manca, /nascita/);
+    assert.match(stimaBiva({ ...uomo, biva_rz: 150 }, { sesso: 'M', eta: 35 }).manca, /non tornano/);
+    assert.equal(stimaBiva(uomo, { sesso: 'M', eta: 15 }).stime.bcm, undefined);
+    for (const g of gruppiBiva(stimaBiva(uomo, { sesso: 'M', eta: 15 }))) for (const r of g.righe) assert.doesNotMatch(`${r.v}${r.nota}`, /NaN|undefined/);
+});
+test('vettore: corto = più liquidi, in alto a sinistra = più cellule', () => {
+    const p = POPULATIONS[0];
+    assert.equal(leggiVettore(p.mx, p.my, p).fascia, 50);
+    assert.equal(leggiVettore(p.mx - 2 * p.sx, p.my - 2 * p.sy, p).liquidi, 'più della media');
+    assert.equal(leggiVettore(p.mx + 2 * p.sx, p.my + 2 * p.sy, p).liquidi, 'meno della media');
+    assert.equal(leggiVettore(p.mx - 1.5 * p.sx, p.my + 1.5 * p.sy, p).cellule, 'più della media');
+});
+test('disegni: completi per gli adulti, mai numeri rotti', () => {
+    const casi = [[uomo, 'M', 35, 6], [donna, 'F', 70, 6], [{ ...donna, biva_sport: '1' }, 'F', 25, 6], [uomo, 'M', 15, 2], [{ ...uomo, peso: '' }, 'M', 35, 2]];
+    for (const [d, sesso, eta, quanti] of casi) {
+        const b = stimaBiva(d, { sesso, eta });
+        const g = graficiBiva(b);
+        assert.equal(g.length, quanti);
+        assert.doesNotMatch(JSON.stringify(g) + vettoreSvg([b, b], b.pop), /NaN|undefined|Infinity/);
+    }
+    assert.deepEqual(graficiBiva(null), []);
+    const s = stimaBiva(uomo, { sesso: 'M', eta: 35 }).stime;
+    assert.equal((colonneSvg([{ nome: 'a', s }, { nome: 'b', s }]).match(/<rect/g) || []).length, 6);
+});

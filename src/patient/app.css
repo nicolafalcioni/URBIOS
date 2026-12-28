@@ -1,0 +1,150 @@
+/* ===== Benvenuto, dettaglio di Dieta e Scheda, e fogli con la tastiera. Si carica dopo patient.css e retro.css. ===== */
+:root { --dz-molla: cubic-bezier(.34, 1.56, .5, 1); --pa-dock: 100px; }
+@keyframes dz-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes dz-su { from { opacity: 0; transform: translateY(30px) scale(.95); } }
+@keyframes dz-sx { from { opacity: 0; transform: translateX(-60px); } }
+@keyframes dz-dx { from { opacity: 0; transform: translateX(60px); } }
+@keyframes dz-brilla { 50% { transform: scale(.55) rotate(45deg); } }
+@keyframes dz-galleggia { 50% { transform: translateY(-9px); } }
+
+/* ---------- disegni ---------- */
+.dz { display: block; width: 100%; height: 100%; overflow: visible; }
+@keyframes dz-lampo { 50% { opacity: 0; } }
+
+/* ---------- benvenuto ---------- */
+.pb { position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: var(--vvh, 100dvh); max-width: 560px; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 10px) 26px calc(env(safe-area-inset-bottom) + 8px); color: #17181B; text-align: center; overflow: hidden; }
+.pb-h { flex: none; position: relative; display: flex; align-items: center; justify-content: center; height: 40px; }
+.pb-punti { display: flex; gap: 7px; }
+.pb-punti i { width: 8px; height: 8px; border-radius: 9px; background: rgba(23,24,27,.14); transition: width .45s var(--dz-molla), background .3s; }
+.pb-punti i.on { width: 30px; background: #17181B; }
+.pb button.pb-dopo { border: 0; background: none; font: 600 15px/1 inherit; font-family: inherit; color: #5E6068; cursor: pointer; }
+.pb-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: pan-y; }
+.pb-arte { flex: 1 1 0; align-self: stretch; min-height: 0; display: flex; }
+.pb-logo { margin: auto; max-width: 62%; max-height: 80%; color: #0B0C0E; }
+.pb-testi { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: center; }
+.pb h1.pb-t { flex: none; margin: 26px 0 10px; font-size: 38px; line-height: 1.04; font-weight: 800; letter-spacing: -.045em; text-wrap: balance; color: #17181B; }
+.pb .pf-w { display: inline-block; white-space: nowrap; }
+.pb .pf-w > span { display: inline-block; animation: pf-lettera .7s var(--dz-molla) backwards; }
+.pb-s { flex: none; margin: 0; max-width: 310px; font-size: 17px; line-height: 1.42; color: #5E6068; animation: dz-su .6s .35s var(--dz-molla) backwards; }
+.pb input.pb-in { flex: none; width: 100%; box-sizing: border-box; height: 62px; margin-top: 20px; padding: 0 22px; border-radius: 999px; border: 2px solid transparent; background: #fff; box-shadow: 0 18px 34px -20px rgba(18,19,23,.45); font-family: inherit; font-size: 20px !important; font-weight: 700; text-align: center; color: #17181B; outline: none; animation: dz-su .6s .45s var(--dz-molla) backwards; }
+.pb input.pb-in:focus { border-color: #17181B; }
+.pb-f { flex: none; padding-top: 14px; }
+.pb .pb-f .pt-cta { width: 100%; max-width: none; margin: 0; }
+.pb button.pb-dopo { height: 42px; margin-top: 4px; }
+.pb button.pb-dopo.is-via { visibility: hidden; }
+/* con la tastiera tutto si stringe insieme: niente che sparisce di colpo e fa scendere il resto prima di salire */
+.pb h1.pb-t { transition: margin var(--kb-t), font-size var(--kb-t); }
+.pb-s { max-height: 80px; overflow: hidden; transition: max-height var(--kb-t), opacity .2s; }
+.pb-h, .pb-f { transition: height var(--kb-t), padding var(--kb-t); }
+.pb button.pb-dopo { flex: none; overflow: hidden; transition: height var(--kb-t), margin var(--kb-t), opacity .2s; }
+.pb input.pb-in { transition: margin var(--kb-t), height var(--kb-t), border-color .2s; }
+html[data-kb] .pb h1.pb-t { margin-top: 8px; font-size: 30px; }
+html[data-kb] .pb-s { max-height: 0; opacity: 0; }
+html[data-kb] .pb-h { height: 24px; } html[data-kb] .pb-f { padding-top: 8px; }
+html[data-kb] .pb button.pb-dopo { height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; opacity: 0; pointer-events: none; }
+html[data-kb] .pb input.pb-in { margin-top: 12px; height: 54px; }
+.pb-ciao { justify-content: center; align-items: center; }
+.pb-ciao .pb-arte { flex: 0 1 min(360px, 50dvh); }
+
+/* ---------- schermate a tutta altezza ---------- */
+body .pt-app .pt-main.is-pa { position: fixed; inset: 0; max-width: 560px; margin: 0 auto; padding: 0; min-height: 0; }
+body:has(.pa .pt-lst-ov) .pt-dock { translate: 0 140%; }
+
+/* ---------- Dieta ---------- */
+
+/* ---------- Scheda ---------- */
+.pa-mini { position: relative; flex: none; width: 66px; height: 66px; border-radius: 20px; display: grid; place-items: center; background: #E9E7F6; color: #17181B; }
+.pa-mini.is-foto { background: #fff; box-shadow: inset 0 0 0 1px rgba(23,24,27,.08); }
+.pa-mini img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 20px; }
+.pa-mini em { position: absolute; left: -4px; top: -4px; min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; background: #17181B; color: #fff; font-style: normal; font-size: 11.5px; font-weight: 800; }
+
+/* ---------- Profilo: il nome ---------- */
+body .pt-main button.pa-io { display: flex; align-items: center; gap: 14px; width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 14px 18px 14px 14px; border: 0; border-radius: 32px; background: #17181B; color: #fff; font: inherit; text-align: left; }
+.pa-io i { flex: none; width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: #D9FD38; color: #17181B; font-style: normal; font-size: 26px; font-weight: 800; }
+.pa-io span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pa-io b { font-size: 20px; letter-spacing: -.02em; overflow-wrap: anywhere; } .pa-io small { font-size: 13px; color: rgba(255,255,255,.66); }
+html[data-look='retro'] body .pt-main button.pa-io { border: 2px solid #000; border-radius: 0; background: #fff; color: #000; } html[data-look='retro'] .pa-io small { color: #444; }
+.pt-dsheet input.pa-nome-in { width: 100%; box-sizing: border-box; height: 56px; padding: 0 20px; border-radius: 999px; }
+
+/* ---------- fogli: con la tastiera restano dentro quello che si vede ---------- */
+body .pt-app .pt-dsheet, body > .pt-ov .pt-dsheet { padding-top: 0; }
+body .pt-dsheet > header { position: sticky; top: 0; z-index: 6; background: inherit; margin: 0 -4px 10px; padding: 22px 4px 6px; }
+.pt-dsheet.is-full { height: 92dvh; max-height: 92dvh; }
+/* la tastiera sale e la schermata scivola con lei, in un movimento solo */
+:root { --kb-t: .38s cubic-bezier(.3, .5, .2, 1); }
+.pt-ov { transition: bottom var(--kb-t); }
+.pt-dsheet { transition: height var(--kb-t), max-height var(--kb-t), padding var(--kb-t); }
+.pb { transition: height var(--kb-t); }
+.mo.ms { transition: height var(--kb-t), padding var(--kb-t); }
+html[data-kb] .pt-ov { bottom: var(--kb); }
+html[data-kb] body .pt-dsheet { max-height: calc(var(--vvh) - max(10px, var(--sat))); padding-bottom: 14px; }
+html[data-kb] body .pt-dsheet.is-full { height: calc(var(--vvh) - max(10px, var(--sat))); }
+
+/* passphrase: la schermata è alta quanto ciò che si vede e il contenuto ci sta in mezzo; salendo la tastiera si
+   stringe e tutto scivola su. Centrata sulla pagina intera, il campo finiva sotto la tastiera */
+.pt-app:has(.pt-auth:not(.is-fit)) { position: fixed; top: 0; left: 0; right: 0; height: 100%; min-height: 0; box-sizing: border-box; justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; transition: height var(--kb-t), padding var(--kb-t); }
+html[data-kb] .pt-app:has(.pt-auth) { height: var(--vvh); padding-bottom: 12px; }
+
+@media (prefers-reduced-motion: reduce) { .dz *, .pb * { animation: none !important; transition: none !important; } }
+
+/* schermo basso (Safari con le barre, iPhone piccoli): i quattro pasti devono stare in vista */
+
+/* dati e serie degli esercizi, sul vetro bianco */
+
+/* sotto il foglio, dietro la tastiera traslucida, continua il colore del foglio e non la pagina */
+html[data-kb] body .pt-dsheet { box-shadow: 0 30vh 0 0 #F4F4F6, 0 60vh 0 0 #F4F4F6; }
+html[data-look='retro'][data-kb] body .pt-dsheet { box-shadow: none; }
+
+/* retrò: il tasto resta in riga, testo e freccia allineati */
+html[data-look='retro'] body .pb .pt-cta { display: flex; align-items: center; justify-content: center; gap: 10px; }
+html[data-look='retro'] body .pb .pt-cta:disabled { background: #FFF; color: #6E6A80; }
+
+/* Analisi e Archivio: senza l'onda in testa non serve più lo spazio che le faceva posto */
+
+/* ---------- sfondo continuo sul telefono ---------- */
+/* Safari nel browser tiene bianche la barra di stato e quella in basso, e lì non si può disegnare: il fondo sfuma
+   nel bianco ai due bordi (come nell'app del professionista, --bordi in looks/vetro.css). */
+@media (display-mode: browser) {
+    html:not([data-look='retro']) body .pt-bg::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, #fff, rgba(255,255,255,0) 96px, rgba(255,255,255,0) calc(100% - 96px), #fff); }
+}
+
+/* La frase che presenta URBIOS: sola, al centro */
+.pb-intro { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pb-intro .pb-corpo { position: relative; touch-action: none; }
+.pb .pb-arte.pr-dietro { position: absolute; inset: 0; }
+.pb h1.pr-mezzo { position: relative; z-index: 1; pointer-events: none; font-size: 30px; line-height: 1.25; white-space: nowrap; }
+.pb h1.pr-t.pr-mezzo { animation-delay: .6s; }   /* prima lei si apre, poi si legge */
+.pr-mezzo small { font-size: 17px !important; white-space: nowrap; }
+.pr-alto { flex: none; align-self: stretch; height: 116px; display: flex; flex-direction: column; justify-content: center; pointer-events: none; }
+.pb .pr-f { display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 8px; }
+.pr-scorri { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #5E6068; }
+.pr-scorri svg { width: 18px; height: 18px; animation: pr-invito 1.6s ease-in-out infinite; }
+@keyframes pr-invito { 50% { transform: translateX(7px); } }
+.pr-scorri.is-via { visibility: hidden; }
+.pr-voce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pb-ciao .pf-firma { flex: none; }
+.pb h1.pr-t { flex: 1; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0; font-size: 34px; line-height: 1.2; font-weight: 400; text-align: center; color: #3A3B44; animation: dz-su .9s .2s var(--dz-molla) backwards; }
+.pb .pr-alto h1.pr-cosa { font-size: 32px; font-weight: 800; letter-spacing: -.035em; color: #17181B; text-wrap: balance; }
+.pr-t small { display: block; margin-top: 22px; max-width: 290px; font-size: 19px; line-height: 1.4; color: #5E6068; text-wrap: balance; }
+/* le parole al centro della scena: nascono lettera per lettera, poi salgono sopra di lei o lei le risucchia (tempi: figure/volo.js e figure/cornici.js) */
+.pb h1.pr-scena { position: absolute; z-index: 1; inset: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; white-space: pre; perspective: 700px; font-size: 27px; line-height: 1.16; font-weight: 400; letter-spacing: -.01em; color: #3A3B44; }
+.pr-scena span { display: block; transform-style: preserve-3d; }
+.pr-scena .grande { font-size: min(62px, 15.6vw); line-height: 1.08; font-weight: 800; letter-spacing: -.04em; color: #0B0C0E; }
+.pr-scena i { display: inline-block; font-style: normal; text-shadow: 0 0 10px rgba(255,255,255,.95), 0 0 18px #fff; }
+.pb h1.pr-scena.sale { font-size: min(38px, 9.8vw); font-weight: 700; letter-spacing: -.035em; color: #17181B; animation: pr-sale 1.7s 5.4s cubic-bezier(.5,0,.2,1) forwards, pr-svanisce .7s 15.5s ease-in forwards; }
+.pr-scena.sale i { animation: pr-nasce 1.3s calc(2.1s + var(--n) * .11s) var(--dz-molla) backwards; }
+.pr-scena.risucchiata i { animation: pr-nasce .6s calc(.45s + var(--n) * .03s) var(--dz-molla) backwards, pr-risucchia .42s calc(1.96s + var(--n) * .012s) cubic-bezier(.6,-.3,.8,.5) forwards; }
+@keyframes pr-nasce { from { opacity: 0; transform: translate3d(0, 46px, -260px) rotateX(-95deg) rotateZ(calc(var(--caso) * 24deg)); } }
+@keyframes pr-sale { to { transform: translateY(calc(-1 * min(53vw, 27vh))) scale(.72); } }
+@keyframes pr-svanisce { to { opacity: 0; } }
+@keyframes pr-risucchia { 60% { opacity: 1; } to { opacity: 0; transform: translate(calc(var(--c) * -.52em), calc(var(--y) * -1.1em)) rotate(calc(var(--caso) * 160deg)) scale(.05); } }
+@media (prefers-reduced-motion: reduce) { .pb h1.pr-scena { justify-content: flex-start; } .pr-scena.pr-scena i { animation: none; } }
+/* il logo che sfuma mentre le sue sferette prendono il posto */
+.pr-logo-via { position: fixed; z-index: 1; transform: translate(-50%, -50%); color: #0B0C0E; opacity: 0; pointer-events: none; animation: pr-sfuma .3s .15s linear backwards; }
+.pr-logo-via svg { display: block; }
+@keyframes pr-sfuma { from { opacity: 1; } }
+.pr-t b { font-size: 46px; font-weight: 800; letter-spacing: .02em; color: #0B0C0E; }
+
+/* le figure una per una (solo in prova) */
+.pb .fg-f { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; font-size: 15px; font-weight: 600; color: #5E6068; }
+.pb .fg-f button { width: 56px; height: 56px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 14px 28px -16px rgba(18,19,23,.45); color: #17181B; }

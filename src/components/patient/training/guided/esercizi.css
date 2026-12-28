@@ -1,0 +1,87 @@
+/* Scelta dell'esercizio (ExercisePicker) e muscoli di un esercizio (MuscoliEsercizio), in tutti gli aspetti del programma */
+body .sheet.ex-picker { width: min(1120px, 94vw); max-width: none; height: min(780px, 90vh); max-height: min(90vh, calc(100dvh - var(--kb, 0px) - 12px)); display: flex; flex-direction: column; overflow: hidden; --ex-r: 14px; }
+body .sheet.ex-muscoli { width: min(720px, 94vw); max-width: none; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; --ex-r: 14px; }
+html[data-look="nuovo"] body :is(.ex-picker, .ex-muscoli) { --ex-r: 0px; }
+@media (min-width: 761px) {
+    body .sheet:is(.ex-picker, .ex-muscoli) { border-radius: calc(var(--ex-r) * 1.8); }
+    /* .sheet due volte: altrimenti il Vetro squadra gli angoli in basso */
+    html[data-look='vetro'] body .sheet.sheet:is(.ex-picker, .ex-muscoli) { border-radius: calc(var(--ex-r) * 1.8); }
+}
+/* iPad in verticale: tutta l'altezza, non un riquadro sospeso a metà */
+@media (min-width: 761px) and (orientation: portrait) { body .sheet.ex-picker { height: 90dvh; } }
+.sheet-back.ex-sopra { z-index: 26500; }
+.ex-picker > *, .ex-muscoli > * { flex: none; }
+
+.ex-filtri { display: grid; grid-template-columns: 2fr repeat(5, 1fr); gap: 8px; }
+:is(.ex-filtri, .ex-piede) > :is(input, select) { min-width: 0; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--ex-r); background: #fff; color: var(--ink); font: inherit; font-size: 14px; }
+.ex-filtri > .on { border-color: var(--ink); font-weight: 600; }
+.ex-conto { display: flex; align-items: center; gap: 18px; min-height: 40px; color: var(--muted); font-size: 13px; }
+.ex-conto label { display: flex; align-items: center; gap: 7px; color: var(--ink); cursor: pointer; }
+.ex-conto button { margin-left: auto; min-height: 36px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.ex-lista { flex: 1 1 0 !important; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); grid-auto-rows: max-content; gap: 12px; align-content: start; margin: 0; padding: 0 0 8px; list-style: none; }
+.ex-lista li { content-visibility: auto; contain-intrinsic-size: auto 290px; display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; border: 1px solid var(--line); border-radius: var(--ex-r); background: #fff; overflow: hidden; }
+.ex-foto { position: relative; flex: none; display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: 112px; margin-bottom: 6px; background: #fff; overflow: hidden; }
+.ex-foto img { width: 100%; height: 112px; object-fit: contain; }
+.ex-foto :is(img:only-of-type, em) { grid-column: 1 / -1; }
+.ex-foto em { align-self: center; justify-self: center; font-style: normal; color: var(--muted); font-size: 13px; }
+.ex-foto > span { position: absolute; right: 8px; bottom: 8px; padding: 4px 9px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; }
+button.ex-foto:hover > span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ex-lista :is(b, small) { padding: 0 12px; }
+.ex-lista b { font-size: 15px; line-height: 1.25; }
+.ex-lista small { color: var(--ink); font-size: 13px; line-height: 1.35; }
+.ex-lista small i { display: block; font-style: normal; color: var(--muted); }
+.ex-lista small + small { color: var(--muted); }
+.ex-fai { display: flex; gap: 8px; margin-top: auto; padding: 8px 12px 0; }
+:is(.ex-fai, .ex-piede) button { min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--ex-r); color: var(--ink); font-size: 14px; }
+:is(.ex-fai, .ex-piede) button.ex-piu { flex: 1; border-color: var(--ink); background: var(--ink); color: #fff; }
+:is(.ex-fai, .ex-piede) button:disabled { opacity: .4; }
+.ex-vuoto { flex: 1 1 0 !important; margin: 0; padding: 24px 0; color: var(--muted); font-size: 15px; }
+.ex-lista:empty { display: none; }
+.ex-nuovo { min-height: 44px; margin-top: 8px; border: 1px solid var(--ink); border-radius: var(--ex-r); font-size: 14px; }
+
+.ex-gruppi { flex: 1 1 auto !important; min-height: 0; overflow: auto; }
+.ex-gruppi > div { display: grid; grid-template-columns: 116px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.ex-gruppi > div:last-child { border-bottom: 0; }
+.ex-gruppi span { padding-top: 9px; color: var(--muted); font-size: 14px; }
+.ex-gruppi p { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.ex-gruppi button { min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: max(var(--ex-r), 0px); background: #fff; color: var(--ink); font-size: 14px; }
+.ex-gruppi button em { margin-left: 6px; font-style: normal; opacity: .7; }
+.ex-gruppi button.is-lavora { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ex-gruppi button.is-aiuta { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.ex-piede { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
+.ex-piede > select { flex: 1 1 130px; }
+.ex-piede .ex-piu { min-width: 130px; }
+
+/* tasti accanto agli esercizi già in scheda */
+.ex-riga { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font-size: 13px; white-space: nowrap; }
+/* 3D, Muscoli e Cambia: accanto alle foto, sul telefono in una riga loro */
+.ex-tre { display: flex; gap: 6px; flex: none; }
+@media (max-width: 639px) { .t-root .ex-tre { order: 3; flex: 1 1 100%; } }
+html body .ph-exbody .ex-tre { grid-column: 1 / -1; grid-row: 3; }
+html body .ph-exbody .ex-tre button { flex: 1; justify-content: center; min-height: 44px; }
+.ex-db { display: flex; gap: 6px; min-width: 0; }
+.ex-db .ex-riga:first-child { flex: 1 1 0; min-width: 0; }
+.ex-db .ex-riga > span { overflow: hidden; text-overflow: ellipsis; }
+.ex-coppia { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px; }
+.ex-coppia .dg-add { justify-content: center; padding-inline: 8px; white-space: nowrap; }
+
+@media (max-width: 760px) {
+    body .sheet.ex-picker { width: 100%; height: 94dvh; max-height: min(94dvh, calc(100dvh - var(--kb, 0px) - 12px)); padding-left: 14px; padding-right: 14px; }
+    body .sheet.ex-muscoli { width: 100%; max-height: 94dvh; }
+    .ex-filtri { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+    .ex-filtri > input { flex: 0 0 64%; }
+    .ex-filtri > select { flex: 0 0 auto; }
+    :is(.ex-filtri, .ex-piede) > :is(input, select) { height: 46px; font-size: 16px; }
+    .ex-lista { grid-template-columns: 1fr; }
+    .ex-lista li { display: grid; grid-template-columns: 116px 1fr; column-gap: 0; padding: 0 0 10px; }
+    .ex-foto { grid-row: 1 / 5; height: 100%; min-height: 112px; margin: 0; }
+    .ex-foto img { height: 100%; }
+    .ex-foto img:nth-of-type(2) { display: none; }
+    .ex-foto img { grid-column: 1 / -1; }
+    .ex-lista b { padding-top: 10px; }
+    .ex-fai button { min-height: 44px; }
+    .ex-gruppi > div { grid-template-columns: 1fr; gap: 4px; }
+    .ex-gruppi span { padding-top: 2px; }
+    .ex-gruppi button { min-height: 44px; }
+}

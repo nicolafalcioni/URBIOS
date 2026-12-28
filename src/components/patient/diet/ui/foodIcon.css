@@ -1,0 +1,9 @@
+/* icona di un alimento (FoodIcon.jsx): sta nella riga, prima del nome */
+.fi { display: block; flex: none; width: 28px; height: 28px; margin-right: 10px; }
+.fn { display: flex; align-items: center; min-width: 0; font-style: normal; text-overflow: inherit; }
+.fn > i:last-child { min-width: 0; font-style: normal; overflow: hidden; text-overflow: inherit; }
+.fi img { display: block; width: 100%; height: 100%; object-fit: contain; }
+:is(.dg-row, .ph-food) > .fi { width: 34px; height: 34px; margin-right: 0; }
+.senza-icone .fi, html[data-look='retro'] .fi, html[data-look='rotta'] .fi { display: none; }
+/* sostituti: la riga piccola sotto al nome parte dove parte il nome */
+html:not(.senza-icone, [data-look='retro'], [data-look='rotta']) :is(.fp-name, .fp-card-name, .fp-sub > div):has(.fi) > small { display: block; padding-left: 38px; }

@@ -1,0 +1,203 @@
+/* ===== Lo scambio col professionista: la nuvoletta di Oggi, la schermata «Aggiorna», le note accanto al piano, il cambio. ===== */
+
+/* ---------- la nuvoletta ---------- */
+/* due bollicine di coda, verso la sfera */
+
+/* ---------- «Aggiorna»: una schermata a bollicine, l'aeroplanino di carta al centro e un tasto solo ---------- */
+.mo.ag { padding: 0 14px calc(14px + env(safe-area-inset-bottom)); }
+.ag-riga { flex: none; position: relative; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 52px; margin: calc(var(--sat) + 8px) -14px 4px; }
+.ag-riga .pf-firma { margin: 0; }
+.ag-sotto { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 4px 8px 0; transition: opacity .3s, translate .4s; }
+.ag.is-volo .ag-sotto { opacity: 0; translate: 0 14px; pointer-events: none; }
+.mo button.ag-scrivi { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: rgba(255,255,255,.8); box-shadow: 0 12px 24px -14px rgba(40,30,90,.5), inset 0 1px 0 #fff; font-size: 15px; font-weight: 700; color: #17181B; animation: dz-su .55s .15s var(--dz-molla) backwards; }
+body .ag textarea.pt-input.ag-nota { flex: none; width: 100%; box-sizing: border-box; height: 84px; margin: 0; padding: 12px 18px; border: 0; border-radius: 24px; background: rgba(255,255,255,.92); box-shadow: 0 14px 28px -18px rgba(40,30,90,.55), inset 0 1px 0 #fff; color: #17181B; font-size: 17px; line-height: 1.35; resize: none; text-align: left; -webkit-user-select: text; user-select: text; }
+.ag-sicuro { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0; font-size: 13px; font-weight: 700; color: #4C4E58; }
+.ag-sicuro svg { flex: none; }
+.ag-passo { margin: 0; max-width: 340px; font-size: 16px; line-height: 1.4; }
+.ag-passo.is-fine { font-size: 21px; line-height: 1.32; font-weight: 600; text-wrap: balance; animation: dz-su .5s .1s var(--dz-molla) backwards; }
+.ag-passo.is-prima { font-size: 14px; }
+.mo .ag-cta { flex: none; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 11px; box-sizing: border-box; min-height: 66px; padding: 0 18px; border: 0; border-radius: 999px; background: #17181B; color: #D9FD38; font-family: inherit; font-size: 19px; font-weight: 800; text-decoration: none; cursor: pointer; box-shadow: 0 18px 30px -14px rgba(23,24,27,.7), inset 0 2px 0 rgba(255,255,255,.16); touch-action: manipulation; transition: scale .2s var(--dz-molla), background .25s; }
+.mo .ag-cta:active:not(:disabled) { scale: .97; }
+.mo a.ag-cta[aria-disabled="true"], .mo button.ag-cta:disabled { background: #E7E8EC; color: #5E6068; box-shadow: none; }
+.ag-altri { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 26px; margin: -6px 0; }
+.ag-altri button, .ag-altri a { min-height: 42px; display: inline-flex; align-items: center; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #4C4E58; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(23,24,27,.25); cursor: pointer; }
+body .ag textarea.pt-input.ag-codice { height: 108px; font-size: 16px; word-break: break-all; }
+.ag-si { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 17px; font-weight: 700; cursor: pointer; }
+.ag-si input { flex: none; width: 28px; height: 28px; margin: 0; accent-color: #17181B; }
+/* con la tastiera aperta resta il necessario: chiudi, aereo, campo e tasto */
+html[data-kb] .mo.ag { height: var(--vvh); padding-bottom: 10px; }
+html[data-kb] .ag-sotto { gap: 8px; }
+@media (max-height: 700px) { .ag-riga { min-height: 46px; margin-bottom: 0; } .ag-sotto { gap: 8px; } .mo .ag-cta { min-height: 60px; font-size: 18px; } .ag-passo { font-size: 15px; } .ag-passo.is-fine { font-size: 19px; } body .ag textarea.pt-input.ag-nota { height: 68px; } body .ag textarea.pt-input.ag-codice { height: 90px; } }
+@media (prefers-reduced-motion: reduce) { .ag-sotto, .mo .ag-cta { transition: none; } .ag-scrivi, .ag-passo { animation: none !important; } }
+
+/* ---------- le note accanto al piano ---------- */
+.np { margin: 14px 0 4px; text-align: left; }
+.np-n { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(23,24,27,.09); }
+.np-n p, .sch-foglio .np-n p { flex: 1; min-width: 0; margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.np-n small { display: block; font-size: 13px; font-weight: 600; color: #5E6068; }
+.np button { font: inherit; cursor: pointer; }
+html:not([data-look='retro']) body .np button.np-x { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #F1F2F4; color: #17181B; }
+html:not([data-look='retro']) body .np button.np-nuova { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 52px; padding: 6px 16px; border: 1.5px dashed rgba(23,24,27,.25); border-radius: 999px; background: none; color: #17181B; font-size: 16px; font-weight: 800; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.np-nuova svg { flex: none; } .np-n + :is(.np-nuova, .np-f) { margin-top: 24px; }
+body .pt-dsheet .np textarea.pt-input { width: 100%; box-sizing: border-box; height: 96px; margin: 0; padding: 12px 16px; border: 0; border-radius: 22px; background: #F1F2F4; box-shadow: none; resize: none; line-height: 1.35; }
+.np-f > div { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+html:not([data-look='retro']) body .np button.np-si { flex: 1; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: #17181B; color: #fff; font-size: 16px; font-weight: 800; }
+html:not([data-look='retro']) body .np button.np-si:disabled { background: #ECEDF0; color: #6B6D76; }
+html:not([data-look='retro']) body .np button.np-no { flex: none; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: #F1F2F4; color: #17181B; font-size: 15px; font-weight: 700; }
+.np-n.is-via p { font-weight: 800; }
+html:not([data-look='retro']) body .np .np-n button.np-si { flex: none; }
+.pt-ns-a { margin: 0 0 6px; text-align: center; font-size: 14px; font-weight: 700; color: #5E6068; }
+.sch-nome svg + svg { color: #17181B; }
+
+/* ---------- professionista diverso ---------- */
+html:not([data-look='retro']) body .pt-auth button.cb, .cb { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 14px 18px; border: 0; border-radius: 30px; background: #fff; box-shadow: 0 16px 30px -18px rgba(40,30,90,.5), inset 0 0 0 1.5px rgba(23,24,27,.1); color: #17181B; font: inherit; text-align: center; cursor: pointer; }
+.cb b { font-size: 19px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.cb small { font-size: 14px; font-weight: 700; color: #4C4E58; font-variant-numeric: tabular-nums; }
+.cb span { font-size: 14px; font-weight: 600; color: #5E6068; }
+.cb-nota { margin: 4px 0 0; font-size: 14px; font-weight: 700; color: #5E6068; }
+html:not([data-look='retro']) body .pt-auth .pt-link.rp-via { font-size: 14px; }
+
+/* schermata di riparo, se qualcosa non si apre */
+.pt-riparo { display: grid; gap: 14px; align-content: center; min-height: 80dvh; padding: 24px; text-align: center; }
+.pt-riparo h1 { margin: 0; font-size: 24px; }
+.pt-riparo p { margin: 0 0 8px; color: var(--muted); font-size: 17px; line-height: 1.45; }
+
+/* ---------- «Messaggi»: la schermata unica (Ricevi / Manda) ---------- */
+.ms-lati { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: min(100%, 320px); margin: 10px 0 2px; padding: 4px; border-radius: 999px; background: rgba(23,24,27,.07); }
+.mo .ms-lati button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 0; border-radius: 999px; background: none; color: #4C4E58; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: background .25s, box-shadow .25s; }
+.mo .ms-lati button[aria-pressed="true"] { background: #fff; color: #17181B; box-shadow: 0 8px 16px -10px rgba(40,30,90,.55); }
+.ms .ag-sotto { gap: 10px; }
+.ms-come { margin: 0; max-width: 320px; font-size: 16px; line-height: 1.35; font-weight: 600; color: #4C4E58; }
+.ms-foto { flex: 1 1 0; min-height: 0; align-self: stretch; display: flex; justify-content: center; padding: 10px 8px; }
+.ms .ms-foto .pt-video { width: auto; height: 100%; max-width: 100%; border-radius: 28px; }
+.ms-scorre { flex: 1 1 0; min-height: 0; align-self: stretch; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 4px; }
+.ms-scorre > .ag-passo { margin-bottom: 10px; }
+.ms-tasti { align-self: stretch; display: flex; align-items: center; gap: 12px; }
+.mo .ms-tasti .ag-cta { flex: 1; min-width: 0; }
+html body .mo .ms-tasti button.ms-appunti { flex: none; width: 66px; height: 66px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 14px 30px -18px rgba(23,24,27,.35), inset 0 0 0 1px rgba(23,24,27,.08); color: #17181B; cursor: pointer; }
+html body .mo .ms-tasti button.ms-appunti.has { background: #D9FD38; }
+@media (max-height: 700px) { html body .mo .ms-tasti button.ms-appunti { width: 54px; height: 54px; } }
+.ms-pw { align-self: stretch; }
+body .ms .ms-pw .pt-input { width: 100%; box-sizing: border-box; height: 54px; margin: 0; padding: 0 56px 0 20px; border: 0; border-radius: 999px; background: rgba(255,255,255,.92); box-shadow: 0 14px 28px -18px rgba(40,30,90,.55), inset 0 1px 0 #fff; color: #17181B; font-size: 17px; -webkit-user-select: text; user-select: text; }
+body .ms .pt-pw-e { color: #17181B; top: 5px; }
+body .ms textarea.pt-input.ms-codice { height: 84px; font-size: 16px; word-break: break-all; }
+/* con la tastiera si richiude ciò che non serve a scrivere, senza sparire di colpo */
+.ms :is(.mo-firma, .mo-h, .ag-sicuro, .ms-lati, .ms-come) { max-height: 170px; transition: max-height var(--kb-t), margin var(--kb-t), padding var(--kb-t), opacity .2s; }
+html[data-kb] .ms :is(.mo-firma, .mo-h, .ag-sicuro, .ms-lati, .ms-come) { max-height: 0; min-height: 0; margin-top: 0; margin-bottom: 0; padding-top: 0; padding-bottom: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+@media (max-height: 700px) { .ms .ag-sotto { gap: 7px; } .ms-come { font-size: 14px; } .ms-lati { margin-top: 6px; } .mo .ms-lati button { min-height: 44px; } .mo.ms .ag-cta { min-height: 54px; } .ms .mo-h p { display: none; } }
+
+/* ---------- sotto ogni riquadro di testo: incolla, seleziona tutto, cancella tutto ---------- */
+.at { flex: none; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 2px 0; }
+html body .at button { min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 999px; background: #EEEFF2; box-shadow: none; color: #17181B; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+html body .at button:disabled { color: #8A8D96; cursor: default; }
+.at p { flex-basis: 100%; margin: 0; text-align: center; font-size: 13px; font-weight: 700; color: #4C4E58; }
+
+/* ---------- tutto bianco, niente grigi né beige: i pezzi si staccano per ombra e filo, non per fondo ---------- */
+html:not([data-look='retro']) { --filo: rgba(23,24,27,.08); --alzo: 0 14px 30px -18px rgba(23,24,27,.35), inset 0 0 0 1px var(--filo); }
+html:not([data-look='retro']) body .mo .ms-lati { background: #fff; box-shadow: var(--alzo); }
+html:not([data-look='retro']) body .mo .ms-lati button[aria-pressed="true"] { background: #17181B; color: #fff; box-shadow: none; }
+html:not([data-look='retro']) body .mo.ag .ag-cta:disabled, html:not([data-look='retro']) body .mo.ag a.ag-cta[aria-disabled="true"] { background: #fff; color: #7A7D86; box-shadow: var(--alzo); }
+html:not([data-look='retro']) body .at button { background: #fff; box-shadow: var(--alzo); }
+html:not([data-look='retro']) body :is(.pt-dsheet, .pt-lst) :is(.pt-step, .pt-step button, .np button.np-x, .np button.np-no, .np textarea.pt-input) { background: #fff; box-shadow: var(--alzo); }
+html:not([data-look='retro']) body :is(.pt-dsheet, .pt-lst) .pt-step button { box-shadow: none; }
+html:not([data-look='retro']) body .dt-bolle i:not(:empty) { background: #fff; box-shadow: 0 12px 20px -12px rgba(23,24,27,.4), inset 0 0 0 1px var(--filo); }
+html:not([data-look='retro']) body .dt-bolle .fatto i { background: #D9FD38; }
+html:not([data-look='retro']) body .dt-bolle .on i { box-shadow: 0 0 0 2px #17181B, 0 14px 20px -12px rgba(23,24,27,.45); }
+.ms .ag-riga { justify-content: flex-start; }
+html:not([data-look='retro']) body :is(.pt-dsheet, .pt-lst) :is(.pt-xt, .pt-round, .pt-lst-x, .pt-cal-h button) { background: #fff !important; box-shadow: var(--alzo) !important; }
+html:not([data-look='retro']) body :is(.pt-dsheet, .pt-lst) .pt-cta:disabled { background: #fff; color: #7A7D86; box-shadow: var(--alzo); }
+
+/* Dieta: sotto l'elenco solo due scritte */
+/* più aria tra le righe */
+html:not([data-look='retro']) body .dt-cibo li { padding: 17px 0; }
+@media (max-height: 700px) { html:not([data-look='retro']) body .dt-cibo li { padding: 8px 0; } }
+
+/* Spesa: una schermata, la lista e basta */
+.mo.sp .sp-corpo { flex: 1 1 0; min-height: 0; align-self: stretch; overflow-y: auto; scrollbar-width: none; padding: 0 22px 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+html body button.sp-per { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 auto 4px; padding: 0 12px; border: 0; background: none; color: #5E6068; font: inherit; font-size: 15px; font-weight: 700; }
+.sp-per svg { rotate: 90deg; transition: rotate .2s; } .sp-per[aria-expanded="true"] svg { rotate: -90deg; }
+html:not([data-look='retro']) body :is(.pt-dsheet.is-spesa, .mo.sp) .pt-shop-r { display: flex; justify-content: center; gap: 14px; margin-bottom: 12px; }
+html:not([data-look='retro']) body :is(.pt-dsheet.is-spesa, .mo.sp) .pt-shop-r > span { display: flex; flex-direction: column; align-items: center; }
+:is(.is-spesa, .sp) .pt-shop-r em { font-style: normal; font-size: 13px; font-weight: 700; color: #5E6068; }
+html:not([data-look='retro']) body .mo.sp :is(.pt-step, .pt-step button) { background: #fff; box-shadow: var(--alzo); }
+html:not([data-look='retro']) body .mo.sp .pt-step button { box-shadow: none; }
+.sp-altro { display: flex; align-items: center; gap: 6px; min-height: 64px; border-bottom: 1px solid rgba(23,24,27,.08); }
+html body .sp-altro input { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; outline: 0; border-radius: 0; background: none; box-shadow: none; color: #17181B; font: inherit; font-size: 18px; font-weight: 500; }
+.sp-altro input::placeholder { color: #6E717A; opacity: 1; }
+.sp-altro:focus-within { border-bottom-color: #17181B; }
+html body .sp-altro button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #D9FD38; color: #17181B; }
+html body .sp-altro button:disabled { background: none; color: #5E6068; }
+.sp-riga { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid rgba(23,24,27,.08); }
+.sp-riga.is-lag { opacity: .5; }
+html body button.sp-presa { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 8px 0; border: 0; background: none; color: #17181B; font: inherit; text-align: left; }
+.sp-presa > span { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px rgba(23,24,27,.28); color: transparent; }
+.sp-riga.is-on .sp-presa > span { background: #D9FD38; box-shadow: none; color: #17181B; }
+.sp-presa b { flex: 1; min-width: 0; font-size: 18px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.sp-presa small { flex: none; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sp-riga.is-on :is(b, small) { color: #7A7D86; } .sp-riga.is-on b { text-decoration: line-through; }
+html body button.sp-i { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: none; color: #5E6068; }
+html body button.sp-i.has { background: #D9FD38; color: #17181B; }
+html body button.sp-link { display: block; margin: 10px auto 0; min-height: 44px; border: 0; background: none; color: #17181B; font: inherit; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+/* -28px = il margine in basso del foglio (solo retrò): senza, sotto il tasto si vedrebbe passare la lista */
+.sp-piede { position: sticky; bottom: -28px; z-index: 2; display: flex; justify-content: center; margin: 10px 0 -28px; padding: 18px 0 30px; background: linear-gradient(rgba(255,255,255,0), #fff 36%); }
+.mo.sp .sp-piede { position: static; flex: none; align-self: stretch; margin: 0; padding: 8px 0 var(--pa-dock); background: none; }
+html body .sp-piede button { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 30px; border: 0; border-radius: 999px; background: #17181B; color: #fff; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 18px 30px -16px rgba(23,24,27,.6); }
+.sp-piede { gap: 10px; } html body .sp-piede button.is-due { padding: 0 24px; background: #fff; color: #17181B; box-shadow: var(--alzo); }
+
+/* quanto si è speso e dove conviene */
+.ct-per { display: flex; justify-content: center; gap: 4px; } html body .ct-per button { min-height: 44px; padding: 0 14px; white-space: nowrap; border: 0; border-radius: 999px; background: none; color: #5E6068; font: inherit; font-size: 16px; } html body .ct-per button[aria-pressed="true"] { background: #17181B; color: #fff; }
+.ct-tot { margin: 18px 0 14px; text-align: center; } .ct-tot b { font-size: 52px; line-height: 1; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ct-tot small { display: block; margin-top: 10px; font-size: 16px; color: #5E6068; }
+html body .ct-vai { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; margin: 4px 0 14px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; box-shadow: var(--alzo); color: #17181B; font: inherit; font-size: 17px; font-weight: 700; }
+.ct-graf { margin: 26px 0 18px; } .ct-graf figcaption { min-height: 24px; font-size: 16px; color: #5E6068; } .ct-graf figcaption b { color: #17181B; font-variant-numeric: tabular-nums; }
+.ct-graf > div { display: flex; gap: 2px; height: 170px; margin-top: 10px; } html body .ct-graf button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; border: 0; background: none; color: #5E6068; font: inherit; }
+.ct-graf i { width: 24px; max-width: 72%; margin-top: auto; border-radius: 4px 4px 0 0; background: #C6C9D0; transition: background .2s; } .ct-graf button[aria-pressed="true"] i { background: #17181B; } .ct-graf small { align-self: stretch; flex: none; padding-top: 6px; border-top: 1px solid rgba(23,24,27,.16); font-size: 13px; white-space: nowrap; } .ct-graf button[aria-pressed="true"] small { color: #17181B; font-weight: 700; }
+.ct-per.is-neg { flex-wrap: wrap; justify-content: flex-start; margin: 6px 0 4px; }
+.ct-tab { width: 100%; border-collapse: collapse; font-size: 16px; } .ct-tab :is(th, td) { height: 54px; padding: 6px 0 6px 8px; border-bottom: 1px solid rgba(23,24,27,.08); text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; } .ct-tab tbody th { padding-left: 0; text-align: left; font-size: 17px; overflow-wrap: anywhere; } .ct-tab small { display: block; font-size: 14px; color: #5E6068; } .ct-tab thead th { height: 40px; font-size: 15px; color: #5E6068; } .ct-tab td { white-space: nowrap; color: #5E6068; }
+.ct-tab td .is-meno { display: inline-block; margin-right: -10px; padding: 5px 10px; border-radius: 99px; background: #D9FD38; color: #17181B; font-weight: 700; }
+.ct-prezzi { margin: 0; padding: 0; list-style: none; } .ct-prezzi li { border-bottom: 1px solid rgba(23,24,27,.08); } html body .ct-prezzi button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 62px; padding: 8px 0; border: 0; background: none; color: #17181B; font: inherit; font-size: 17px; text-align: left; } .ct-prezzi b { font-weight: 700; font-variant-numeric: tabular-nums; } .ct-prezzi button > b { flex: none; } .ct-prezzi small { display: block; font-size: 15px; color: #5E6068; } .ct-prezzi dl { padding: 0 0 10px 14px; } .ct .ct-prezzi dl div { min-height: 44px; border: 0; }
+.ct dl { margin: 0; } .ct dl div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 54px; border-bottom: 1px solid rgba(23,24,27,.08); } .ct dt { min-width: 0; font-size: 17px; } .ct dt small { display: block; font-size: 15px; color: #5E6068; } .ct dd { flex: none; max-width: 56%; margin: 0; font-size: 17px; font-weight: 700; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ct h3 { margin: 30px 0 4px; font-size: 20px; font-weight: 700; } .ct-nota { margin: 14px 0; font-size: 15px; line-height: 1.4; color: #5E6068; }
+
+/* le spese fatte, e lo scontrino che esce dalla fessura a scatti, come da una cassa */
+.sp-giorno { border-bottom: 1px solid rgba(23,24,27,.08); } .sp-giorno header { display: flex; align-items: center; gap: 10px; min-height: 76px; }
+html body .sp-giorno header button { border: 0; background: none; color: #17181B; font: inherit; } html body .sp-giorno header button:first-child { flex: 1; min-width: 0; min-height: 60px; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; }
+.sp-giorno header b { font-size: 18px; font-weight: 700; } .sp-giorno header b::first-letter { text-transform: uppercase; } .sp-giorno header small { font-size: 15px; color: #5E6068; }
+html body .sp-giorno header button.sp-sc { flex: none; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #D9FD38; font-size: 15px; font-weight: 700; }
+.sn { display: flex; flex-direction: column; align-items: center; } .sn-bocca { position: relative; z-index: 1; flex: none; width: min(100%, 330px); height: 10px; border-radius: 99px; background: #17181B; }
+.sn-esce { flex: none; width: min(100%, 330px); margin-top: -5px; padding: 0 14px 18px; box-sizing: border-box; overflow: hidden; } .sn-ombra { filter: drop-shadow(0 4px 5px rgba(23,24,27,.16)); }
+/* scende il foglio già disegnato (uno strato solo): si muove senza ridisegnare ombra e bordo a ogni fotogramma */
+.sn-scende { will-change: transform; animation: sn-stampa 2.1s .3s cubic-bezier(.35,.05,.25,1) both; }
+@keyframes sn-stampa { from { transform: translate3d(0, -101%, 0); } }
+.sn-carta { padding: 26px 22px 24px; background: #fff; color: #17181B; font: 400 14px/1.45 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; text-align: center; -webkit-mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% / 14px 100%; mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% / 14px 100%; }
+.sn-carta svg { display: block; margin: 0 auto 6px; } .sn-carta h3 { margin: 0 0 8px; font: inherit; font-size: 20px; letter-spacing: .3em; text-indent: .3em; } .sn-carta p { margin: 0; }
+.sn-carta dl { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed #17181B; text-align: left; } .sn-carta dl div { display: flex; justify-content: space-between; gap: 14px; padding: 2px 0; } .sn-carta dt { min-width: 0; overflow-wrap: anywhere; } .sn-carta dd { flex: none; margin: 0; }
+.sn-carta .is-tot { font-size: 20px; } .sn-barre { display: flex; justify-content: center; height: 44px; margin: 18px 0 12px; overflow: hidden; } .sn-barre i { flex: none; background: #17181B; }
+@media (prefers-reduced-motion: reduce) { .sn-scende { animation: none; } }
+
+/* Controllo: i giorni che mancano al centro, i tasti in basso dove arriva il pollice */
+.mo.sc.sc-controllo .sc-palco { flex: 1 1 0; height: auto; min-height: 0; }
+.mo.sc-controllo .sc-corpo { display: none; }
+.mo.sc-controllo .sc-dida { margin-top: 0; font-size: 19px; color: #17181B; }
+.ct-basso { flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 22px 0; margin-bottom: var(--pa-dock); }
+.ct-tra { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html body .ct-tra button { min-height: 54px; border: 0; border-radius: 999px; background: #fff; box-shadow: var(--alzo); color: #17181B; font: inherit; font-size: 17px; font-weight: 700; }
+html body .ct-tra button[aria-pressed="true"] { background: #D9FD38; }
+.ct-giorno { position: relative; display: flex; align-items: center; gap: 10px; min-height: 54px; margin-top: 4px; padding: 0 30px; border-radius: 999px; background: #17181B; color: #fff; font-size: 16px; font-weight: 800; box-shadow: 0 18px 30px -16px rgba(23,24,27,.6); }
+html body .ct-giorno input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; -webkit-appearance: none; appearance: none; }
+.ct-giorno input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+html body button.ct-via { min-height: 44px; border: 0; background: none; color: #5E6068; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+html body button.ct-via:disabled { visibility: hidden; }
+/* «Manda»: le parole del professionista, sopra l'aeroplanino; quando l'aereo parte sfumano */
+.ms-parole { position: relative; z-index: 1; flex: none; align-self: stretch; display: flex; flex-direction: column; align-items: center; padding: 14px 14px 0; animation: dz-su .6s .2s var(--dz-molla) backwards; transition: opacity .6s; }
+.ms-parole p { margin: 0; max-width: 330px; font-size: 21px; line-height: 1.32; font-weight: 400; color: #3A3B44; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.mo .ms-parole .pt-more { align-self: center; min-height: 44px; margin: 0; padding: 0 14px; background: none; font-size: 16px; font-weight: 400; color: #3A3B44; }
+.ms-parole.is-via { opacity: 0; pointer-events: none; }
+@media (max-height: 700px) { .ms-parole { padding-top: 8px; } .ms-parole p { font-size: 18px; } .mo .ms-parole .pt-more { min-height: 38px; } }
+@media (prefers-reduced-motion: reduce) { .ms-parole { animation: none; transition: none; } }
+/* Home senza piano: il tasto per riceverlo e, leggere, le altre due strade */
+.ch-porta { width: calc(100vw - 28px); max-width: 460px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; padding: 0 8px; }
+.mo .ch-porta .ag-cta { margin-bottom: 6px; animation: dz-su .6s .2s var(--dz-molla) backwards; }
+.mo .ch-porta .ch-scrivi { min-height: 46px; }
+.mo .ch-porta .ch-scrivi:last-child { font-size: 18px; color: #5E6068; animation-delay: .35s; }
+@media (max-height: 700px) { .mo .ch-porta .ag-cta { min-height: 56px; margin-bottom: 2px; } .mo .ch-porta .ch-scrivi { min-height: 44px; font-size: 19px; } .mo .ch-porta .ch-scrivi:last-child { font-size: 17px; } }

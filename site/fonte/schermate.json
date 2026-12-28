@@ -1,0 +1,419 @@
+{
+ "storico": [
+  "Pino Citosi",
+  "Storico"
+ ],
+ "mostra": [
+  "Pino Citosi",
+  "Storico",
+  "Mostra al paziente",
+  "!600"
+ ],
+ "analisi": [
+  "Pino Citosi",
+  "Storico",
+  "Apri il dettaglio della visita",
+  "Analisi clinica avanzata",
+  "!2500"
+ ],
+ "visita": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500"
+ ],
+ "misure": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500",
+  "Misure"
+ ],
+ "esami": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500",
+  "Esami"
+ ],
+ "dieta": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900"
+ ],
+ "scheda": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900"
+ ],
+ "agenda": [
+  "Agenda"
+ ],
+ "settimana": [
+  "Agenda",
+  "Settimana"
+ ],
+ "conti": [
+  "Contabilità"
+ ],
+ "fatture": [
+  "Contabilità",
+  "Fatture"
+ ],
+ "chef": [
+  "Chef"
+ ],
+ "ricetta": [
+  "Chef",
+  "Porridge cremoso"
+ ],
+ "cucina": [
+  "Chef",
+  "Porridge cremoso",
+  "Cucina"
+ ],
+ "ai": [
+  "Pino Citosi",
+  "Nuova visita",
+  "URBIOS AI",
+  "!600"
+ ],
+ "ai-ricetta": [
+  "Chef",
+  "URBIOS AI",
+  "!600"
+ ],
+ "t-home": [
+  "js:[...document.querySelectorAll('h3')].find(e=>/rifatto il look/.test(e.textContent))?.closest('[class*=rounded]')?.remove()"
+ ],
+ "t-agenda": [
+  "Agenda"
+ ],
+ "t-storico": [
+  "Pino Citosi"
+ ],
+ "t-misure": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500",
+  "Avanti"
+ ],
+ "t-dieta": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta"
+ ],
+ "t-scheda": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900"
+ ],
+ "t-riepilogo": [
+  "Pino Citosi",
+  "Storico",
+  "Apri il dettaglio della visita",
+  "!600"
+ ],
+ "t-visita": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500"
+ ],
+ "t-esami": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500",
+  "Esami",
+  "Organi"
+ ],
+ "t-analisi": [
+  "Pino Citosi",
+  "Storico",
+  "Apri il dettaglio della visita",
+  "!600",
+  "Analisi clinica avanzata",
+  "!2500"
+ ],
+ "t-menu": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900"
+ ],
+ "t-mostra": [
+  "Pino Citosi",
+  "Storico",
+  "Mostra al paziente",
+  "!600"
+ ],
+ "t-settimana": [
+  "Agenda",
+  "Dicembre",
+  "!600"
+ ],
+ "t-conti": [
+  "Altro",
+  "Contabilità"
+ ],
+ "t-fatture": [
+  "Altro",
+  "Contabilità",
+  "Fatture"
+ ],
+ "t-chef": [
+  "Altro",
+  "Chef"
+ ],
+ "t-ricetta": [
+  "Altro",
+  "Chef",
+  "Porridge cremoso"
+ ],
+ "t-cucina": [
+  "Altro",
+  "Chef",
+  "Porridge cremoso",
+  "Cucina",
+  "js:const x=[...document.querySelectorAll('body *')].filter(e=>getComputedStyle(e).position==='fixed'&&e.offsetHeight>800&&/leggero bollore/.test(e.innerText)).pop();if(x)x.style.paddingTop='48px'"
+ ],
+ "t-ai": [
+  "Pino Citosi",
+  "Nuova visita",
+  "URBIOS AI",
+  "!600"
+ ],
+ "t-ai-ricetta": [
+  "Altro",
+  "Chef",
+  "URBIOS AI",
+  "!600"
+ ],
+ "t-esercizio": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Panca piana",
+  "!500"
+ ],
+ "grammi": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Sistema i grammi",
+  "!500"
+ ],
+ "t-grammi": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Sistema i grammi",
+  "!500"
+ ],
+ "nutrienti": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Analisi nutrienti",
+  "!600"
+ ],
+ "t-nutrienti": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Analisi nutrienti",
+  "!600"
+ ],
+ "indici": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Analisi nutrienti",
+  "Indici",
+  "!600"
+ ],
+ "t-indici": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Analisi nutrienti",
+  "Indici",
+  "!600"
+ ],
+ "indice": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Analisi nutrienti",
+  "Indici",
+  "!600",
+  "Mediterranea",
+  "!500"
+ ],
+ "t-indice": [
+  "Pino Citosi",
+  "Storico",
+  "Piano dieta",
+  "Modifica la dieta",
+  "!900",
+  "Analisi nutrienti",
+  "Indici",
+  "!600",
+  "Mediterranea",
+  "!500"
+ ],
+ "catalogo": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Scegli dal catalogo",
+  "!600",
+  "js:const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Petto'));Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,[...s.options].find(o=>o.text==='Petto').value);s.dispatchEvent(new Event('change',{bubbles:true}))",
+  "!1200"
+ ],
+ "t-catalogo": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Scegli dal catalogo",
+  "!600",
+  "js:const s=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.text==='Petto'));Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,[...s.options].find(o=>o.text==='Petto').value);s.dispatchEvent(new Event('change',{bubbles:true}))",
+  "!1200"
+ ],
+ "cambia": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Cambia",
+  "!1500"
+ ],
+ "t-cambia": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Panca piana",
+  "!600",
+  "Cambia",
+  "!1500"
+ ],
+ "movimento": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "3D",
+  "!3000"
+ ],
+ "t-movimento": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Panca piana",
+  "!600",
+  "3D",
+  "!3000"
+ ],
+ "errore": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "3D",
+  "!3000",
+  "Errori comuni",
+  "!2500"
+ ],
+ "t-errore": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Panca piana",
+  "!600",
+  "3D",
+  "!3000",
+  "Errori comuni",
+  "!2500"
+ ],
+ "muscoli": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Muscoli",
+  "!900"
+ ],
+ "t-muscoli": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Scheda di allenamento",
+  "!900",
+  "Panca piana",
+  "!600",
+  "Muscoli",
+  "!900"
+ ],
+ "referto": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500",
+  "Esami",
+  "js:const r=[\"Laboratorio Analisi, referto di esempio\", \"Paziente: CITOSI PINO\", \"Data prelievo: 22/12/2026\", \"Glicemia 92 mg/dL 70 - 100\", \"Emoglobina glicata 36 mmol/mol 20 - 42\", \"Colesterolo totale 188 mg/dL 0 - 200\", \"Colesterolo HDL 52 mg/dL 40 - 90\", \"Colesterolo LDL 112 mg/dL 0 - 130\", \"Trigliceridi 118 mg/dL 0 - 150\", \"Creatinina 0.94 mg/dL 0.70 - 1.20\", \"AST 24 U/L 0 - 40\", \"ALT 31 U/L 0 - 41\", \"TSH 1.85 mUI/L 0.27 - 4.20\", \"Ferritina 124 ng/mL 30 - 400\"],t='BT /F1 11 Tf 16 TL 50 780 Td '+r.map(x=>'('+x+') Tj T*').join(' ')+' ET',p='%PDF-1.4\\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\\n4 0 obj<</Length '+t.length+'>>stream\\n'+t+'\\nendstream endobj\\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\\ntrailer<</Root 1 0 R>>',d=new DataTransfer();d.items.add(new File([p],'referto.pdf',{type:'application/pdf'}));const i=document.querySelector('input[type=file][accept*=pdf]');i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}))",
+  "!2500"
+ ],
+ "t-referto": [
+  "Pino Citosi",
+  "Nuova visita",
+  "Visita di controllo",
+  "!500",
+  "Esami",
+  "js:const r=[\"Laboratorio Analisi, referto di esempio\", \"Paziente: CITOSI PINO\", \"Data prelievo: 22/12/2026\", \"Glicemia 92 mg/dL 70 - 100\", \"Emoglobina glicata 36 mmol/mol 20 - 42\", \"Colesterolo totale 188 mg/dL 0 - 200\", \"Colesterolo HDL 52 mg/dL 40 - 90\", \"Colesterolo LDL 112 mg/dL 0 - 130\", \"Trigliceridi 118 mg/dL 0 - 150\", \"Creatinina 0.94 mg/dL 0.70 - 1.20\", \"AST 24 U/L 0 - 40\", \"ALT 31 U/L 0 - 41\", \"TSH 1.85 mUI/L 0.27 - 4.20\", \"Ferritina 124 ng/mL 30 - 400\"],t='BT /F1 11 Tf 16 TL 50 780 Td '+r.map(x=>'('+x+') Tj T*').join(' ')+' ET',p='%PDF-1.4\\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\\n4 0 obj<</Length '+t.length+'>>stream\\n'+t+'\\nendstream endobj\\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\\ntrailer<</Root 1 0 R>>',d=new DataTransfer();d.items.add(new File([p],'referto.pdf',{type:'application/pdf'}));const i=document.querySelector('input[type=file][accept*=pdf]');i.files=d.files;i.dispatchEvent(new Event('change',{bubbles:true}))",
+  "!2500"
+ ],
+ "biva": [
+  "Pino Citosi",
+  "Storico",
+  "Apri il dettaglio della visita",
+  "!900",
+  "Analisi clinica avanzata",
+  "!2500",
+  "js:[...document.querySelectorAll('h3,h4,p,span,div')].filter(x=>/^Bioimpedenza/.test(x.textContent.trim())&&x.children.length<3&&x.getClientRects().length).pop().scrollIntoView({block:'start'})",
+  "!600"
+ ],
+ "t-biva": [
+  "Pino Citosi",
+  "Storico",
+  "Apri il dettaglio della visita",
+  "!900",
+  "js:document.querySelector('.bv-g').scrollIntoView({block:'start'})",
+  "!600"
+ ]
+}

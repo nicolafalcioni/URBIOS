@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-patient/
+dist-vetrina/
+dist-lab/
+_site/
+.DS_Store

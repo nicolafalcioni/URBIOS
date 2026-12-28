@@ -1,0 +1,71 @@
+/* ===== La pagina di un esercizio in 3D (Pagina3D.jsx), uguale nell'app paziente e nel programma ===== */
+.e3.e3.e3 { position: fixed; inset: 0; z-index: 30000; display: block; overflow: hidden; outline: none; color: #17181B; font-family: inherit; text-align: center; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; animation: e3-entra .28s ease-out; }
+/* bianco pieno, senza sfumature né vetro: sotto non si disegna più niente */
+.e3.e3.e3.e3.e3 > .pt-ov-back { position: absolute; inset: 0; background: rgb(255,255,255); opacity: 1; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@keyframes e3-entra { from { opacity: 0; transform: translateY(18px); } }
+.e3-tela { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .45s; touch-action: none; cursor: grab; outline: none; }
+.e3-tela:active { cursor: grabbing; }
+.is-pronto .e3-tela { opacity: 1; }
+
+.e3-su { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--sat, env(safe-area-inset-top, 0px)) + 18px) 24px 8px; pointer-events: none; background: linear-gradient(#fff 55%, rgba(255,255,255,0)); }
+.e3-su h2 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -.035em; color: #17181B; text-wrap: balance; }
+
+/* i comandi stanno sul bianco che sfuma: niente fascia, il corpo ci passa dietro */
+.e3-giu { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 0 calc(env(safe-area-inset-bottom, 0px) + 14px); pointer-events: none; background: linear-gradient(rgba(255,255,255,0), #fff 34px); }
+.e3-giu button, .e3-giu input, .e3-voci { pointer-events: auto; }
+.e3 button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.e3 button:focus-visible, .e3-barra:focus-visible { outline: 2px solid #17181B; outline-offset: 3px; }
+.e3-comandi { opacity: 0; transition: opacity .35s; }
+.is-pronto .e3-comandi { opacity: 1; }
+
+/* muscoli o errori: parole da toccare, in fila; scorrono di lato se non ci stanno */
+.e3-voci { display: flex; justify-content: safe center; gap: 4px; padding: 0 18px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); animation: e3-voci .3s ease-out; }
+.e3-voci::-webkit-scrollbar { display: none; }
+@keyframes e3-voci { from { opacity: 0; transform: translateY(6px); } }
+.e3 .e3-voci button { flex: none; position: relative; min-height: 48px; padding: 0 12px; border: 0; background: none; color: #4C4E58; font-size: 17px; font-weight: 500; letter-spacing: -.01em; white-space: nowrap; }
+.e3 .e3-voci button::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 8px; height: 3px; border-radius: 2px; background: #9DC400; transform: scaleX(0); transition: transform .25s; }
+.e3 .e3-voci button.is-errore::after { background: #E5342B; }
+.e3 .e3-voci button[aria-pressed=true] { color: #17181B; font-weight: 700; }
+.e3 .e3-voci button[aria-pressed=true]::after { transform: none; }
+
+.e3-modo { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+.e3 .e3-modo button { min-height: 46px; padding: 0 20px; border: 0; border-radius: 999px; background: none; color: #4C4E58; font-size: 17px; font-weight: 600; transition: background .25s, color .25s; }
+.e3 .e3-modo button[aria-pressed=true] { background: #17181B; color: #fff; }
+
+/* il movimento, avanti e indietro col dito */
+.e3 .e3-barra { -webkit-appearance: none; appearance: none; display: block; width: min(460px, 100% - 56px); height: 44px; margin: 2px auto 0; padding: 0; border: 0; background: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; --qui: 0%; }
+.e3-barra::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #17181B var(--qui), rgba(23,24,27,.14) var(--qui)); }
+.e3-barra::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #17181B var(--qui), rgba(23,24,27,.14) var(--qui)); }
+.e3-barra::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9.5px; border: 0; border-radius: 50%; background: #17181B; box-shadow: 0 6px 14px -5px rgba(23,24,27,.6); }
+.e3-barra::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: #17181B; }
+
+.e3-tasti { display: grid; grid-template-columns: 1fr 1fr 96px 1fr 1fr; align-items: center; justify-items: center; width: min(460px, 100% - 20px); margin: 4px auto 0; }
+.e3-tasti > :only-child { grid-column: 3; }
+.e3 .e3-lato { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: #17181B; }
+.e3-lato i { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 12px 24px -14px rgba(23,24,27,.5), inset 0 0 0 1px rgba(23,24,27,.07); transition: scale .15s; }
+.e3-lato:last-child i { background: #D9FD38; }   /* Chiudi */
+.e3-lato span { font-size: 13px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; color: #4C4E58; white-space: nowrap; }
+.e3 .e3-via { width: 80px; height: 80px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #17181B; color: #D9FD38; box-shadow: 0 18px 30px -12px rgba(23,24,27,.6), inset 0 2px 0 rgba(255,255,255,.22); transition: scale .15s; }
+.e3 button:active:not(:disabled) > i, .e3 .e3-via:active { scale: .92; }
+.e3 .e3-tasti button:disabled { opacity: .35; cursor: default; }
+
+/* le due figure ferme, mentre il 3D arriva o quando non può partire */
+.e3-foto { position: absolute; left: 24px; right: 24px; top: 40%; max-width: 520px; margin: 0 auto; aspect-ratio: 3 / 2; transform: translateY(-50%); border-radius: 26px; overflow: hidden; }
+.e3-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.e3-foto.is-mossa img + img { animation: e3-mossa 2.6s ease-in-out infinite; }
+@keyframes e3-mossa { 0%, 38% { opacity: 0; } 52%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+/* il movimento in un riquadro (Anteprima3D.jsx). La figura ferma compare solo se il 3D tarda */
+.a3 { position: absolute; inset: 0; display: block; pointer-events: none; }
+.a3 > * { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s; }
+.a3 > img { object-fit: contain; animation: a3-tardi .3s .7s backwards; }
+.a3 > canvas, .a3.is-pronto > img { opacity: 0; }
+.a3.is-pronto > canvas { opacity: 1; }
+@keyframes a3-tardi { from { opacity: 0; } }
+
+@media (max-height: 700px) { .e3-su h2 { font-size: 24px; } .e3 .e3-via { width: 70px; height: 70px; } .e3 .e3-voci button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) {
+    .e3.e3.e3, .e3-voci { animation: none; }
+    .e3-tela, .e3-comandi, .e3 .e3-voci button::after { transition: none; }
+    .e3-foto.is-mossa { aspect-ratio: 3 / 4; } .e3-foto.is-mossa img { height: 50%; } .e3-foto.is-mossa img + img { top: 50%; animation: none; }
+}

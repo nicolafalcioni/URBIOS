@@ -1,0 +1,483 @@
+/* ============================================================
+   ASPETTO "VETRO"
+   Pannelli di vetro smerigliato su un fondo pastello sfumato (bianco, giallo, lilla),
+   caratteri di sistema Apple (SF Pro) sottili nei titoli, angoli molto morbidi.
+   Come nelle linee guida Apple il contenuto usa i MATERIALI standard
+   (vetro smerigliato senza riflessi, più opaco dove c'è molto testo); il Liquid Glass lucido è riservato
+   a barre e controlli: vedi vetro-liquid.css.
+   Tutto vale SOLO con <html data-look="vetro">: senza l'attributo l'app resta classica.
+   Il Centro stampa (.pc-*) è escluso: i fogli A4 restano carta bianca.
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600;700&display=swap');
+
+html[data-look='vetro'] {
+    --ink: #17181B;
+    --paper: #FFFFFF;
+    --surface: rgba(255, 255, 255, 0.62);
+    --soft: rgba(255, 255, 255, 0.55);
+    --line: rgba(23, 24, 27, 0.07);
+    --muted: #7B7871;
+    --accent: #5B57D9;
+    --ok: #3E9A5E;
+    --warn: #FFE600;
+    --bad: #D2493F;
+
+    --v-lime: #FFE600;
+    --v-lilac: #C9C3F2;
+    --v-edge: rgba(255, 255, 255, 0.85);
+    --v-blur: blur(22px) saturate(1.5);
+    /* materiali del contenuto: regular per pannelli e card, thick per fogli e testi lunghi */
+    --v-material: rgba(255, 255, 255, 0.66);
+    --v-material-thick: rgba(255, 255, 255, 0.84);
+    --v-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.2);
+    --v-shadow-hi: 0 26px 60px -20px rgba(0, 0, 0, 0.3);
+    --v-bg:
+        var(--bordi, linear-gradient(transparent, transparent)),
+        radial-gradient(52vmax 44vmax at 92% -8%, rgba(255, 230, 0, 0.85), transparent 64%),
+        radial-gradient(46vmax 42vmax at -10% 30%, rgba(186, 178, 240, 0.9), transparent 62%),
+        radial-gradient(50vmax 40vmax at 72% 110%, rgba(186, 178, 240, 0.6), transparent 62%),
+        radial-gradient(32vmax 28vmax at 16% 100%, rgba(255, 230, 0, 0.45), transparent 62%),
+        linear-gradient(#FFFFFF, #FFFFFF);
+}
+
+/* telefono: stesso vetro, col verde fluo al posto del giallo */
+@media (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
+    html[data-look='vetro']:not([data-area='lab']) {
+        --v-bg:
+            var(--bordi, linear-gradient(transparent, transparent)),
+            radial-gradient(52vmax 44vmax at 92% -8%, rgba(216, 253, 56, 0.8), transparent 64%),
+            radial-gradient(46vmax 42vmax at -10% 30%, rgba(186, 178, 240, 0.9), transparent 62%),
+            radial-gradient(50vmax 40vmax at 76% 110%, rgba(186, 178, 240, 0.6), transparent 62%),
+            radial-gradient(32vmax 28vmax at 12% 100%, rgba(216, 253, 56, 0.4), transparent 62%),
+            linear-gradient(#FFFFFF, #FFFFFF);
+    }
+    html[data-look='vetro'] body .start-wrap.start-wrap.start-wrap,
+    html[data-look='vetro'] body .wv { background: var(--v-bg) !important; }
+    html[data-look='vetro'] body .st-home:not(.st-new) .st-carta:nth-of-type(2) { border: 1px solid rgba(23, 24, 27, 0.12); }
+}
+
+/* telefono nel browser: Safari riempie di bianco le fasce sopra (Dynamic Island) e sotto la pagina, e lì non
+   si può disegnare. Il fondo sfuma nel bianco ai due bordi, così non si vede lo stacco. Da app installata
+   la pagina arriva fino in cima e non serve. */
+@media (display-mode: browser) and (max-width: 639px), (display-mode: browser) and (orientation: landscape) and (max-height: 500px) {
+    html[data-look='vetro'] {
+        --bordi: linear-gradient(180deg, #FFFFFF, rgba(255, 255, 255, 0) 90px, rgba(255, 255, 255, 0) calc(100% - 90px), #FFFFFF);
+    }
+    /* le tessere in fondo a «Dove vuoi lavorare»: un'ombra lunga finirebbe oltre il bordo, tagliata di netto */
+    html[data-look='vetro'] body .mode-select .home-list .patient-row.patient-row { box-shadow: 0 2px 10px rgba(18, 19, 23, 0.1); }
+}
+
+/* app aperta dall'icona: iOS può lasciare in fondo una striscia bianca dove non si disegna. Il fondo sfuma
+   nel bianco prima di arrivarci, così non si vede lo stacco */
+@media (display-mode: standalone) and (max-width: 639px) {
+    html[data-look='vetro'] {
+        --bordi: linear-gradient(180deg, rgba(255, 255, 255, 0) calc(100% - 150px), #FFFFFF calc(100% - 40px));
+    }
+}
+
+/* --- Fondo e caratteri --- */
+html[data-look='vetro'] body {
+    background: var(--v-bg) fixed;
+    background-color: var(--paper); /* Safari lo usa per le fasce sopra, sotto e ai lati */
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Outfit', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    color: var(--ink);
+}
+html[data-look='vetro'] body :is(.font-sans, button, input, select, textarea):not(.pc-main *) {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Outfit', 'Inter', 'Helvetica Neue', Arial, sans-serif;
+}
+html[data-look='vetro'] body :is(.bg-\[var\(--paper\)\], .m-shell, .start-wrap, .sp-root .sp-foglio):not(.pc-main *) {
+    background: var(--v-bg) fixed;
+}
+/* un fondo solo: un riquadro dentro un altro non lo ridisegna. iOS non tiene `fixed`, quindi ogni riquadro lo
+   ridipingeva con le sue misure e ai lati della barra in basso si vedeva lo stacco */
+html[data-look='vetro'] body :is(.bg-\[var\(--paper\)\], .m-shell) :is(.m-shell:not(.fixed), .h-full.bg-\[var\(--paper\)\]):not(.pc-main *) {
+    background: transparent;
+}
+/* granulosità leggerissima sopra il fondo, come nelle foto sfocate */
+html[data-look='vetro'] body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.05;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+html[data-look='vetro'] #root { position: relative; z-index: 1; }
+
+/* titoli: grandi e sottili */
+html[data-look='vetro'] .display,
+html[data-look='vetro'] .m-large h1 {
+    font-weight: 300;
+    letter-spacing: -0.03em;
+}
+html[data-look='vetro'] h1,
+html[data-look='vetro'] h2 { font-weight: 400; letter-spacing: -0.02em; }
+html[data-look='vetro'] .font-bold { font-weight: 600; }
+html[data-look='vetro'] .font-black,
+html[data-look='vetro'] .font-extrabold { font-weight: 700; }
+
+/* --- Superfici di vetro --- */
+html[data-look='vetro'] body :is(.bg-white, .panel, .patient-row, .m-group, .m-empty, .sheet):not(.pc-main *) {
+    background: var(--v-material);
+    -webkit-backdrop-filter: var(--v-blur);
+    backdrop-filter: var(--v-blur);
+    border-color: var(--v-edge);
+    box-shadow: var(--v-shadow);
+}
+html[data-look='vetro'] body :is(.bg-gray-50, .bg-gray-100, .bg-\[\#F7F7F5\]):not(.pc-main *) {
+    background: rgba(255, 255, 255, 0.42);
+}
+html[data-look='vetro'] body :is(.border-gray-100, .border-gray-200, .border-\[color\:var\(--line\)\]):not(.pc-main *) {
+    border-color: rgba(23, 24, 27, 0.06);
+}
+html[data-look='vetro'] body :is(.shadow-sm, .shadow, .shadow-md):not(.pc-main *) { box-shadow: var(--v-shadow); }
+html[data-look='vetro'] body :is(.shadow-lg, .shadow-xl, .shadow-2xl):not(.pc-main *) { box-shadow: var(--v-shadow-hi); }
+
+/* angoli più morbidi */
+html[data-look='vetro'] body .rounded-xl:not(.pc-main *) { border-radius: 18px; }
+html[data-look='vetro'] body .rounded-2xl:not(.pc-main *) { border-radius: 26px; }
+html[data-look='vetro'] body .rounded-3xl:not(.pc-main *) { border-radius: 34px; }
+html[data-look='vetro'] .panel { border-radius: 28px; padding: 22px; }
+
+/* intestazione della scheda paziente e barre fisse (livello di navigazione):
+   niente divisori netti, l'effetto bordo di scorrimento sfoca il contenuto che passa sotto */
+html[data-look='vetro'] .bg-\[var\(--paper\)\]\/90,
+html[data-look='vetro'] .visit-bar,
+html[data-look='vetro'] .m-nav {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.5));
+    -webkit-backdrop-filter: var(--v-blur);
+    backdrop-filter: var(--v-blur);
+    border-color: transparent;
+    box-shadow: 0 10px 18px -16px rgba(0, 0, 0, 0.35);
+}
+/* barra dei passi / Dieta-Training: nessun velo, solo sfocatura di ciò che scorre sotto */
+html[data-look='vetro'] .vw-steps {
+    background: transparent;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-color: transparent;
+    box-shadow: none;
+}
+/* le barre del wizard stanno nella colonna centrale: i lati sfumano invece di finire a taglio netto */
+html[data-look='vetro'] :is(.vw-steps, .visit-bar) {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+
+/* sul telefono la colonna è tutto lo schermo: la sfumatura ai lati mangiava la «D» di Dieta */
+@media (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
+    html[data-look='vetro'] :is(.vw-steps, .visit-bar) { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* --- AGENDA: fondo trasparente (si vede il fondo sfumato), pannelli e pillole di vetro --- */
+html[data-look='vetro'] .ag-wrap { background: transparent; }
+html[data-look='vetro'] body :is(.ag-card, .ag-main, .agm-cal, .agm-empty) {
+    background: var(--v-material);
+    -webkit-backdrop-filter: var(--v-blur);
+    backdrop-filter: var(--v-blur);
+    border-color: var(--v-edge);
+    box-shadow: var(--v-shadow);
+}
+html[data-look='vetro'] .ag-card { border-radius: 26px; padding: 18px; }
+html[data-look='vetro'] .ag-main { border-radius: 28px; padding: 20px; }
+html[data-look='vetro'] .ag-sheet { background: var(--v-material-thick); -webkit-backdrop-filter: var(--v-blur); backdrop-filter: var(--v-blur); border: 1px solid var(--v-edge); border-radius: 30px; }
+html[data-look='vetro'] .ag-work { background: rgba(255, 255, 255, 0.55); }
+html[data-look='vetro'] body :is(.ag-icon, .ag-places button:not(.on), .ag-chips button:not(.on), .ag-slotctl) { background: rgba(255, 255, 255, 0.7); border-color: var(--v-edge); }
+
+/* le finestre grandi (Smart Plot, ecc.) sono un solo vetro: le fasce bianche interne non ne aggiungono altro */
+html[data-look='vetro'] body .rounded-\[2rem\].bg-white > :is(.bg-white, .bg-gray-50\/50) {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+}
+html[data-look='vetro'] body .rounded-\[2rem\].bg-white { background: var(--v-material-thick); }
+
+/* piani Dieta e Training: le card dei passi sono vetro, non bianco pieno */
+html[data-look='vetro'] body .dg-card {
+    background: var(--v-material);
+    -webkit-backdrop-filter: var(--v-blur);
+    backdrop-filter: var(--v-blur);
+    border-color: var(--v-edge);
+    box-shadow: var(--v-shadow);
+    border-radius: 26px;
+}
+
+/* .fld-label azzera il margine superiore e batte le utility mt-*: qui lo spazio tra un campo e l'etichetta successiva torna quello previsto */
+html[data-look='vetro'] .fld-label.mt-3 { margin-top: 12px; }
+html[data-look='vetro'] .fld-label.mt-4 { margin-top: 16px; }
+html[data-look='vetro'] .fld-label.mt-5 { margin-top: 20px; }
+
+/* sotto-finestre di Dieta e Training (Misure, Libro, Strumenti...): vetro smerigliato invece di carta piena */
+html[data-look='vetro'] body :is(.dg-modal, .t-modal-card, .modal-window, .sr-modal) {
+    background: rgba(255, 255, 255, 0.34);
+    -webkit-backdrop-filter: blur(40px) saturate(1.9);
+    backdrop-filter: blur(40px) saturate(1.9);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.35);
+}
+html[data-look='vetro'] .t-modal-card h3 { font-weight: 600 !important; letter-spacing: -0.01em; }
+html[data-look='vetro'] body :is(.dg-overlay, .t-modal-overlay, .modal-backdrop) { background: rgba(255, 255, 255, 0.12); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+/* fogli, menu a tendina, schede flottanti e vista Cucina di Chef: vetro colorato, non carta piena */
+html[data-look='vetro'] body :is(.sheet, .vd-sheet, .ch-pop, .ch-sc) { background: rgba(255, 255, 255, 0.55) !important; -webkit-backdrop-filter: blur(40px) saturate(1.9) !important; backdrop-filter: blur(40px) saturate(1.9) !important; border-color: rgba(255, 255, 255, 0.7); }
+html[data-look='vetro'] body .ch-cook { background: var(--v-bg) fixed; }
+html[data-look='vetro'] body .ch-ed .ch-top, html[data-look='vetro'] body .ch-mbox-foot { background: rgba(255, 255, 255, 0.4); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+
+/* --- Campi --- */
+html[data-look='vetro'] .fld {
+    background: rgba(255, 255, 255, 0.55);
+    border-color: rgba(255, 255, 255, 0.9);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) inset, 0 0 0 1px rgba(23, 24, 27, 0.06) inset;
+    font-weight: 400;
+}
+/* su fogli e finestre bianche il campo si distingue con un velo */
+html[data-look='vetro'] :is(.sheet, .ag-sheet, .bg-white, .panel) .fld:not(:focus) { background: rgba(23, 24, 27, 0.04); }
+html[data-look='vetro'] :is(.sheet, .ag-sheet, .bg-white, .panel) .fld:not(:placeholder-shown):not(:focus) { background: rgba(23, 24, 27, 0.055); }
+html[data-look='vetro'] .fld:not(:placeholder-shown):not(:focus) { background: rgba(255, 255, 255, 0.7); }
+html[data-look='vetro'] .fld:hover { border-color: #fff; }
+html[data-look='vetro'] .fld:focus {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 5px rgba(255, 230, 0, 0.45);
+}
+html[data-look='vetro'] .fld-label { font-weight: 400; letter-spacing: 0.02em; }
+html[data-look='vetro'] .m-search input { background: rgba(255, 255, 255, 0.55); border-radius: 999px; }
+
+
+/* --- HOME (desktop): barra a pillola di vetro, titolo gigante sottile, pazienti in griglia di card --- */
+/* la barra è navigazione: Liquid Glass vero (variabili --vl-* in vetro-liquid.css) */
+html[data-look='vetro'] .home-bar {
+    padding: 8px 8px 8px 22px;
+    border-radius: 999px;
+    background: var(--vl-fill);
+    border: 0;
+    -webkit-backdrop-filter: var(--vl-filter);
+    backdrop-filter: var(--vl-filter);
+    box-shadow: var(--vl-rim), var(--vl-drop-hi);
+}
+html[data-look='vetro'] .home-quiet { font-weight: 400; color: #5E5C57; }
+html[data-look='vetro'] .home-quiet:hover { background: rgba(255, 255, 255, 0.85); }
+html[data-look='vetro'] .home-title h1 { font-size: clamp(52px, 8vw, 84px); line-height: 0.95; }
+html[data-look='vetro'] .home-title p { font-size: 15px; }
+
+@media (min-width: 640px) and (min-height: 501px) {
+    html[data-look='vetro'] .home-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 14px;
+    }
+    html[data-look='vetro'] .home-list > .panel,
+    html[data-look='vetro'] .home-list > p { grid-column: 1 / -1; }
+    html[data-look='vetro'] .home-list .patient-row {
+        position: relative;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 18px;
+        min-height: 178px;
+        padding: 20px;
+        border-radius: 30px;
+    }
+    html[data-look='vetro'] .home-list .patient-row > .min-w-0 { flex: none; width: 100%; margin-top: auto; }
+    html[data-look='vetro'] .home-list .patient-row > .min-w-0 > span:first-child { font-size: 19px; font-weight: 400; }
+    html[data-look='vetro'] .home-list .patient-row > .ph-arrow-right {
+        position: absolute;
+        top: 22px;
+        right: 22px;
+        transform: rotate(-45deg);
+    }
+    html[data-look='vetro'] .home-list .patient-row:hover > .ph-arrow-right { transform: rotate(-45deg) translate(2px, 0); }
+    html[data-look='vetro'] .home-list .patient-row > .sm\:flex {
+        position: absolute;
+        top: 70px;
+        left: 20px;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+}
+html[data-look='vetro'] .patient-row:hover {
+    transform: translateY(-3px);
+    border-color: #fff;
+    box-shadow: var(--v-shadow-hi);
+}
+html[data-look='vetro'] .patient-avatar,
+html[data-look='vetro'] .m-avatar {
+    background: radial-gradient(circle at 35% 30%, #F2F7A0, var(--v-lime) 60%, #C9D22F);
+    color: var(--ink);
+    font-weight: 500;
+    box-shadow: 0 0 0 6px rgba(23, 24, 27, 0.06), 0 6px 18px -6px rgba(160, 170, 20, 0.7);
+}
+html[data-look='vetro'] .patient-row:hover .patient-avatar { background: var(--ink); color: var(--v-lime); }
+html[data-look='vetro'] .ex-badge { background: rgba(201, 195, 242, 0.6); color: #3F3A9E; }
+
+/* --- Fogli e finestre --- */
+html[data-look='vetro'] .sheet-back {
+    background: rgba(255, 255, 255, 0.1);
+    -webkit-backdrop-filter: blur(10px) saturate(1.3);
+    backdrop-filter: blur(10px) saturate(1.3);
+}
+/* `body` alza la specificità: senza, vince il materiale "regular" delle superfici e il foglio resta grigio sopra lo scrim */
+html[data-look='vetro'] body .sheet:not(.pc-main *) {
+    background: rgba(255, 255, 255, 0.5);
+    -webkit-backdrop-filter: blur(40px) saturate(1.9);
+    backdrop-filter: blur(40px) saturate(1.9);
+    border: 1px solid var(--v-edge);
+    border-radius: 34px 34px 0 0;
+}
+@media (min-width: 640px) and (min-height: 501px) {
+    html[data-look='vetro'] .sheet { border-radius: 34px; }
+}
+/* finestre di dialogo sopra lo scrim scuro (Esci, Smart Plot…): materiale spesso, altrimenti il vetro leggero diventa grigio */
+html[data-look='vetro'] body .fixed .bg-white.shadow-2xl:not(.pc-main *) { background: rgba(255, 255, 255, 0.55); }
+html[data-look='vetro'] .bg-black\/50 { background: rgba(0, 0, 0, 0.22); }
+
+/* impostazioni */
+html[data-look='vetro'] .set-side { border-radius: 18px; }
+html[data-look='vetro'] .set-side.on { background: rgba(255, 255, 255, 0.9); box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.08), 0 4px 12px -4px rgba(0, 0, 0, 0.2); }
+
+/* --- TELEFONO (la barra delle sezioni è in vetro-liquid.css) --- */
+html[data-look='vetro'] .m-group { border-radius: 26px; }
+html[data-look='vetro'] .m-row-title { font-weight: 500; }
+html[data-look='vetro'] .m-row-body { border-bottom-color: rgba(23, 24, 27, 0.06); }
+html[data-look='vetro'] .m-empty { border-radius: 30px; }
+html[data-look='vetro'] .m-empty-mark { background: var(--v-lime); }
+html[data-look='vetro'] .m-large h1 { font-size: 44px; }
+
+/* testi grigi caldi, scuri abbastanza da restare leggibili sopra il vetro (come le etichette "vibrant") */
+html[data-look='vetro'] .text-gray-400 { color: #8C887F; }
+html[data-look='vetro'] .text-gray-500 { color: #726F68; }
+html[data-look='vetro'] .text-gray-300 { color: #A6A299; }
+
+/* ---------- accessibilità ---------- */
+/* Riduci trasparenza: superfici opache, nessuna sfocatura */
+@media (prefers-reduced-transparency: reduce) {
+    html[data-look='vetro'] body :is(.bg-white, .panel, .patient-row, .m-group, .m-empty, .sheet, .home-bar, .vw-steps, .visit-bar, .bg-\[var\(--paper\)\]\/90):not(.pc-main *) {
+        background: rgba(255, 255, 255, 0.97);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+    html[data-look='vetro'] .fld { background: #fff; }
+}
+/* Aumenta contrasto: bordi visibili e testi secondari più scuri */
+@media (prefers-contrast: more) {
+    html[data-look='vetro'] {
+        --muted: #55524C;
+        --line: rgba(23, 24, 27, 0.3);
+        --v-material: rgba(255, 255, 255, 0.92);
+        --v-material-thick: rgba(255, 255, 255, 0.97);
+    }
+    html[data-look='vetro'] body :is(.bg-white, .panel, .patient-row, .m-group, .m-empty, .sheet, .home-bar):not(.pc-main *) { border: 1px solid rgba(23, 24, 27, 0.35); }
+    html[data-look='vetro'] .fld { border-color: rgba(23, 24, 27, 0.45); background: #fff; }
+    html[data-look='vetro'] :is(.text-gray-300, .text-gray-400, .text-gray-500) { color: #55524C; }
+}
+/* Riduci movimento: le card non si sollevano */
+@media (prefers-reduced-motion: reduce) {
+    html[data-look='vetro'] .patient-row:hover { transform: none; }
+}
+
+/* tinta colorata (lilla, giallo) sulle finestre di vetro: il colore c'è anche dove lo sfondo dietro è bianco */
+html[data-look='vetro'] body :is(.dg-modal, .t-modal-card, .modal-window, .sr-modal, .sheet, .vd-sheet, .ch-pop, .ch-sc):not(.pc-main *) {
+    background-image: linear-gradient(160deg, rgba(201, 195, 242, 0.42) 0%, rgba(255, 230, 0, 0.16) 52%, rgba(201, 195, 242, 0.3) 100%);
+}
+
+/* Leggibilità: le finestre con testo sono quasi opache. Dentro uno sfondo già sfocato (.vd-back, .modal-backdrop…)
+   il backdrop-filter del foglio non agisce, quindi con un vetro leggero la pagina sotto si legge attraverso */
+html[data-look='vetro'] body :is(.dg-modal, .t-modal-card, .modal-window, .sr-modal, .sheet, .vd-sheet, .ch-pop, .ch-sc):not(.pc-main *),
+html[data-look='vetro'] body .fixed .bg-white.shadow-2xl:not(.pc-main *) {
+    --muted: #66635D;
+    --line: rgba(23, 24, 27, 0.11);
+    background-color: rgba(255, 255, 255, 0.94) !important;
+}
+/* le card dentro la finestra si staccano dal fondo con un velo, non con altro bianco */
+html[data-look='vetro'] body .vd-sheet { --surface: rgba(23, 24, 27, 0.035); }
+
+/* --- Piani (allenamento e dieta): niente widget laterali, il contenuto usa tutta la larghezza --- */
+@media (min-width: 640px) {
+    html[data-look='vetro'] body:has(.dg-body[data-step]) :is(.wd-dock.patient, .vw-widgets) { display: none; }
+    html[data-look='vetro'] body .wd-padded:has(.dg-body[data-step]) { padding-left: 0 !important; padding-right: 0 !important; }
+}
+@media (min-width: 1180px) {
+    html[data-look='vetro'] body .dg-root:has(.dg-body[data-step]) { max-width: none; padding-left: 16px; padding-right: 16px; }
+    html[data-look='vetro'] body .dg-body[data-step] .max-w-3xl:not(.gs-grid) { max-width: none; }
+    /* obiettivo: le schede su due colonne */
+    html[data-look='vetro'] body .dg-body[data-step='setup'] .max-w-3xl.dg-in { columns: 2; column-gap: 16px; }
+    html[data-look='vetro'] body .dg-body[data-step='setup'] .max-w-3xl.dg-in > * { break-inside: avoid; margin-top: 0; margin-bottom: 16px; }
+    html[data-look='vetro'] body .dg-body[data-step='setup'] .max-w-3xl.dg-in > .dg-foot { column-span: all; }
+}
+/* --- Piani: anche la barra dei passi va da un bordo all'altro, allineata al contenuto --- */
+@media (min-width: 1180px) {
+    html[data-look='vetro'] body .vw-steps:has(.gb-steps) { padding-inline: 16px; }
+    html[data-look='vetro'] body .vw-steps > .max-w-5xl:has(.gb-steps) { max-width: none; }
+}
+/* «Dal paziente» aperto: due colonne ferme nello schermo, ognuna col suo scorrimento. La pagina non si muove, così le note restano lì */
+@media (min-width: 1200px) and (min-height: 501px) {
+    html[data-look='vetro'] body .dg-root:has(> .dg-body > .dp-lato) { padding-top: 12px; padding-bottom: 0; }
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato) { position: relative; grid-template-rows: minmax(0, 1fr); height: calc(100dvh - 170px); padding: 0; align-items: stretch; }
+    /* il margine negativo lascia posto ai numeri sulle schede e alle ombre, che altrimenti verrebbero tagliati */
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > div { grid-row: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; --dg-sticky-top: 0px; margin: 40px 0 0 -14px; padding: 14px 4px 12px 14px; }
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato):has(.tg-largo) > div { margin-top: 0; padding-top: 0; }
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > .dp-richiamo { position: absolute; right: 338px; top: 4px; margin: 0; z-index: 2; }
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > .dp-lato { grid-row: 1; position: static; max-height: none; min-height: 0; overflow-y: auto; }
+}
+/* --- Consegna: azioni e stato in alto, liste affiancate sotto, il più possibile senza scorrere --- */
+@media (min-width: 900px) {
+    html[data-look='vetro'] body .dg-root:has(.dg-body[data-step='deliver']) { padding-top: 10px; padding-bottom: 16px; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] { padding-bottom: 0; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .max-w-3xl.dg-in { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > * { margin: 0; min-width: 0; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > :is(p, div.grid, section:has(+ div.grid)) { flex: 0 0 100%; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > .dg-sub { order: -3; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > div.grid { order: -2; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    /* affiancati sono stretti: icona sopra, testo sotto su tutta la larghezza del riquadro, senza freccia */
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > div.grid > .dg-action { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px; min-width: 0; padding: 16px 14px; text-align: left; overflow-wrap: anywhere; hyphens: auto; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > div.grid > .dg-action > span { flex: none; width: 100%; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > div.grid > .dg-action > .ph-caret-right { display: none; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > section:has(+ div.grid) { order: -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 12px; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > section:has(+ div.grid) > * { margin: 0; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > .dg-hint { order: 1; }
+    /* liste compatte: se sono lunghe scorrono dentro la loro scheda */
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-in > section:not(:has(+ div.grid)) { flex: 1 1 360px; padding-block: 14px; max-height: max(220px, calc(100dvh - 430px)); overflow-y: auto; }
+    html[data-look='vetro'] body .dg-body[data-step='deliver'] .dg-row { padding-block: 6px; }
+}
+/* --- Scheda di allenamento in griglia: tutta la larghezza, in una schermata --- */
+@media (min-width: 640px) {
+    html[data-look='vetro'] body .dg-root:has(.tg-largo) { max-width: none; }
+    html[data-look='vetro'] body :is(.tg-largo, .tg-largo .max-w-3xl) { max-width: none; }
+    /* strumenti a cerchi sulla riga delle sedute */
+    html[data-look='vetro'] .tg-barra { display: flex; align-items: center; gap: 16px; }
+    html[data-look='vetro'] .tg-barra > .t-bleed { flex: 1; min-width: 0; }
+    html[data-look='vetro'] .tg-tondi { display: flex; gap: 8px; flex: none; }
+    html[data-look='vetro'] body .tg-tondo { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 1px solid var(--line); color: var(--ink); transition: background-color .2s, color .2s; }
+    html[data-look='vetro'] body .tg-tondo:hover { border-color: var(--ink); }
+    html[data-look='vetro'] body .tg-tondo.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+    /* una schermata sola: niente margini in fondo né piede (avanti e indietro sono già in alto), scorre solo la tabella */
+    html[data-look='vetro'] body .dg-root:has(.tg-largo) { padding-top: 12px; padding-bottom: 0; }
+    html[data-look='vetro'] body .dg-body:has(.tg-largo) { position: relative; padding-bottom: 0; }
+    html[data-look='vetro'] body .dg-body:has(.tg-largo) .dg-foot { display: none; }
+    html[data-look='vetro'] body .dg-body:has(.tg-largo) .dp-richiamo { position: absolute; right: 0; top: 10px; margin: 0; z-index: 2; }
+    /* con «Dal paziente» aperto il tasto resta alla stessa altezza e le schede non scendono: il pannello sta tutto a destra */
+    html[data-look='vetro'] body .dg-body:has(.tg-largo):has(> .dp-lato) .dp-richiamo { right: 338px; }
+    html[data-look='vetro'] body .tg-largo .t-grid-wrap { max-height: calc(100dvh - 290px); overflow: auto; }
+    html[data-look='vetro'] body .tg-largo .t-grid thead th { position: sticky; top: 0; z-index: 3; background: var(--paper); }
+    html[data-look='vetro'] body .tg-largo .t-grid thead th:first-child { z-index: 4; }
+}
+
+/* --- Dentro alle schede bianche il «morbido» bianco non si vedrebbe: tessere delle icone, etichette e scelte prendono un velo dell'accento --- */
+html[data-look='vetro'] body :is(.panel, .st-path:not(.is-hero), .st-plan, .sheet, .m-group):not(.pc-main *) { --soft: color-mix(in srgb, var(--accent) 7%, transparent); }
+
+/* --- Niente beige: tabella della dieta, esercizi e riquadri d'appoggio --- */
+html[data-look='vetro'] body .mt .mt-sum td { background: color-mix(in srgb, var(--accent) 4%, #fff); }
+html[data-look='vetro'] body .mt .mt-alt td { background: #fff; }
+html[data-look='vetro'] body :is(.dg-subs, .an-more, .dp-meal-head) { background: color-mix(in srgb, var(--accent) 4%, #fff); }
+html[data-look='vetro'] body .t-exercise-item { background: rgba(255, 255, 255, .72) !important; }
+
+/* --- Menù e scheda: sotto alla barra dei passi il contenuto comincia subito, senza una fascia vuota --- */
+@media (min-width: 1180px) {
+    html[data-look='vetro'] body .dg-root:has(> .dg-body:is([data-step='menu'], [data-step='program'])):not(:has(.tg-largo)):not(:has(> .dg-body > .dp-lato)) { padding-top: 6px; }
+    html[data-look='vetro'] body .dg-body:is([data-step='menu'], [data-step='program']):not(:has(.tg-largo)):not(:has(> .dp-lato)) { padding-top: 0; }
+}
+
+/* telefono: il titolo di Chef come quelli delle altre schermate */
+html[data-look='vetro'] .ch-ph-title { font-size: 24px; font-weight: 300; letter-spacing: -.03em; }
