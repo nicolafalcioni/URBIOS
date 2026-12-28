@@ -56,6 +56,7 @@ const controlla = async (m) => {
 };
 
 const GIRI = Number(process.env.GIRI) || 40;
+const RAFFICA = Number(process.env.RAFFICA) || 0; // salvataggi di fila, per far scattare la pulizia dello Storico
 for (const conflitto of ['copia', 'sparisce']) test(`${GIRI} storie su due Mac e un iPad, conflitto di iCloud: ${conflitto === 'copia' ? 'resta una copia' : 'una delle due sparisce'}`, async () => {
     let seme = Number(process.env.SEME) || 20261228;
     const caso = (n) => { seme = (seme * 48271) % 2147483647; return seme % n; };
@@ -79,6 +80,7 @@ for (const conflitto of ['copia', 'sparisce']) test(`${GIRI} storie su due Mac e
         };
         for (let k = 0; k < 14; k++) {
             const mossa = caso(10), m = mac[caso(2)];
+            if (RAFFICA && mossa === 0) for (let r = 0; r < RAFFICA; r++) { m.data = copy(m.data); m.data.pazienti[0].visite[0].peso = 60 + r / 100; await salva(m); }
             if (mossa < 4) { scrivi(m); if (caso(2)) nube.intanto(m); await salva(m); }
             else if (mossa < 5) { scrivi(ipad); ipad.sync = stamp(ipad.sync, ipad.data); ipad.dir.put(`URBIOS_iPhone_${k}.json`, await buildText(ipad.data, ipad.sync, crypt)); }
             else if (mossa < 6) await controlla(m).catch((e) => { if (e.code !== 'ILLEGGIBILE') throw e; });
@@ -97,7 +99,7 @@ for (const conflitto of ['copia', 'sparisce']) test(`${GIRI} storie su due Mac e
             for (const a of db.agenda) assert.equal(db.pazienti.find((p) => p.id === a.pid)?.nome, a.titolo, `${dove}: appuntamento di un altro`);
         }
     }
-    assert.ok(conta.conflitti > GIRI && conta.gare > 0, `la prova non prova: ${JSON.stringify(conta)}`);
+    assert.ok(conta.conflitti > GIRI && (RAFFICA || conta.gare > 0), `la prova non prova: ${JSON.stringify(conta)}`);
     if (process.env.GIRI) console.log(JSON.stringify(conta));
     Object.assign(conta, { conflitti: 0, gare: 0 });
 });

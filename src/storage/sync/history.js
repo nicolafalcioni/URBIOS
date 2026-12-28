@@ -73,13 +73,19 @@ export const dailyCopy = async (dir, mainName) => {
     if (text !== null) await writeEntry(h, name, text);
 };
 
+// versioni che l'archivio aperto non contiene ancora: lavoro di un altro dispositivo, o coperto da qualcuno
+export const daUnire = (versions, chain = []) => {
+    const note = new Set(chain);
+    return versions.filter((v) => !note.has(v.rev));
+};
+
 // si sfoltiscono le copie automatiche e i file mandati dall'iPhone; gli altri file importati (copie di iCloud,
 // file messi a mano nella cartella) non si toccano mai
-export const prune = async (dir) => {
+export const prune = async (dir, chain) => {
     const h = await historyDir(dir);
     const versions = await listVersions(dir);
     const lastOfDay = new Map(versions.map((v) => [day(v.at), v.name]));
-    const keep = new Set([...versions.slice(-KEEP_LAST).map((v) => v.name), ...[...lastOfDay.values()].slice(-KEEP_DAYS)]);
+    const keep = new Set([...versions.slice(-KEEP_LAST).map((v) => v.name), ...[...lastOfDay.values()].slice(-KEEP_DAYS), ...daUnire(versions, chain).map((v) => v.name)]);
     const all = await names(h);
     const old = (prefix, has = '') => all.filter((n) => n.startsWith(prefix) && n.includes(has)).sort().slice(0, -KEEP_COPIES);
     for (const n of [...versions.map((v) => v.name).filter((n) => !keep.has(n)), ...old('giorno_'), ...old('prima_di_unire_'), ...old('importato_', `_${DA_IPHONE}`)]) await h.removeEntry(n);

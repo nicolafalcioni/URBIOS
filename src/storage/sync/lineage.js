@@ -1,6 +1,6 @@
 // Da quali versioni discende un archivio. Viaggia dentro il file (chiave `sync`), mai dentro i dati dell'app.
 //   { id: archivio, chain: [revisioni, la più recente in fondo], hash: contenuto dell'ultima, keysRev: cambi di password }
-const MAX = 2000;
+export const MAX = 2000;
 
 export const newRev = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(36).padStart(2, '0')).join('');
 export const head = (sync) => sync?.chain?.[sync.chain.length - 1];
@@ -8,7 +8,15 @@ export const splitSync = (db) => {
     const { sync, ...data } = db;
     return { data, sync: sync || {} };
 };
-export const union = (a = [], b = []) => [...new Set([...a, ...b])].slice(-MAX);
+export const union = (a = [], b = []) => [...new Set([...a, ...b])];
+// Restano le ultime revisioni e, per quanto vecchie, quelle ancora nello Storico: se una uscisse dalla catena sembrerebbe
+// lavoro mai unito, e tornerebbe ciò che nel frattempo è stato eliminato.
+export const accorcia = (sync, versions) => {
+    const chain = sync.chain || [];
+    if (chain.length <= MAX) return sync;
+    const nelloStorico = new Set(versions.map((v) => v.rev));
+    return { ...sync, chain: chain.filter((r, i) => i >= chain.length - MAX || nelloStorico.has(r)) };
+};
 
 // hash veloce (cyrb53) per capire se il contenuto è cambiato
 export const hashData = (data) => {

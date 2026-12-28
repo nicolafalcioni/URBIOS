@@ -6,8 +6,8 @@ import { controllaChiavi, decryptJson } from '../cryptoVault.js';
 import { normalizeDb, SCHEMA_VERSION } from '../schema.js';
 import { MAIN, BACKUP, writeFolder } from '../folder.js';
 import { merge3, equal, warnings } from './merge.js';
-import { splitSync, stamp, union, head } from './lineage.js';
-import { historyDir, readEntry, writeEntry, listVersions, readVersion, saveVersion, dailyCopy, prune, protect } from './history.js';
+import { splitSync, stamp, union, head, accorcia, MAX } from './lineage.js';
+import { historyDir, readEntry, writeEntry, listVersions, readVersion, saveVersion, dailyCopy, daUnire, prune, protect } from './history.js';
 
 const fail = (code) => Object.assign(new Error(code), { code });
 const stampNow = () => new Date().toISOString().replace(/[:.]/g, '-');
@@ -65,7 +65,7 @@ export const save = async ({ dir, crypt, data, sync, mtime }) => {
     const main = await fileOf(dir, MAIN);
     if (mtime != null && !main) throw fail('MANCA');
     if (main && main.lastModified !== mtime) throw fail('CAMBIATO'); // mai sopra un archivio che non si è letto
-    const next = stamp(sync, data);
+    const next = accorcia(stamp(sync, data), await listVersions(dir).catch(() => []));
     try {
         await saveVersion(dir, { ...data, sync: next }, crypt.master);
         await dailyCopy(dir, MAIN);
@@ -73,7 +73,7 @@ export const save = async ({ dir, crypt, data, sync, mtime }) => {
         console.error('Storico non aggiornato', e); // il salvataggio va avanti: senza antenato l'unione è solo più prudente
     }
     const written = await writeFolder(dir, await buildText(data, next, crypt), mtime);
-    await prune(dir).catch((e) => console.error('Storico non sfoltito', e));
+    await prune(dir, next.chain).catch((e) => console.error('Storico non sfoltito', e));
     return { mtime: written, sync: next };
 };
 
@@ -162,15 +162,17 @@ export const collect = async ({ dir, crypt, data, sync, mtime }) => {
     // versioni nostre che nessuno di quelli sopra contiene: qualcuno le ha coperte (es. l'iPhone ha sostituito il file)
     const chain = new Set([sync, ...[...main, ...extras].map((s) => s.sync)].flatMap((s) => s.chain || []));
     const lost = [];
-    const versions = await listVersions(dir);
-    for (const v of versions.reverse()) { // dalla più recente: contiene già le precedenti
+    const antenate = [];
+    for (const v of daUnire(await listVersions(dir), sync.chain).reverse()) { // dalla più recente: contiene già le precedenti
         if (chain.has(v.rev)) continue;
         const s = await versione(dir, v, crypt, mine);
         if (!s) continue;
+        // fino alla 1.0.8 la catena perdeva le più vecchie: una versione senza niente in comune è una di quelle, già unita
+        if ((sync.chain || []).length >= MAX && !(s.sync.chain || []).some((r) => chain.has(r))) { antenate.unshift(v.rev); continue; }
         lost.push({ kind: 'version', key: v.rev, name: 'una versione sovrascritta', ...s });
         (s.sync.chain || []).forEach((r) => chain.add(r));
     }
-    return { sources: [...main, ...lost, ...extras], foreign, mainMtime: file ? file.lastModified : null };
+    return { sources: [...main, ...lost, ...extras], foreign, mainMtime: file ? file.lastModified : null, sync: antenate.length ? { ...sync, chain: union(antenate, sync.chain) } : sync };
 };
 
 // Unisce (senza scrivere)
@@ -241,12 +243,12 @@ export const commit = async ({ dir, crypt, data, sync, collected, merged }) => {
     await writeEntry(history, `prima_di_unire_${when}_aperto.json`, await buildText(data, open, crypt));
     await saveVersion(dir, { ...data, sync: open }, crypt.master);
 
-    const next = stamp({ id: merged.id, chain: union(merged.chain, open.chain), keysRev: merged.keysRev }, merged.data);
+    const next = accorcia(stamp({ id: merged.id, chain: union(merged.chain, open.chain), keysRev: merged.keysRev }, merged.data), await listVersions(dir));
     await saveVersion(dir, { ...merged.data, sync: next }, crypt.master);
     const mtime = await writeFolder(dir, await buildText(merged.data, next, crypto2), mainMtime);
 
     await moveToHistory(dir, sources.filter((x) => x.kind === 'extra'), `importato_${when}`);
     if (crypt.master) await protect(dir, crypt.master, merged.keyBlock); // nessuna copia in chiaro di un archivio cifrato
-    await prune(dir).catch((e) => console.error('Storico non sfoltito', e));
+    await prune(dir, next.chain).catch((e) => console.error('Storico non sfoltito', e));
     return { mtime, sync: next, keyBlock: merged.keyBlock };
 };

@@ -119,6 +119,7 @@ export const describe = (v) => {
     return String(v).slice(0, 140);
 };
 
+const vuoto = (v) => v === null || v === '';
 const isText = (v) => typeof v === 'string' && (v.length > 30 || v.includes('\n'));
 // solo dove unire non rovina niente: due elenchi di voci semplici o due testi (non due menù uno dopo l'altro)
 const simple = (v) => Array.isArray(v) && v.every((x) => !isHeavy(x));
@@ -172,6 +173,7 @@ export const merge3 = (base, mine, theirs, prefix = '', deleted = new Map()) => 
         if (mk && tk) return list(keyed(b) || new Map(), mk, tk, ctx);
         const key = ctx.path[ctx.path.length - 1];
         if (b !== undefined && equal(m, b)) return t; // cambiato solo di là
+        if (b === undefined && vuoto(m) !== vuoto(t)) return vuoto(m) ? t : m; // senza antenato: ciò che è scritto vale più del vuoto
         if (STAMPS.has(key)) return String(t) > String(m) ? t : m;
         if (key === 'schemaVersion') return Math.max(m, t);
         conflicts.push({ id: ctx.id, label: ctx.label, mine: describe(m), theirs: describe(t) });

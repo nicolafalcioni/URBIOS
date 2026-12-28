@@ -59,6 +59,7 @@ export const useMacSync = (app) => {
         if (!x) return;
         try {
             const collected = await collect(x);
+            x.sync = a.syncRef.current = collected.sync; // le versioni riconosciute come già unite non si rileggono più
             seen.current.unreadable = 0;
             // un file che non si unisce si segnala solo se c'è ancora al giro dopo (può essere in arrivo da iCloud)
             const counts = new Map(collected.foreign.map((n) => [n, (seen.current.foreign.get(n) || 0) + 1]));

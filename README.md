@@ -226,7 +226,7 @@ L'archivio usa un'unione a tre vie, deterministica e senza richieste all'utente.
 | Modifiche diverse a un altro valore | Prevale il dispositivo che esegue l'unione; l'altra versione resta nello storico |
 | Pazienti diversi creati con lo stesso codice | Restano entrambi, con codici distinti; appuntamenti e menù seguono la persona giusta |
 | Paziente eliminato da un lato, dati o appuntamenti aggiunti dall'altro | Il paziente viene mantenuto con i suoi appuntamenti |
-| Antenato comune assente | Nessuna eliminazione |
+| Antenato comune assente | Nessuna eliminazione; un valore scritto prevale su uno vuoto |
 | File privo della chiave o del codice dell'archivio | Non viene unito e resta dov'è |
 | Scomparsa simultanea di almeno 3 pazienti e di oltre metà dell'archivio | Eliminazioni sospese |
 
@@ -353,6 +353,28 @@ D_i = D_0 \cup \bigcup_{j} E_j \qquad \forall i
 
 Nel secondo caso i dati vengono recuperati dalla cartella Storico, in cui ogni versione è scritta con un nome proprio prima di aggiornare l'archivio.
 
+### Conservazione dello Storico
+
+A ogni salvataggio la cartella Storico conserva un insieme $K$ di versioni:
+
+```math
+K = L_{150} \cup G_{60} \cup U
+```
+
+$L_{150}$ sono le 150 versioni più recenti, $G_{60}$ l'ultima versione di ciascuno degli ultimi 60 giorni di lavoro e $U$ le versioni di altri dispositivi non ancora unite, che la pulizia automatica non elimina. Ogni versione è compressa e cifrata con AES-256-GCM: se è danneggiata viene riconosciuta e ignorata.
+
+L'archivio ricorda la catena $H$ delle ultime 2.000 revisioni e di tutte quelle ancora presenti nello Storico. Una versione $k$ è quindi considerata non unita solo se manca dalla catena:
+
+```math
+k \in U \iff k \notin H
+```
+
+| Scenario | Risultato |
+|---|---|
+| 40 giorni di lavoro e 8.000 revisioni dopo l'eliminazione di un paziente | Il paziente resta eliminato, le versioni precedenti restano leggibili |
+| Versione di un altro Mac arrivata dopo 170 salvataggi | Conservata e unita |
+| 480 storie iCloud con serie di 170 salvataggi consecutivi | Nessun dato perso o duplicato |
+
 ### Codici dei pazienti
 
 I codici hanno 12 cifre e sono generati con il generatore crittografico del browser, su $M = 9 \cdot 10^{11}$ valori. La probabilità che $n$ codici creati senza comunicare tra loro contengano almeno un duplicato è:
@@ -469,7 +491,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.8, in sviluppo attivo.
+Versione 1.0.9, in sviluppo attivo.
 
 ## Avvertenza
 
