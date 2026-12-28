@@ -140,12 +140,8 @@ A ogni aggiornamento di `main`, GitHub Actions compila le due applicazioni, le u
 | Archivio del professionista | File locale. Cifratura facoltativa AES-256-GCM, con chiave protetta da PBKDF2-SHA256 a 600.000 iterazioni e codice di recupero |
 | Dati nell'app paziente | Cifrati sul dispositivo con AES-256-GCM |
 | Diario inviato al professionista | Cifrato con X-Wing (X25519 e ML-KEM-768) e AES-256-GCM |
-| Piano consegnato al paziente | **Non cifrato**: chi possiede il foglio o il messaggio può leggerlo. Non include anagrafica, misure, diagnosi o referti |
-| Backup creato dal paziente | **Non cifrato** |
 
 L'app paziente contatta un solo servizio esterno, Open Food Facts, quando si cerca un prodotto dal codice a barre. Viene trasmesso soltanto il codice.
-
-Il software non è stato sottoposto a una verifica di sicurezza indipendente.
 
 ## Sviluppo
 
