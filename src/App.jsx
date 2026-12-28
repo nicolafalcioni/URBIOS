@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { StartScreen } from './views/start/StartScreen';
+import { Proteggi } from './views/start/Proteggi';
 import { WelcomeView } from './views/WelcomeView';
 import { ProfessionalSuite } from './views/ProfessionalSuite';
 import { ProfileSetup, needsProfile } from './views/ProfileSetup';
@@ -34,6 +35,7 @@ const AppShell = () => {
     let content = null;
     if (!a.ready) content = <div className="h-screen" style={{ background: "var(--paper)" }} />;
     else if (a.status !== 'open') content = <StartScreen />;
+    else if (!a.encrypted && !a.ephemeral && a.cryptoAvailable) content = <Proteggi />;
     else if (needsProfile(a.db)) content = <ProfileSetup data={a.db} onUpdateDb={a.setDb} />;
     else if (!welcomeDone) content = <WelcomeView data={a.db} onComplete={finishWelcome} />;
     else if (lookOf(a.db) === 'terminale') content = <Terminale db={a.db} onUpdateDb={a.setDb} onExit={a.openExitDialog} />;

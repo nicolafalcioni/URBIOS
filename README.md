@@ -110,7 +110,7 @@ sequenceDiagram
 |---|---|---|
 | Fonte principale | File JSON gestito dal professionista | IndexedDB del telefono |
 | Copia secondaria | IndexedDB, rimossa all'uscita | File di backup creato dall'utente |
-| Cifratura | Facoltativa, con password e codice di recupero | Sempre attiva, con chiave casuale conservata sul telefono |
+| Cifratura | Sempre attiva, con password e codice di recupero | Sempre attiva, con chiave casuale conservata sul telefono |
 | Salvataggio | Sovrascrittura del file con Chrome ed Edge su computer; download di una copia sugli altri browser | Automatico |
 
 L'archivio può essere usato su Mac, iPhone e iPad tramite una cartella di iCloud Drive. Il Mac esegue un'unione a tre vie rispetto all'ultima versione comune e conserva le versioni precedenti in uno storico. Da iPhone e iPad l'invio e la ricezione del file sono manuali.
@@ -129,7 +129,7 @@ I movimenti in 3D sono esclusi dalla cache iniziale. L'app scarica solo quelli p
 | App paziente | `vite.patient.config.js` | Pagina con moduli separati, icone, dati 3D e service worker |
 | Sito | nessuna build | Pagine HTML statiche |
 
-A ogni aggiornamento di `main`, GitHub Actions compila le due applicazioni, le unisce al sito e pubblica il risultato su GitHub Pages. L'app paziente applica una Content Security Policy che limita script e stili alla propria origine e le connessioni a Open Food Facts.
+A ogni aggiornamento di `main`, GitHub Actions esegue i test e, se passano, compila le due applicazioni, le unisce al sito e pubblica il risultato su GitHub Pages. L'app paziente applica una Content Security Policy che limita script e stili alla propria origine e le connessioni a Open Food Facts.
 
 **Tecnologie principali:** React 18, Vite, Three.js, Chart.js, Plotly, Tailwind CSS, Noble Cryptography.
 
@@ -137,7 +137,7 @@ A ogni aggiornamento di `main`, GitHub Actions compila le due applicazioni, le u
 
 ### Archivio cifrato
 
-L'archivio è un documento JSON con intestazione versionata. Nella variante cifrata il contenuto è protetto da una chiave master casuale di 256 bit, racchiusa separatamente con la password e con il codice di recupero (*key wrapping*).
+L'archivio è un documento JSON cifrato, con intestazione versionata. La password è obbligatoria: si sceglie alla creazione oppure, per gli archivi precedenti che ne erano privi, alla prima apertura. Il contenuto è protetto da una chiave master casuale di 256 bit, racchiusa separatamente con la password e con il codice di recupero (*key wrapping*).
 
 ```json
 {
@@ -156,8 +156,9 @@ L'archivio è un documento JSON con intestazione versionata. Nella variante cifr
 
 - Ogni chiave di protezione è derivata con PBKDF2-SHA256, sale casuale di 16 byte e 600.000 iterazioni.
 - Il codice di recupero è composto da 20 simboli in alfabeto Crockford Base32, pari a 100 bit di entropia.
+- I parametri di derivazione letti dal file sono verificati prima dell'uso: valori fuori dai limiti ammessi vengono rifiutati.
 - Il cambio della password richiede di proteggere di nuovo la sola chiave master, senza cifrare di nuovo i dati.
-- Le operazioni usano la Web Crypto API. La copia di lavoro in IndexedDB di un archivio cifrato contiene solo testo cifrato.
+- Le operazioni usano la Web Crypto API. La copia di lavoro in IndexedDB contiene solo testo cifrato.
 
 ### Trasporto del piano
 
@@ -278,7 +279,7 @@ I referti in PDF sono elaborati interamente nel browser. Il testo viene ricostru
 
 | Dato | Protezione |
 |---|---|
-| Archivio del professionista | File locale. Cifratura facoltativa AES-256-GCM, con chiave protetta da PBKDF2-SHA256 a 600.000 iterazioni e codice di recupero |
+| Archivio del professionista | File locale, sempre cifrato con AES-256-GCM. Chiave protetta da PBKDF2-SHA256 a 600.000 iterazioni e codice di recupero |
 | Dati nell'app paziente | Cifrati sul dispositivo con AES-256-GCM |
 | Diario inviato al professionista | Cifrato con X-Wing (X25519 e ML-KEM-768) e AES-256-GCM |
 
@@ -286,7 +287,7 @@ L'app paziente contatta un solo servizio esterno, Open Food Facts, quando si cer
 
 ## Sviluppo
 
-**Requisiti:** Node.js 20 o successivo.
+**Requisiti:** Node.js 22 o successivo.
 
 ```bash
 git clone https://github.com/nicolafalcioni/URBIOS.git
@@ -305,7 +306,7 @@ La voce «Guardo la demo» nella schermata iniziale carica un archivio con dati 
 | `npm run build:patient` | Build dell'app paziente |
 | `npm run test:conti` | Test dei calcoli |
 | `npm run test:connect` | Test di crittografia, scambio dei piani e app paziente |
-| `npm run test:sync` | Test di sincronizzazione dell'archivio |
+| `npm run test:sync` | Test di cifratura e sincronizzazione dell'archivio |
 
 La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilascio su GitHub Pages.
 

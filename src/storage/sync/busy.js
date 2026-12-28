@@ -5,12 +5,12 @@ const OPEN = '.vw-steps, .visit-bar, .modal-backdrop, .sheet-back, .report-overl
 const touched = new Set();
 
 if (typeof document !== 'undefined') {
-    const mark = (e) => { if (e.target.matches?.(FIELD)) touched.add(e.target); };
+    const mark = (e) => { if (e.target.matches?.(FIELD) && !e.target.closest('.ps')) touched.add(e.target); };
     document.addEventListener('input', mark, true);
     document.addEventListener('change', mark, true);
 }
 
 export const busy = () => {
     touched.forEach((el) => { if (!el.isConnected) touched.delete(el); });
-    return touched.size > 0 || !!document.activeElement?.matches?.(FIELD) || !!document.querySelector(OPEN);
+    return touched.size > 0 || (!!document.activeElement?.matches?.(FIELD) && !document.activeElement.closest('.ps')) || !!document.querySelector(OPEN);
 };

@@ -9,6 +9,7 @@ import { SYNC_ON } from '../../storage/sync/useMacSync';
 import { PHONE_SYNC } from '../../storage/sync/usePhoneSync';
 import { ask } from '../../components/ui/ask';
 import { CARTELLA, LAB } from '../../programma';
+import { Field, NuovaPassword, guaio } from './NuovaPassword';
 
 const errText = (e) =>
     ({
@@ -30,13 +31,6 @@ const Btn = ({ children, onClick, variant = 'dark', disabled, className = '' }) 
     <button onClick={onClick} disabled={disabled} className={`${variant === 'dark' ? 'vw-next' : 'vw-back'} w-full disabled:opacity-50 disabled:pointer-events-none ${className}`} style={{ minWidth: 0 }}>
         {children}
     </button>
-);
-
-const Field = ({ label, ...props }) => (
-    <label className="block mb-3">
-        <span className="fld-label">{label}</span>
-        <input {...props} className="fld" />
-    </label>
 );
 
 export const StartScreen = () => {
@@ -74,10 +68,8 @@ export const StartScreen = () => {
     }, []);
 
     // form
-    const [encrypt, setEncrypt] = useState(true);
     const [pwd, setPwd] = useState('');
     const [pwd2, setPwd2] = useState('');
-    const [vedi, setVedi] = useState(false); // «Mostra password»
     const [secret, setSecret] = useState('');
     const [code, setCode] = useState('');
 
@@ -167,14 +159,13 @@ export const StartScreen = () => {
         });
 
     const onCreate = (senzaCartella) => {
-        if (encrypt) {
-            if (pwd.length < 8) return setError('La password deve avere almeno 8 caratteri.');
-            if (pwd !== pwd2) return setError('Le due password non coincidono.');
-        }
+        if (!a.cryptoAvailable) return setError(errText(new Error('NO_CRYPTO')));
+        const g = guaio(pwd, pwd2);
+        if (g) return setError(g);
         run(async () => {
             if (PHONE_SYNC && a.resumeInfo?.dirty && !(await ask('Su questo iPhone ci sono modifiche non ancora inviate al Mac. Se crei un archivio nuovo le perdi: torna indietro e premi «Continua da dove eri».', 'Crea lo stesso'))) return;
             const dir = a.folderSupported && senzaCartella !== true ? await a.pickEmptyFolder() : null; // prima di tutto: serve il clic
-            await a.createArchive({ encrypt, password: pwd, dir });
+            await a.createArchive({ password: pwd, dir });
         });
     };
 
@@ -307,7 +298,6 @@ export const StartScreen = () => {
     }
 
     if (mode === 'new') {
-        const conPassword = encrypt && a.cryptoAvailable;
         const cartella = a.folderSupported;
         return (
             <div className="start-wrap st-home st-new">
@@ -317,20 +307,7 @@ export const StartScreen = () => {
                 <div className={`st-passi ${cartella ? '' : 'solo'}`}>
                     <section className="st-passo">
                         <h2>{cartella && <span>1</span>} Proteggilo</h2>
-                        <div className="st-interr" role="group" aria-label="Password">
-                            <button type="button" aria-pressed={conPassword} disabled={!a.cryptoAvailable} onClick={() => setEncrypt(true)}>Con password</button>
-                            <button type="button" aria-pressed={!conPassword} onClick={() => setEncrypt(false)}>Senza</button>
-                        </div>
-                        {conPassword ? (
-                            <>
-                                <Field label="Password, almeno 8 caratteri" type={vedi ? 'text' : 'password'} value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
-                                <Field label="Ripeti la password" type={vedi ? 'text' : 'password'} value={pwd2} onChange={(e) => setPwd2(e.target.value)} autoComplete="new-password" />
-                                <label className="st-vedi"><input type="checkbox" checked={vedi} onChange={(e) => setVedi(e.target.checked)} /> Mostra password</label>
-                                <p><b>Scelta consigliata:</b> nessun altro può leggere i tuoi dati. Se la dimentichi ti serve il codice di recupero.</p>
-                            </>
-                        ) : (
-                            <p className="st-attento">Chiunque usi questo computer può aprire il file. Puoi mettere la password più avanti, dalle Impostazioni.</p>
-                        )}
+                        <NuovaPassword {...{ pwd, setPwd, pwd2, setPwd2 }} />
                     </section>
                     {cartella && (
                         <section className="st-passo">

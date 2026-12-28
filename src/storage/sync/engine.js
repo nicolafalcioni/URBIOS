@@ -41,6 +41,25 @@ export const readSource = async (text, crypt) => {
     return { ...clean(raw, crypt), keys: parsed.keys, sameKey: true };
 };
 
+// Archivio del Mac su un telefono che non ha ancora la password: si apre con quella e se ne prende la chiave.
+// `sameKey` resta falso: che sia lo stesso archivio lo decidono codice e pazienti. Errori in più: SERVE_PASSWORD | PASSWORD
+export const readWithPassword = async (text, crypt, secret) => {
+    try {
+        return { incoming: await readSource(text, crypt), key: null };
+    } catch (e) {
+        if (e.code !== 'CHIAVE' || crypt.master) throw e;
+    }
+    if (!secret) throw fail('SERVE_PASSWORD');
+    let key;
+    try {
+        const { master, keyBlock } = await openEncrypted(parseArchiveText(text), secret);
+        key = { master, keyBlock };
+    } catch (e) {
+        throw fail(e.message === 'WRONG_SECRET' ? 'PASSWORD' : 'ILLEGGIBILE');
+    }
+    return { incoming: { ...(await readSource(text, { ...crypt, ...key })), sameKey: false }, key };
+};
+
 // Salvataggio normale: la versione finisce nello Storico PRIMA dell'archivio. `CAMBIATO` = prima va unito.
 export const save = async ({ dir, crypt, data, sync, mtime }) => {
     const main = await fileOf(dir, MAIN);

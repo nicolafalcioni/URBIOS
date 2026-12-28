@@ -18,7 +18,7 @@ const Pwd = ({ label, value, onChange, auto = 'new-password' }) => {
 // Salvataggio del file archivio e cifratura con password
 export const SecurityTab = ({ onClose }) => {
     const a = useArchive();
-    const [open, setOpen] = useState(null); // enable | change | recovery | disable
+    const [open, setOpen] = useState(null); // enable | change | recovery
     const [p0, setP0] = useState('');
     const [p1, setP1] = useState('');
     const [p2, setP2] = useState('');
@@ -81,13 +81,13 @@ export const SecurityTab = ({ onClose }) => {
 
             <Group title="Cifratura" icon="lock">
                 <p className="mb-4">
-                    {a.encrypted ? <Status tone="ok">Archivio cifrato con password</Status> : <Status tone="warn">Non cifrato: chi ha il file può leggerlo</Status>}
+                    {a.encrypted ? <Status tone="ok">Archivio cifrato con password</Status> : a.ephemeral ? <Status tone="ok">Demo: non si salva niente</Status> : <Status tone="warn">Manca la password</Status>}
                 </p>
                 {!a.cryptoAvailable && <p className="st-error mb-3">Questo browser non supporta la cifratura.</p>}
 
-                {!a.encrypted && open !== 'enable' && (
+                {!a.encrypted && !a.ephemeral && open !== 'enable' && (
                     <Btn icon="lock" onClick={() => reset('enable')} disabled={!a.cryptoAvailable}>
-                        Attiva la cifratura
+                        Metti la password
                     </Btn>
                 )}
                 {!a.encrypted && open === 'enable' && (
@@ -117,9 +117,6 @@ export const SecurityTab = ({ onClose }) => {
                             <Btn variant="secondary" icon="lock" onClick={() => a.lock()}>
                                 Blocca ora
                             </Btn>
-                            <Btn variant="danger" onClick={() => reset('disable')}>
-                                Disattiva cifratura
-                            </Btn>
                         </div>
                         {open === 'change' && (
                             <div className="st-box mt-4">
@@ -137,19 +134,6 @@ export const SecurityTab = ({ onClose }) => {
                                 <Pwd label="Password attuale" value={p0} onChange={setP0} auto="current-password" />
                                 <Btn disabled={busy} onClick={() => run(() => a.regenerateRecoveryCode(p0))}>
                                     Genera nuovo codice
-                                </Btn>
-                            </div>
-                        )}
-                        {open === 'disable' && (
-                            <div className="st-box mt-4">
-                                <p className="st-hint mb-3">Il file diventerà leggibile da chiunque lo possieda.</p>
-                                <Pwd label="Password attuale" value={p0} onChange={setP0} auto="current-password" />
-                                <Btn
-                                    variant="danger"
-                                    disabled={busy}
-                                    onClick={() => run(() => a.disableEncryption(p0), 'Cifratura disattivata. Salva il file per rendere effettiva la modifica.')}
-                                >
-                                    Disattiva
                                 </Btn>
                             </div>
                         )}

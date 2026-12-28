@@ -6,7 +6,7 @@ import { stripExample } from '../example/example';
 import { folderSupported } from '../folder';
 import { readFileAsText } from '../fileIO';
 import { saveWorking, loadWorking } from '../workingCopy';
-import { readSource, buildText } from './engine';
+import { readSource, readWithPassword, buildText } from './engine';
 import { receive, phoneFileName } from './phone';
 import { equal } from './merge';
 import { busy } from './busy';
@@ -82,14 +82,16 @@ export const usePhoneSync = (app) => {
     }, [persist]);
 
     // il file scelto in «Prendi dal Mac»: si unisce da solo
-    const take = useCallback(async (file) => {
+    const take = useCallback(async (file, secret) => {
         const a = appRef.current;
         if (file.name.startsWith(DA_IPHONE)) throw fail('DAL_TELEFONO');
         const data = a.dbRef.current;
-        const incoming = await readSource(await readFileAsText(file), crypt());
+        const { incoming, key } = await readWithPassword(await readFileAsText(file), crypt(), secret);
         const r = receive({ data, sync: a.syncRef.current, base: base.current, incoming });
         const changed = !equal(data, r.data);
         if (changed && busy()) throw fail('OCCUPATO');
+        if (key) a.adopt(key);
+        if (r.old && key) { await a.received(data, data, r.pending); await persist(); } // la copia nel telefono si riscrive cifrata
         if (r.old) return { added: [], removed: [], changed: false, confirmed: false, pending: r.pending };
         if (incoming.keys && (incoming.sync.keysRev || 0) > (a.syncRef.current.keysRev || 0)) a.keyBlockRef.current = incoming.keys;
         const confirmed = !!sent.current && !!incoming.sync.chain?.includes(sent.current.rev);

@@ -9,7 +9,7 @@ const PROBLEMI = {
     cambiato: ['L’archivio nella cartella è cambiato', 'Qualcuno o qualcosa ha modificato il file. Per non perderlo mi sono fermato. Se tieni quello che hai aperto, l’altro viene messo da parte nella cartella.', 'Tieni quello che ho aperto'],
     permesso: ['Serve il tuo consenso per salvare', 'Il browser chiede conferma prima di scrivere nella cartella. Premi il tasto e scegli "Consenti".', 'Consenti il salvataggio'],
     illeggibile: ['L’archivio non si legge ancora', 'Di solito è iCloud che lo sta scaricando. Non lo tocco: riprovo da solo, oppure premi qui.', 'Riprova'],
-    chiave: ['L’archivio ha un’altra chiave', 'Sull’altro dispositivo la password è stata attivata, tolta o rifatta da capo. Non lo sovrascrivo. Metti da parte il tuo lavoro (finisce nella cartella Storico e si apre con la password di prima), poi riapri la cartella con quella nuova.', 'Riprova'],
+    chiave: ['L’archivio ha un’altra chiave', 'Sull’altro dispositivo la password è stata messa o rifatta da capo. Non lo sovrascrivo. Metti da parte il tuo lavoro (finisce nella cartella Storico e si apre con la password di prima), poi riapri la cartella con quella nuova.', 'Riprova'],
     versione: ['L’altro dispositivo è più aggiornato', 'L’archivio è stato salvato con una versione più nuova di URBIOS. Non lo tocco: aggiorna URBIOS su questo Mac.', 'Riprova'],
     altro: ['In cartella c’è un altro archivio', 'Il file nella cartella non è quello che hai aperto. Non lo sovrascrivo: rimetti al suo posto quello giusto.', 'Riprova'],
     errore: ['Salvataggio non riuscito', 'Non riesco a scrivere nella cartella. Controlla che ci sia spazio sul computer e riprova.', 'Riprova'],
@@ -74,7 +74,7 @@ export const FolderNotice = () => {
             <Velo titolo="Ora dimenticati dell’archivio">
                 <p>Ci pensa URBIOS: salva da solo nella cartella <b>{CARTELLA}</b> e tiene anche una copia di riserva.</p>
                 <ul>
-                    <li><b>URBIOS non manda i file a nessuno.</b> {SYNC_ON ? 'Se la cartella è in iCloud Drive, Apple li copia sui tuoi dispositivi. ' : ''}{a.encrypted ? 'Con la password nessun altro può leggerli.' : 'Attiva la password nelle Impostazioni perché nessun altro possa leggerli.'}</li>
+                    <li><b>URBIOS non manda i file a nessuno.</b> {SYNC_ON ? 'Se la cartella è in iCloud Drive, Apple li copia sui tuoi dispositivi. ' : ''}Con la password nessun altro può leggerli.</li>
                     <li><b>Non toccare quella cartella.</b> Non rinominare, spostare o cancellare. Non diamo assistenza: se non sei pratico, lasciala stare.</li>
                 </ul>
                 <button type="button" className="fn-si" onClick={a.closeFolderWelcome}>Ho capito</button>

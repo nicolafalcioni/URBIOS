@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeDir } from './fakeDir.js';
-import { save, collect, mergeSources, commit, readSource, buildText } from '../engine.js';
+import { save, collect, mergeSources, commit, readSource, readWithPassword, buildText } from '../engine.js';
+import { createVault } from '../../cryptoVault.js';
 import { receive, phoneFileName } from '../phone.js';
 import { stamp, head } from '../lineage.js';
 import { MAIN } from '../../folder.js';
@@ -153,4 +154,43 @@ test('giri a caso tra telefono e Mac: nessuna voce persa', async () => {
         const have = new Set(side.data.pazienti.map((p) => p.id));
         assert.deepEqual([...expected].filter((x) => !have.has(x)), []);
     }
+});
+
+// Archivi nati senza password: la si mette sul Mac, il telefono ne prende la chiave.
+test('password messa sul Mac: il telefono manda in chiaro, poi prende la stessa chiave senza perdere niente', async () => {
+    const w = await world();
+    w.phoneEdit((d) => d.pazienti.push(paz('3', 'Carla')));
+    await w.send();
+    const v = await createVault('password-lunga');
+    w.mac.crypt = { master: v.master, keyBlock: v.keyBlock };
+    w.mac.sync = { ...w.mac.sync, keysRev: 1 };
+    await w.merge();
+    assert.deepEqual(names(w.mac), ['Anna', 'Bruno', 'Carla']);
+    const testo = w.dir.read(MAIN);
+    assert.doesNotMatch(testo, /Anna|Carla/);
+    for (const [, f] of w.dir.dirs.get('Storico').files) assert.doesNotMatch(f.text, /Anna|Carla/);
+
+    w.phoneEdit((d) => d.pazienti.push(paz('4', 'Dario'))); // scritto prima di avere la password
+    await assert.rejects(readWithPassword(testo, plain), { code: 'SERVE_PASSWORD' });
+    await assert.rejects(readWithPassword(testo, plain, 'sbagliata'), { code: 'PASSWORD' });
+    const { incoming, key } = await readWithPassword(testo, plain, 'password-lunga');
+    assert.deepEqual(key.master, v.master);
+    const r = receive({ ...w.phone, incoming });
+    assert.deepEqual(names(r), ['Anna', 'Bruno', 'Carla', 'Dario']);
+    // da qui il telefono manda con la stessa chiave e il Mac unisce
+    w.dir.put('tel_cifrato.json', await buildText(r.data, stamp(r.sync, r.data), key));
+    await w.merge();
+    assert.deepEqual(names(w.mac), ['Anna', 'Bruno', 'Carla', 'Dario']);
+});
+
+test('l’archivio cifrato di un altro non si unisce, nemmeno con la sua password', async () => {
+    const w = await world();
+    const v = await createVault('password-lunga');
+    const altro = normalizeDb({ pazienti: [paz('9', 'Zeno')] });
+    const testo = await buildText(altro, stamp({}, altro), { master: v.master, keyBlock: v.keyBlock });
+    const { incoming } = await readWithPassword(testo, plain, 'password-lunga');
+    assert.throws(() => receive({ ...w.phone, incoming }), { code: 'ALTRO_ARCHIVIO' });
+    // chi ha già una chiave sua non può prenderne un'altra
+    const x = await createVault('un-altra-password');
+    await assert.rejects(readWithPassword(testo, { master: x.master, keyBlock: x.keyBlock }, 'password-lunga'), { code: 'CHIAVE' });
 });

@@ -282,6 +282,8 @@ export const ArchiveProvider = ({ children }) => {
     // iPhone: invio al Mac e ricezione
     const phone = usePhoneSync({
         syncRef, dbRef, masterRef, keyBlockRef, encryptedRef, ephemeralRef,
+        // l'archivio del Mac ha la password e qui non c'era: da ora vale la stessa
+        adopt: ({ master, keyBlock }) => { masterRef.current = master; keyBlockRef.current = keyBlock; setEncrypted(true); },
         sent: async (data) => {
             fileHashRef.current = dbHash(data);
             setLastSavedAt(Date.now());
@@ -340,16 +342,12 @@ export const ArchiveProvider = ({ children }) => {
 
     // ================= AZIONI =================
 
-    const createArchive = async ({ encrypt, password, dir = null }) => {
-        const d = createEmptyDb();
-        if (encrypt) {
-            if (!isCryptoAvailable()) throw new Error('NO_CRYPTO');
-            const v = await createVault(password);
-            activate({ db: d, enc: true, master: v.master, keyBlock: v.keyBlock, fileHash: STALE });
-            setPendingRecoveryCode(v.recoveryCode);
-        } else {
-            activate({ db: d, enc: false, fileHash: STALE });
-        }
+    // un archivio nuovo ha sempre la password
+    const createArchive = async ({ password, dir = null }) => {
+        if (!isCryptoAvailable()) throw new Error('NO_CRYPTO');
+        const v = await createVault(password);
+        activate({ db: createEmptyDb(), enc: true, master: v.master, keyBlock: v.keyBlock, fileHash: STALE });
+        setPendingRecoveryCode(v.recoveryCode);
         if (dir) {
             attachFolder(dir, null);
             setFolderWelcome(true);
@@ -532,15 +530,6 @@ export const ArchiveProvider = ({ children }) => {
         setPendingRecoveryCode(v.recoveryCode);
     };
 
-    const disableEncryption = async (password) => {
-        await verifyPassword(password);
-        masterRef.current = null;
-        keyBlockRef.current = null;
-        setEncrypted(false);
-        if (PHONE_SYNC) await phone.persist();
-        markStale();
-    };
-
     const changePassword = async (oldPassword, newPassword) => {
         await verifyPassword(oldPassword);
         keyBlockRef.current = await rewrapPassword(keyBlockRef.current, masterRef.current, newPassword);
@@ -609,7 +598,6 @@ export const ArchiveProvider = ({ children }) => {
         lock,
         logout,
         enableEncryption,
-        disableEncryption,
         changePassword,
         regenerateRecoveryCode,
     };

@@ -11,6 +11,9 @@ const dec = new TextDecoder();
 
 export const KDF_ITERATIONS = 600000; // PBKDF2-SHA256 (raccomandazione OWASP 2023)
 
+// Quello che si accetta da un file: sotto il minimo la protezione è stata indebolita, sopra il massimo il browser si blocca.
+const KDF_MIN = 600000, KDF_MAX = 10000000;
+
 export const isCryptoAvailable = () => typeof crypto !== 'undefined' && !!crypto.subtle && !!crypto.getRandomValues;
 
 const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
@@ -70,6 +73,14 @@ const unwrap = async (block, secret, iterations) => {
 
 const importMaster = (masterRaw) => crypto.subtle.importKey('raw', masterRaw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
 
+// Il blocco chiavi arriva da un file: si controlla prima di usarlo. Lancia Error('CORRUPTED').
+const lungo = (v, n) => { try { return typeof v === 'string' && b64.dec(v).length === n; } catch { return false; } };
+const controllaChiavi = (keyBlock, which) => {
+    const { name, iterations } = keyBlock?.kdf || {}, b = keyBlock?.[which];
+    if (name !== 'PBKDF2-SHA256' || !Number.isInteger(iterations) || iterations < KDF_MIN || iterations > KDF_MAX
+        || !b || !lungo(b.salt, 16) || !lungo(b.iv, 12) || !lungo(b.wrapped, 48)) throw new Error('CORRUPTED'); // 48 = chiave di 32 byte + tag di 16
+};
+
 // ---- API ----
 // Crea una nuova cassaforte. Restituisce la chiave master (solo in memoria), il blocco chiavi da salvare nel file e il codice di recupero.
 export const createVault = async (password) => {
@@ -83,8 +94,9 @@ export const createVault = async (password) => {
     return { master, keyBlock, recoveryCode };
 };
 
-// Apre la cassaforte con la password ('pwd') o con il codice di recupero ('rec'). Lancia Error('WRONG_SECRET') se errato.
+// Apre la cassaforte con la password ('pwd') o con il codice di recupero ('rec'). Lancia Error('WRONG_SECRET') se errato, 'CORRUPTED' se il blocco chiavi non è valido.
 export const unlockVault = async (keyBlock, secret, which = 'pwd') => {
+    controllaChiavi(keyBlock, which);
     const s = which === 'rec' ? normalizeRecoveryCode(secret) : normalizePassword(secret);
     return unwrap(keyBlock[which], s, keyBlock.kdf.iterations);
 };

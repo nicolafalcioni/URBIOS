@@ -49,7 +49,7 @@ export const ANAGRAFICHE = [
     }],
     [/\borigine\b|\bcanale\b|\bacquisizione\b/, () => non('registra da dove arriva un contatto', ['Si può scrivere come nota sulla scheda'])],
     [/^(?!.*\bricette\b).*\b(tag|vip)\b/, () => non('ha etichette (tag)', ['Sui pazienti c’è lo stato: attivo, in pausa, ex paziente'], ['pazienti'])],
-    [/\bnascondere\b.*\bnote\b/, () => non('ha collaboratori a cui nascondere le note', ['L’archivio si può cifrare con password'], ['impostazioni sicurezza'])],
+    [/\bnascondere\b.*\bnote\b/, () => non('ha collaboratori a cui nascondere le note', ['L’archivio è cifrato con password'], ['impostazioni sicurezza'])],
     [/\bnote amministrative\b/, (c) => {
         const p = persona(c);
         if (/\b(inserisco|registro|scrivo)\b/.test(c.body)) return di('Non ci sono note amministrative separate: c’è la nota sul paziente.', ['apri <nome>, poi nota <testo>']);
