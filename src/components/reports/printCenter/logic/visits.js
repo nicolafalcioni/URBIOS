@@ -74,5 +74,5 @@ export const keyFigures = (d, p) => {
     };
 };
 
-export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export const multiline = (s) => esc(s).replace(/\n/g, '<br>');

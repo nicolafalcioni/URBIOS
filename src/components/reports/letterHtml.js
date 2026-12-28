@@ -1,9 +1,14 @@
 // HTML della lettera di incarico + informativa privacy (usato dal Centro stampa)
+import { esc } from './printCenter/logic/visits.js';
+
+// i testi scritti a mano entrano nel documento come testo, mai come HTML
+const protetti = (o) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]));
+
 export const buildLetterHtml = ({ patient, professional }) => {
     const val = (v) => v || '____________________';
     const today = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-    professional = professional || {};
-    patient = patient || {};
+    professional = protetti(professional);
+    patient = protetti(patient);
     const F = patient.sesso === 'F';
     const M = patient.sesso === 'M';
     const sottoscritto = F ? 'La sottoscritta' : M ? 'Il sottoscritto' : 'Il/La sottoscritto/a';

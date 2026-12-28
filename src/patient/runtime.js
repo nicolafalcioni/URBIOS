@@ -57,7 +57,8 @@ export const unlockPatientVault = async (kv, passphrase) => {
     return master;
 };
 
-export const startPatient = async ({ master, kv, consent, onChange = () => {}, iterazioni }) => {
+// `daCapo`: i dati di questo telefono sono spariti e il paziente ha scelto di ripartire. Senza, DATI_PERSI e non si scrive niente.
+export const startPatient = async ({ master, kv, consent, onChange = () => {}, iterazioni, daCapo = false }) => {
     const dek = hkdfSha256(master, { purpose: 'patient/dek-v1' });
     try {
         const docs = createDocStore({ allowedSenders: new Set([DAL_TELEFONO]) });
@@ -76,6 +77,7 @@ export const startPatient = async ({ master, kv, consent, onChange = () => {}, i
         };
         const persistence = createPersistence({ kv, parts, getDek: () => dek });
         const loaded = await persistence.load();
+        if (loaded.status === 'lost' && !daCapo) throw new Error('DATI_PERSI');
         // le vitamine degli alimenti di serie non viaggiano nei QR: le mette il telefono
         const vitamine = new Map((await import('./data/micro.js').catch(() => ({ default: [] }))).default);   // se non arriva si entra lo stesso
         const conVitamine = (d) => {

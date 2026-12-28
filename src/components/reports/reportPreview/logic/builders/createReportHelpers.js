@@ -1,19 +1,22 @@
 import { DEFAULT_RANGE_EMATO } from '../../../../../logic/db_defaults.js';
 import { virgole } from '../../../../../logic/trattini.js';
+import { esc } from '../../../printCenter/logic/visits';
+
+const testo = (v) => esc(virgole(v)); // ciò che è scritto nella visita entra come testo, mai come HTML
 
 // Formattatori HTML del report (valori, range ematici, pannelli)
 export const createReportHelpers = ({ d, patient }) => {
     // --- 1. HELPERS ---
     const val = (v, u = '') =>
         v && v !== '-'
-            ? `<span style="font-weight:600; color:#000;">${virgole(v)}</span><span style="font-size:0.75em; color:#666; margin-left:2px;">${u}</span>`
+            ? `<span style="font-weight:600; color:#000;">${testo(v)}</span><span style="font-size:0.75em; color:#666; margin-left:2px;">${esc(u)}</span>`
             : '<span style="color:#ccc;">-</span>';
 
-    const txt = (t) => (t ? t.replace(/\n/g, '<br>') : '<span style="color:#ccc; font-style:italic;">Nessun dato</span>');
+    const txt = (t) => (t ? esc(t).replace(/\n/g, '<br>') : '<span style="color:#ccc; font-style:italic;">Nessun dato</span>');
 
     const bi = (sx, dx) => {
         if (!sx && !dx) return '<span style="color:#ccc;">-</span>';
-        return `${sx ? `<b>${virgole(sx)}</b><span style="font-size:0.7em">L</span>` : ''} <span style="color:#ccc">|</span> ${dx ? `<b>${virgole(dx)}</b><span style="font-size:0.7em">R</span>` : ''}`;
+        return `${sx ? `<b>${testo(sx)}</b><span style="font-size:0.7em">L</span>` : ''} <span style="color:#ccc">|</span> ${dx ? `<b>${testo(dx)}</b><span style="font-size:0.7em">R</span>` : ''}`;
     };
 
     const vr = (v, key, fallbackUnit = '') => {
@@ -51,7 +54,7 @@ export const createReportHelpers = ({ d, patient }) => {
 
                     // 6. Genera la stringa con i limiti es: "[70 - 100]"
                     if (min !== undefined && max !== undefined && (min !== 0 || max !== 0)) {
-                        rangeText = `[${virgole(min)} - ${virgole(max)}]`;
+                        rangeText = `[${testo(min)} - ${testo(max)}]`;
                     }
                 }
             }
@@ -59,7 +62,7 @@ export const createReportHelpers = ({ d, patient }) => {
             console.error('Errore lettura range dal JSON:', e);
         }
 
-        return `<span style="font-weight:600; color:${color};">${virgole(v)}</span><span style="font-size:0.75em; color:#666; margin-left:3px;">${u}</span><span style="font-size:0.65em; color:#999; margin-left:3px;">${rangeText}</span>`;
+        return `<span style="font-weight:600; color:${color};">${testo(v)}</span><span style="font-size:0.75em; color:#666; margin-left:3px;">${esc(u)}</span><span style="font-size:0.65em; color:#999; margin-left:3px;">${rangeText}</span>`;
     };
 
     // Helper per nascondere i pannelli vuoti (QUELLO CHE MANCAVA)

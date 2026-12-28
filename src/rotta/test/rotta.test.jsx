@@ -1,5 +1,5 @@
 // Prove di Rotta. Il codice importa senza estensioni: si impacchetta con esbuild (già dentro Vite) e si lancia con il test runner di Node.
-//   npx esbuild src/rotta/test/rotta.test.jsx --bundle --platform=node --format=cjs --jsx=automatic --log-level=error --loader:.txt=text --loader:.obj=text --loader:.css=empty | node -
+//   npx esbuild src/rotta/test/rotta.test.jsx --bundle --platform=node --format=cjs --jsx=automatic --log-level=error --loader:.txt=text --loader:.obj=text --loader:.css=empty --define:import.meta.glob=GLOB --banner:js='var GLOB=()=>({});' | node -
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';

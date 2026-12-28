@@ -209,7 +209,7 @@ messaggio = "URBIOSR:" || Base64(testa || ct || nonce || corpo) || "#"
 
 Lo stato è serializzato e cifrato come un unico blocco AES-256-GCM, con una chiave derivata tramite HKDF dalla chiave casuale del dispositivo. Nome del blocco e contatore di generazione sono autenticati come dati associati.
 
-A ogni salvataggio il contatore aumenta e viene registrato anche in un'àncora separata. Un blocco con generazione inferiore all'àncora segnala il ripristino di una copia precedente. Le scritture sono serializzate, prima il blocco e poi l'àncora, così un'interruzione non produce falsi allarmi.
+A ogni salvataggio il contatore aumenta e viene registrato anche in un'àncora separata. Un blocco con generazione inferiore all'àncora segnala il ripristino di una copia precedente. Le scritture sono serializzate, prima il blocco e poi l'àncora, così un'interruzione non produce falsi allarmi. Se resta solo l'àncora, i dati sono andati persi: l'app lo dice e riparte da vuoto solo su scelta del paziente.
 
 La chiave risiede sullo stesso dispositivo dei dati: la protezione da chi ha accesso fisico dipende dal blocco del telefono.
 
@@ -244,9 +244,10 @@ I referti in PDF sono elaborati interamente nel browser. Il testo viene ricostru
 
 Tutte le equazioni usate nei calcoli, con coefficienti, condizioni d'uso e fonte. Simboli: $P$ peso in kg, $H$ statura in cm, $h$ statura in m, $a$ età in anni alla data della visita, $S$ somma delle pliche in mm, $D$ densità corporea, $R$ e $X_c$ resistenza e reattanza in ohm a 50 kHz, $FM$ massa grassa e $FFM$ massa magra in kg, $s$ sesso ($1$ uomo, $0$ donna).
 
-Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato non viene mostrato. Senza data di nascita non si calcola nessuna formula che dipende dall'età.
+Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato non viene mostrato. Senza data di nascita non si calcola nessuna formula che dipende dall'età. L'età è in anni compiuti: differenza tra gli anni, meno uno se alla data della visita il compleanno non è ancora passato.
 
 - [Indici corporei](#indici-corporei)
+- [Controlli sulle misure](#controlli-sulle-misure)
 - [Densità corporea e massa grassa dalle pliche](#densità-corporea-e-massa-grassa-dalle-pliche)
 - [Bioimpedenza](#bioimpedenza)
 - [Somatotipo](#somatotipo)
@@ -254,6 +255,7 @@ Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato 
 - [Metabolismo basale](#metabolismo-basale)
 - [Fabbisogno e macronutrienti](#fabbisogno-e-macronutrienti)
 - [Ricette, menù e cucina](#ricette-menù-e-cucina)
+- [Sostituzioni degli alimenti](#sostituzioni-degli-alimenti)
 - [Abbinamento degli alimenti](#abbinamento-degli-alimenti)
 - [Ottimizzazione delle quantità](#ottimizzazione-delle-quantità)
 - [Copertura dei nutrienti](#copertura-dei-nutrienti)
@@ -263,6 +265,7 @@ Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato 
 - [Progressioni](#progressioni)
 - [Frequenza cardiaca e VO₂max](#frequenza-cardiaca-e-vo2max)
 - [Dispendio energetico](#dispendio-energetico)
+- [Scenari](#scenari)
 - [Conversioni degli esami](#conversioni-degli-esami)
 - [Salute della donna](#salute-della-donna)
 - [Statistica](#statistica)
@@ -270,6 +273,7 @@ Un dato mancante non vale mai zero: se manca una misura richiesta, il risultato 
 - [Fatture e contabilità](#fatture-e-contabilità)
 - [Conversioni di unità](#conversioni-di-unità)
 - [Formule personalizzate](#formule-personalizzate)
+- [Dove si trovano nel codice](#dove-si-trovano-nel-codice)
 
 ### Indici corporei
 
@@ -314,6 +318,34 @@ Grant = \frac{H}{p}
 | Donna | oltre 10.9 | oltre 9.9 | fino a 9.9 |
 
 Con le misure prese sui due lati, somatotipo e figura 3D usano il lato destro (il sinistro se manca il destro), i calcoli rapidi la media dei due. Nel grafico di Hattori ogni visita è un punto di coordinate FFMI e FMI: le rette $FMI = BMI - FFMI$ uniscono i punti con lo stesso BMI, le rette $FMI = FFMI \cdot \frac{p}{100 - p}$ quelli con la stessa percentuale di grasso $p$.
+
+### Controlli sulle misure
+
+Un valore fuori da questi limiti è segnalato come probabile errore di battitura. L'avviso non blocca il salvataggio e non è un giudizio clinico.
+
+| Misura | Limiti |
+|---|---|
+| Peso | 2-300 kg |
+| Statura | 45-230 cm |
+| Collo | 15-70 cm |
+| Altre circonferenze del tronco | 30-220 cm |
+| Circonferenze degli arti | 7-120 cm |
+| Pliche | 1-80 mm |
+| Diametro di omero · femore · polso | 3-12 · 4-16 · 3-25 cm |
+| Altri diametri | 10-65 cm |
+| Pressione massima · minima | 60-260 · 30-160 mmHg |
+| Frequenza cardiaca | 25-230 bpm |
+| SpO₂ | 50-100% |
+| Ore di sonno | 0-24 |
+| Resistenza · reattanza | 100-1200 · 5-150 Ω |
+
+Il peso è segnalato anche quando si scosta di oltre il 20% da quello dell'ultima visita. Rotta usa intervalli propri, in parte più larghi (peso 2-350 kg, pliche 1-120 mm), e confronta ogni misura $v$ con quella precedente $x$. L'avviso compare se:
+
+```math
+\frac{|v - x|}{x} > \begin{cases} 0.80 & \text{pliche} \\ 0.03 & \text{statura} \\ 0.25 & \text{peso e circonferenze} \end{cases}
+```
+
+**Verso atteso del peso.** Decide se un aumento o un calo va mostrato come favorevole. Vale la prima regola applicabile: con BMI sotto 18.5 è favorevole l'aumento; poi conta il segno della variazione $\Delta$ impostata nell'ultima dieta; poi l'obiettivo scritto in anagrafica. Se nessuna regola si applica, la variazione resta neutra.
 
 ### Densità corporea e massa grassa dalle pliche
 
@@ -405,7 +437,19 @@ Sono mostrati anche i valori in percentuale: $TBW_{pct} = 100 \cdot TBW/P$, $ECW
 z_R = \frac{R/h - \mu_R}{\sigma_R} \qquad z_X = \frac{X_c/h - \mu_X}{\sigma_X} \qquad d^2 = \frac{(z_R + z_X)^2}{2(1+\rho)} + \frac{(z_X - z_R)^2}{2(1-\rho)}
 ```
 
-Le ellissi di tolleranza al 50, 75 e 95% corrispondono ai quantili della distribuzione $\chi^2$ a due gradi di libertà: 1.386, 2.773 e 5.991. Il primo termine legge i liquidi, il secondo la massa cellulare.
+Le ellissi di tolleranza al 50, 75 e 95% corrispondono ai quantili della distribuzione $\chi^2$ a due gradi di libertà: 1.386, 2.773 e 5.991. Il primo termine legge i liquidi, il secondo la massa cellulare. Il vettore si legge da 16 anni. Le due letture sono «nella media» dentro l'ellisse del 50% oppure quando la rispettiva componente, cioè la radice del suo termine, è minore di 1.
+
+Le ellissi hanno semiassi $\sqrt{\lambda_{1,2} \cdot \chi^2}$ e inclinazione $\theta$, dove $\lambda_{1,2}$ sono gli autovalori della matrice di covarianza con traccia $T = \sigma_R^2 + \sigma_X^2$ e determinante $K = \sigma_R^2 \sigma_X^2 (1 - \rho^2)$:
+
+```math
+\lambda_{1,2} = \frac{T}{2} \pm \sqrt{\frac{T^2}{4} - K} \qquad \theta = \frac{1}{2}\,\mathrm{atan2}\!\left(2\rho\,\sigma_R\sigma_X,\; \sigma_R^2 - \sigma_X^2\right)
+```
+
+La superficie del grafico in 3D è la densità normale bivariata senza il fattore di normalizzazione, quindi con massimo 1:
+
+```math
+Z = \exp\!\left(-\frac{z_R^2 + z_X^2 - 2\rho\,z_R z_X}{2(1 - \rho^2)}\right)
+```
 
 | Popolazione | $R/h$ | DS | $X_c/h$ | DS | $\rho$ | Quando si usa |
 |---|---:|---:|---:|---:|---:|---:|
@@ -441,7 +485,16 @@ Meso = 0.858\,o + 0.601\,f + 0.188\left(C_b - \frac{T}{10}\right) + 0.161\left(C
 HWR = \frac{H}{P^{0.3333}} \qquad Ecto = \begin{cases} 0.732\,HWR - 28.58 & HWR \ge 40.75 \\ 0.463\,HWR - 17.63 & 38.25 < HWR < 40.75 \\ 0.1 & HWR \le 38.25 \end{cases}
 ```
 
-Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al massimo di 0.5; il tipo è centrale se la differenza tra massimo e minimo non supera 1. Nella somatocarta $x = Ecto - Endo$ e $y = 2 Meso - (Endo + Ecto)$.
+Il minimo di ogni componente è 0.1. Due componenti sono pari se differiscono al massimo di 0.5; il tipo è centrale se la differenza tra massimo e minimo non supera 1. Nella somatocarta $x = Ecto - Endo$ e $y = 2 Meso - (Endo + Ecto)$. I diametri di omero e femore scritti con un valore da 20 in su sono letti in millimetri e divisi per 10.
+
+| Categoria | Condizione |
+|---|---|
+| Centrale | massimo - minimo fino a 1 |
+| Mesomorfo-endomorfo · mesomorfo-ectomorfo · endomorfo-ectomorfo | le due componenti sono pari e la terza è minore di entrambe |
+| Mesomorfo, endomorfo o ectomorfo bilanciato | una componente prevale e le altre due sono pari |
+| Mesomorfo endomorfico o ectomorfico | prevale la mesomorfia; l'aggettivo indica la seconda componente |
+| Endomorfo mesomorfico o ectomorfico | prevale l'endomorfia; l'aggettivo indica la seconda componente |
+| Ectomorfo mesomorfico o endomorfico | prevale l'ectomorfia; l'aggettivo indica la seconda componente |
 
 **Dalla bioimpedenza** (Bertuccioli e altri 2022, 18-65 anni, [10.3390/jfmk7040086](https://doi.org/10.3390/jfmk7040086)), con TBW% acqua totale in percentuale del peso. L'ectomorfia resta quella di Heath-Carter.
 
@@ -466,7 +519,19 @@ z = \begin{cases} \dfrac{(v/M)^L - 1}{L\,S} & L \ne 0 \\[2mm] \dfrac{\ln(v/M)}{S
 | BMI uomo, media (DS) | 24.2 (3.8) | 25.9 (4.0) | 27.0 (4.2) | 27.8 (4.1) | 28.2 (4.0) | 28.1 (3.7) |
 | BMI donna, media (DS) | 22.6 (4.1) | 23.6 (4.6) | 25.0 (4.9) | 26.0 (5.1) | 27.3 (5.1) | 27.7 (4.9) |
 
-L'area normale $\Phi$ usa le approssimazioni di Abramowitz e Stegun 26.2.17 (percentili) e 7.1.26 (indice infiammatorio). Per l'angolo di fase degli sportivi $\sigma = (p_{95} - p_5)/3.28971$. L'età in mesi è la differenza in giorni divisa per 30.4375.
+L'area normale $\Phi$ usa due approssimazioni di Abramowitz e Stegun. Per i percentili la 26.2.17, con $t = 1/(1 + 0.2316419 \cdot z)$ e $z \ge 0$:
+
+```math
+\Phi(z) = 1 - \frac{e^{-z^2/2}}{\sqrt{2\pi}}\left(0.31938153\,t - 0.356563782\,t^2 + 1.781477937\,t^3 - 1.821255978\,t^4 + 1.330274429\,t^5\right)
+```
+
+Per l'indice infiammatorio la 7.1.26, con $x = z/\sqrt{2}$, $t = 1/(1 + 0.3275911 \cdot x)$ e $\Phi(z) = (1 + \mathrm{erf}(x))/2$:
+
+```math
+\mathrm{erf}(x) = 1 - \left(0.254829592\,t - 0.284496736\,t^2 + 1.421413741\,t^3 - 1.453152027\,t^4 + 1.061405429\,t^5\right)e^{-x^2}
+```
+
+In entrambi i casi $\Phi(-z) = 1 - \Phi(z)$. Per l'angolo di fase degli sportivi $\sigma = (p_{95} - p_5)/3.28971$. L'età in mesi è la differenza in giorni divisa per 30.4375.
 
 Le curve disegnate sono il 3°, 15°, 50°, 85° e 97° percentile ($z$ = -1.88079, -1.03643, 0, 1.03643, 1.88079).
 
@@ -551,6 +616,8 @@ L'energia di un pasto è $TDEE \cdot q_{pasto} / 100$, con $q_{pasto}$ quota per
 - **Acqua totale di riferimento:** 2500 mL per l'uomo e 2000 mL per la donna, alimenti compresi (EFSA 2010).
 - **Alimento equivalente:** $g_b = g_a \cdot x_a / x_b$, con $x$ energia o macronutriente per 100 g.
 
+**Energia scritta a mano.** La variazione percentuale si ricava dalle kcal, così il piano resta coerente con metabolismo e LAF: $\Delta = 100\left(\dfrac{kcal}{BMR \cdot LAF} - 1\right)$. Le percentuali dei macronutrienti ricavate dai grammi sono numeri interi con somma 100, assegnati con il metodo dei resti più grandi.
+
 Valori nutrizionali di ogni piano, con $q_i$ grammi e $n_i$ contenuto per 100 g: $N = \sum_i n_i q_i / 100$. Le ricette sono scomposte negli ingredienti in proporzione alla porzione.
 
 Nella banca dati gli aminoacidi sono espressi per 100 g di proteine e gli acidi grassi in percentuale dei grassi. In grammi per 100 g di alimento:
@@ -578,6 +645,22 @@ g_{cucina} = g_{porzione,i} \cdot c \cdot \left(1 + \frac{x}{100}\right)
 ```
 
 Il totale di un menù è la somma di una porzione per ogni piatto.
+
+### Sostituzioni degli alimenti
+
+I grammi dell'alternativa pareggiano, a scelta, energia, proteine, carboidrati o grassi dell'alimento di partenza. Con $x$ contenuto per 100 g della grandezza scelta:
+
+```math
+g_{alt} = 100 \cdot \frac{x_{orig} \cdot g_{orig}/100}{x_{alt}}
+```
+
+Le alternative proposte appartengono alla stessa categoria (a tutta la banca dati, se la categoria ne offre meno di 3) e sono ordinate per somiglianza. Con $s_k$ quota di energia di ogni macronutriente, $s_k = g_k e_k / \sum_j g_j e_j$:
+
+```math
+d = \sum_{k} \left| s_k^{alt} - s_k^{orig} \right| + correzioni
+```
+
+Le correzioni sono +0.4 se cambia lo stato di cottura, +0.3 per i prodotti conservati, aromatizzati, surgelati, dolci o ripieni e -0.35 per gli alimenti di uso comune. Sono proposte solo le quantità da 10 a 400 g.
 
 ### Abbinamento degli alimenti
 
@@ -685,6 +768,8 @@ La percentuale del massimale per $r$ ripetizioni, $p(r)$, è la media delle stes
 \%1RM = 100 \cdot p(r + 10 - RPE) \qquad w = 1RM \cdot \frac{\%1RM}{100} \;\text{ arrotondato a } 2.5 \text{ kg}
 ```
 
+Con una sola ripetizione il massimale è il carico stesso e $p(1) = 1$. La formula di Brzycki non è definita da 37 ripetizioni in su e in quel caso è esclusa dalla media. $RIR$ non scende sotto zero; la bisezione cerca tra 1 e 40 ripetizioni.
+
 **Riscaldamento**, in percentuale del carico di lavoro: 40% × 8, 60% × 5, 75% × 3, 88% × 1 fino a 5 ripetizioni; 40% × 10, 60% × 6, 80% × 3 oltre. I carichi sono arrotondati a 2.5 kg, partono dal bilanciere (20 kg) e restano sotto il carico di lavoro.
 
 ### Volume e carico di allenamento
@@ -692,7 +777,9 @@ La percentuale del massimale per $r$ ripetizioni, $p(r)$, è la media delle stes
 | Grandezza | Calcolo |
 |---|---|
 | Tonnellaggio | Σ ripetizioni · carico, sulle serie di lavoro |
-| Serie per muscolo | 1 per il muscolo principale, 0.5 per i secondari |
+| Serie dirette per muscolo | Σ serie di lavoro in cui il muscolo è principale (peso da 0.75 in su nell'esercizio) |
+| Serie ponderate per muscolo | Σ serie · 1 se principale, · 0.5 se secondario (peso 0.5) |
+| Carico e percentuale di una serie | carico = % · 1RM / 100 se è scritta solo la percentuale; % = 100 · carico / 1RM se è scritto solo il carico |
 | Durata della seduta | lavoro + recuperi + 45 s per ogni cambio di esercizio + 15 s nelle superserie + 10 min di riscaldamento e defaticamento; 4 s per ripetizione se manca il tempo di esecuzione |
 | Densità | tonnellaggio / minuti di pesi |
 | Carico interno (sRPE, Foster 2001) | RPE della seduta · minuti |
@@ -701,9 +788,13 @@ La percentuale del massimale per $r$ ripetizioni, $p(r)$, è la media delle stes
 | Rapporto acuto:cronico | carico della settimana / media delle 4 precedenti |
 | Variazione settimanale | 100 · (carico - precedente) / precedente |
 
-Nelle superserie il recupero si conta una volta per giro. Se il recupero non è scritto vale la media dell'intervallo previsto per l'obiettivo, 90 s senza obiettivo. La deviazione standard della monotonia è quella dell'intera settimana (divisore 7).
+Nelle superserie il recupero si conta una volta per giro. Se il recupero non è scritto vale la media dell'intervallo previsto per l'obiettivo, 90 s senza obiettivo. La deviazione standard della monotonia è quella dell'intera settimana (divisore 7). Le serie di riscaldamento e defaticamento contano nella durata ma non nel volume.
 
-Avvisi: monotonia oltre 2; rapporto acuto:cronico sotto 0.8, oltre 1.3 e oltre 1.5; aumento settimanale oltre 10% e 30%; più di 10 serie dirette per muscolo in una seduta; seduta oltre 120 minuti; spinta/trazione oltre 1.5; femorali sotto il 40% dei quadricipiti; aerobica sotto 150 minuti a settimana per salute e dimagrimento.
+L'RPE della seduta è quello scritto; se manca è la media degli RPE delle serie; se mancano anche questi vale il valore dell'obiettivo: 7 per forza e ipertrofia, 6 per resistenza, potenza e dimagrimento, 5 per salute; 6 senza obiettivo e 5 per le sedute di sola aerobica.
+
+Avvisi: monotonia oltre 2; rapporto acuto:cronico sotto 0.8, oltre 1.3 e oltre 1.5; aumento settimanale oltre 10% e 30%; più di 10 serie dirette per muscolo in una seduta; seduta oltre 120 minuti; spinta/trazione oltre 1.5, o nessuna trazione con almeno 6 serie di spinta; femorali sotto il 40% dei quadricipiti, quando questi hanno almeno 8 serie; aerobica sotto 150 minuti a settimana per salute e dimagrimento.
+
+Fuori dalle settimane di scarico si controllano anche: serie dirette fuori dall'intervallo settimanale, se sono indicati obiettivo e livello; e, con il solo obiettivo, un muscolo con almeno 8 serie allenato una sola volta a settimana, per forza e ipertrofia; meno del 60% delle serie nell'intervallo di ripetizioni; recupero medio sotto il 70% del minimo o oltre il 150% del massimo previsto. Gli ultimi due richiedono almeno 6 serie. La spinta somma petto, spalle e tricipiti, la trazione dorso, bicipiti e trapezi.
 
 Intervalli di programmazione (ACSM 2009 e 2011, Schoenfeld 2016-2017, Helms 2016, NSCA):
 
@@ -759,6 +850,8 @@ VO_2max = \frac{d - 504.9}{44.73}
 VO_2max = 132.853 - 0.0769\,(2.20462\,P) - 0.3877\,a + 6.315\,s - 3.2649\,t - 0.1565\,FC
 ```
 
+Lettura indicativa del VO₂max, che non tiene conto di età e sesso: molto basso sotto 25, basso sotto 35, medio sotto 45, buono sotto 55, ottimo da 55.
+
 **Indice di Hooper** (1995): somma di sonno, stress, fatica e dolori, da 1 a 7. Fino a 12 buono, fino a 19 attenzione, oltre elevato.
 
 ### Dispendio energetico
@@ -767,7 +860,7 @@ VO_2max = 132.853 - 0.0769\,(2.20462\,P) - 0.3877\,a + 6.315\,s - 3.2649\,t - 0.
 kcal = MET \cdot P \cdot \frac{t}{60} \qquad kcal_{nette} = (MET - 1)\cdot P \cdot \frac{t}{60} \qquad MET = \frac{VO_2}{3.5}
 ```
 
-Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5 (RPE - 6)/3$; 5 se non è indicato.
+Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5 (RPE - 6)/3$; 5 se non è indicato. Il dispendio di una seduta somma la parte di pesi, con i minuti della seduta meno quelli di aerobica, e ogni esercizio aerobico con il proprio MET (6 se non è noto).
 
 Equazioni ACSM, con $v$ velocità in m/min, $g$ pendenza in frazione e $W$ potenza in watt:
 
@@ -826,6 +919,23 @@ VO_{2,bici} = \frac{1.8 \cdot 6.12\,W}{P} + 7 \qquad kcal = \frac{VO_2 \cdot P}{
 
 </details>
 
+### Scenari
+
+Uno scenario parte da un valore e da una data scelti dal professionista e ne ricava l'aritmetica. Non è una previsione. Con $v_0$ ultimo valore, $v$ valore scelto e $w$ settimane che mancano alla data:
+
+```math
+\delta = \frac{v - v_0}{w} \qquad \Delta P = \begin{cases} v - v_0 & \text{peso o massa grassa in kg} \\[1mm] P\,\dfrac{1 - FM_0/100}{1 - FM/100} - P & \text{percentuale di massa grassa} \end{cases}
+```
+
+Sulla massa grassa il calcolo suppone invariata la massa magra. L'energia del nuovo piano parte da quella del piano in uso:
+
+```math
+kcal = kcal_{piano} + \frac{7700\,\Delta P}{7\,w}
+```
+
+- **Macronutrienti:** stesse percentuali del piano di partenza oppure proteine ferme in grammi, con l'energia restante divisa tra carboidrati e grassi nella proporzione di partenza.
+- **Carichi:** per $n$ settimane, da 1 a 16, il carico della settimana $i$ è $v_0 + (v - v_0) \cdot i/n$, arrotondato a 2.5 kg.
+
 ### Conversioni degli esami
 
 I valori dei referti sono riportati all'unità di partenza di URBIOS.
@@ -882,7 +992,7 @@ Le soglie seguono FIGO per il ciclo, STRAW+10 per la transizione e OMS per il T-
 
 ### Statistica
 
-L'area Ricerca calcola le distribuzioni con le funzioni gamma e beta incomplete (Numerical Recipes). Con $\bar{x}$ media, $s$ deviazione standard campionaria e $n$ numerosità:
+L'area Ricerca calcola le distribuzioni con le funzioni gamma e beta incomplete (Numerical Recipes). Il quantile della normale usa l'algoritmo di Acklam. Con $\bar{x}$ media, $s$ deviazione standard campionaria e $n$ numerosità:
 
 ```math
 s^2 = \frac{\sum (x_i - \bar{x})^2}{n-1} \qquad IC_{95\%} = \bar{x} \pm t_{0.975,\,n-1}\,\frac{s}{\sqrt{n}} \qquad CV = 100\,\frac{s}{|\bar{x}|}
@@ -950,6 +1060,7 @@ Lettura dell'effetto: sotto la prima soglia è trascurabile, poi piccolo, medio 
 | Variazione del peso | (ultimo peso - primo peso) / settimane trascorse |
 | Peso da ricontrollare | distante oltre il 20% dai due pesi vicini, se questi differiscono tra loro al massimo del 12% |
 | Durata dell'allenamento | per ogni serie 40 s (o il tempo scritto) + recupero; almeno 5 min |
+| Recupero | quello scritto, tra 10 e 600 s; 60 s se manca. Un numero fino a 10 senza unità è letto in minuti |
 | Carico proposto | nell'ordine: quello scritto per la serie, quello usato nella serie precedente, quello della scheda, quello della stessa serie nell'ultima seduta (mai in settimana di scarico) |
 | Carico spostato | Σ peso · ripetizioni, serie in scalata comprese; esclusi gli esercizi a tempo |
 | Serie per muscolo | Σ serie · peso del muscolo nell'esercizio |
@@ -996,9 +1107,41 @@ Il professionista può aggiungere le proprie equazioni. Il testo non viene esegu
 
 I test confrontano le formule di serie e 3.000 espressioni generate casualmente con il risultato di riferimento.
 
+### Dove si trovano nel codice
+
+La colonna Test indica le prove automatiche dedicate; dove è vuota non ce n'è una specifica.
+
+| Formule | Codice | Test |
+|---|---|---|
+| Equazioni di serie, metabolismo basale | `src/logic/db_defaults.js`, `src/components/patient/diet/logic/clinicalFormulas.js` | `espressione.test.js`, `clinicalFormulas.test.js` |
+| Interprete delle formule | `src/logic/espressione.js` | `espressione.test.js` |
+| Densità e massa grassa dalle pliche | `src/logic/pliche.js`, `src/views/analisi/logic/composition.js` | `pliche.test.js` |
+| Bioimpedenza e vettore | `src/logic/biva.js`, `src/logic/calculations.js` | `biva.test.js` |
+| Somatotipo | `src/views/analisi/logic/somatotype.js`, `src/logic/somatotipoBia.js` | `corpo.test.js`, `valori.test.js` |
+| Curve di crescita e percentili | `src/logic/crescita.js`, `src/logic/oms.js` | `corpo.test.js` |
+| Limiti delle misure | `src/logic/limiti.js` | `valori.test.js` |
+| Verso atteso del peso | `src/logic/peso.js` | `src/logic/test/peso.test.js` |
+| Fabbisogno, pasti e sostituzioni | `src/components/patient/diet/guided/guidedLogic.js`, `src/components/patient/diet/logic/macros.js` | |
+| Ottimizzazione delle quantità | `src/components/patient/diet/logic/grammi.js` | `grammi.test.js` |
+| Copertura dei nutrienti | `src/components/patient/diet/analysis/drvEngine.js` | `indices.test.js` |
+| Indici della dieta | `src/components/patient/diet/analysis/indices.js` | `indices.test.js` |
+| Ricette, menù e cucina | `src/chef/chefLogic.js` | |
+| Abbinamento degli alimenti | `src/ai/foodMatcher.js` | |
+| Massimale, frequenza cardiaca, dispendio | `src/components/patient/training/logic/science/` | |
+| Volume, carico interno e avvisi | `src/components/patient/training/logic/analysis.js` | |
+| Progressioni | `src/components/patient/training/logic/periodization.js` | |
+| Calcoli rapidi, scenari, confronto tra visite | `src/rotta/logic/` | `src/rotta/test/rotta.test.jsx` |
+| Conversioni degli esami | `src/logic/referto.js` | `referto.test.js` |
+| Salute della donna | `src/logic/womenClinical.js` | |
+| Statistica | `src/research/logic/stats/` | `selfcheck.mjs`, 29 valori calcolati con R |
+| App paziente | `src/patient/ui/logic.js`, `src/patient/ui/muscles.js`, `src/patient/ui/spese.js` | `src/patient/test/` |
+| Fatture e contabilità | `src/invoices/invoiceLogic.js`, `src/invoices/accountingLogic.js` | |
+
+Le prove di Rotta e della statistica si lanciano a mano, con il comando scritto all'inizio dei rispettivi file; le altre fanno parte dei comandi di [Sviluppo](#sviluppo).
+
 ## Verifiche
 
-I calcoli, l'unione dei dati e la resistenza alle interruzioni sono coperti da test automatici, eseguiti a ogni pubblicazione. Le prove di carico e di chiusura forzata sono state svolte su Mac con Node.js e Chrome.
+Le prove automatiche su calcoli, unione dei dati e resistenza alle interruzioni sono eseguite a ogni pubblicazione; quali calcoli hanno una prova dedicata è indicato in [Dove si trovano nel codice](#dove-si-trovano-nel-codice). Le prove di carico e di chiusura forzata sono state svolte su Mac con Node.js e Chrome.
 
 ### Conservazione dei dati
 
@@ -1157,6 +1300,8 @@ Nel programma, dall'inserimento della password alla schermata dei pazienti, serv
 |---|---|
 | Archivi scritti con il codice di 24 versioni precedenti, da ottobre 2026 | Tutti riaperti con password e con codice di recupero, dati identici |
 | Archivio troncato o alterato | Rilevato; si apre la copia di riserva |
+| Stato dell'app paziente cancellato dal browser, con il contatore ancora presente | Perdita segnalata; nessuna scrittura prima della scelta del paziente |
+| Codice HTML inserito nei testi di paziente, professionista e piani | Nei documenti da stampare resta testo, non viene interpretato |
 | Cartella Storico non scrivibile | L'archivio viene salvato; la versione precedente resta nella copia di riserva |
 | Cifratura dello Storico interrotta | Ripresa alla riapertura; ogni originale viene rimosso solo dopo la rilettura della copia cifrata |
 | Versione del formato più recente, parametri di derivazione fuori dai limiti, sale o contenuto modificati | Rifiutati prima dell'importazione |
@@ -1212,7 +1357,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.16, in sviluppo attivo.
+Versione 1.0.17, in sviluppo attivo.
 
 ## Avvertenza
 

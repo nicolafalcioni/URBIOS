@@ -21,3 +21,16 @@ test('chiave sbagliata o dati toccati ⇒ errore, mai dati a metà', async () =>
     const b = await kv.get('state'); b[b.length - 1] ^= 1; await kv.put('state', b);
     await assert.rejects(createPersistence({ kv, parts: { dati: parte(a) }, getDek: () => dek }).load());
 });
+
+test('sparito solo il blocco dei dati: non è un primo avvio, e la numerazione non torna indietro', async () => {
+    const kv = memoryKv(), dek = randomBytes(32), a = { v: 1 };
+    const nuova = () => createPersistence({ kv, parts: { dati: parte(a) }, getDek: () => dek });
+    assert.equal((await nuova().load()).status, 'empty');
+    const p = nuova(); await p.save(); await p.save();
+    await kv.delete('state');
+    const q = nuova();
+    assert.equal((await q.load()).status, 'lost');
+    assert.equal(q.generation, 2);
+    await q.save();
+    assert.equal((await nuova().load()).status, 'ok');
+});

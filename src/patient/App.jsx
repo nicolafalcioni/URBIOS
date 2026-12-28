@@ -52,7 +52,7 @@ const useVersioneNuova = (chiudi) => {
 };
 
 export default function App() {
-    const [stage, setStage] = useState('boot'); // boot | welcome | consent | unlock (accessi di prima, con la passphrase) | main | demo | errore
+    const [stage, setStage] = useState('boot'); // boot | welcome | consent | unlock (accessi di prima, con la passphrase) | main | demo | errore | persi
     const [view, setView] = useState({ name: 'home' });
     const [rt, setRt] = useState(null);
     const [presenta, setPresenta] = useState(() => PROVA && /[?&]presenta\b/.test(window.location.search));   // `demo.html?presenta`: rivede il primo avvio
@@ -60,10 +60,16 @@ export default function App() {
     const momenti = PROVA && /[?&]momenti\b/.test(window.location.search);   // `demo.html?momenti`: i giochi di URBIOS
     const [, bump] = useReducer((x) => x + 1, 0);
     useKeyboardInset({ fermo: true });   // con la tastiera aperta le schermate si restringono a quello che si vede (app.css)
-    const rtRef = useRef(null), inLive = useRef(false), chiusura = useRef(null);
+    const rtRef = useRef(null), inLive = useRef(false), chiusura = useRef(null), riparti = useRef(null);
 
-    const open = async (master, c, passphrase) => {
-        const r = await startPatient({ master, kv, consent: c, onChange: bump });
+    const open = async (master, c, passphrase, daCapo) => {
+        let r;
+        try { r = await startPatient({ master, kv, consent: c, onChange: bump, daCapo }); } catch (e) {
+            if (e.message !== 'DATI_PERSI') throw e;
+            riparti.current = () => open(master, c, passphrase, true).catch(() => setStage('errore'));
+            setStage('persi');
+            return;
+        }
         // chi arriva da quando c'era la passphrase la scrive un'ultima volta: se ne ricava la chiave per riavere il diario già
         // mandato (non si salva mai la passphrase). Un piano letto nel frattempo entra solo dopo: le due scritture non si pestano
         if (passphrase) { const chiave = r.scambio.impostaRipristino(passphrase).catch(() => {}), importa = r.importa; r.importa = async (...a) => { await chiave; return importa(...a); }; }
@@ -102,6 +108,7 @@ export default function App() {
             <Backdrop light={presenta || figure || momenti || (stage !== 'main' && stage !== 'demo')} />
             <Mondo>
             {stage === 'errore' && <Guasto testo="Non riesco a leggere i dati. Riprova. Se non basta, chiudi l’app e riaprila." onRiprova={() => window.location.reload()} />}
+            {stage === 'persi' && <Guasto testo="Il diario e i piani che avevi qui non ci sono più. Se hai un backup, caricalo dal Profilo." tasto="Continua" onRiprova={() => riparti.current()} />}
             {/* chi chiude a metà riprende da dove era (il consenso però si richiede) */}
             {stage === 'welcome' && <Benvenuto da={PROVA ? '' : leggiPasso()} onPasso={PROVA ? undefined : segnaPasso} onStart={() => { if (!PROVA) segnaPasso('consenso'); setStage('consent'); }} />}
             {stage === 'consent' && <Consent onContinue={comincia} />}

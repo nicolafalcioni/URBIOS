@@ -4,6 +4,7 @@
 // Anti-rollback: due posti — il blob (`state`) e un'àncora locale al dispositivo (`anchor`) con la generazione.
 //   blob.gen  <  anchor  ⇒ ripristino di un backup vecchio ⇒ NUOVA SESSIONE (le parti sessionBound si azzerano)
 //   anchor assente        ⇒ dispositivo nuovo / dati locali persi ⇒ stesso trattamento
+//   blob assente, anchor no ⇒ qui c'erano dei dati e non ci sono più ('lost'): non è un primo avvio, decide chi chiama
 // Ordine di scrittura: prima il blob, poi l'àncora (un crash in mezzo non genera falsi allarmi).
 // LIMITE: se un attaccante ripristina ENTRAMBI (blob e àncora) il rollback non è rilevabile da qui.
 import { sealState, openState } from './stateBox.js';
@@ -27,14 +28,13 @@ export const createPersistence = ({ kv, parts, getDek }) => {
     return {
         get generation() { return gen; },
         save: () => serial(write),
-        // Ritorna { status: 'empty'|'ok'|'rollback'|'fresh', resetParts: [...] }. Errori di cifratura/forma ⇒ eccezione
+        // Ritorna { status: 'empty'|'lost'|'ok'|'rollback'|'fresh', resetParts: [...] }. Errori di cifratura/forma ⇒ eccezione
         // (DEK sbagliata o dati manomessi): il chiamante NON deve proseguire come se nulla fosse.
         async load() {
-            const blob = await kv.get(STATE);
-            if (!blob) { gen = 0; return { status: 'empty', resetParts: [] }; }
-            const { gen: g, obj } = await openState(getDek(), STATE, blob);
-            const a = await kv.get(ANCHOR);
+            const blob = await kv.get(STATE), a = await kv.get(ANCHOR);
             const anchorGen = a ? (await openState(getDek(), ANCHOR, a)).obj.gen : -1;
+            if (!blob) { gen = Math.max(0, anchorGen); return { status: a ? 'lost' : 'empty', resetParts: [] }; }
+            const { gen: g, obj } = await openState(getDek(), STATE, blob);
             const lost = anchorGen < 0 ? 'fresh' : g < anchorGen ? 'rollback' : 'ok';
             const resetParts = [];
             for (const [n, p] of Object.entries(parts)) {

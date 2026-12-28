@@ -156,9 +156,9 @@ export const buildDietHtml = ({ patient: p, prof, visit: v, opts = {}, foods = d
             const g = { c: (kcal * t.c) / 400, p: (kcal * t.p) / 400, f: (kcal * t.f) / 900 };
             out.push(`<div class="d-kpis d-kpis-4">
                 <div class="d-kpi"><span>Energia</span><b>${Math.round(kcal)}<small> kcal</small></b><em>al giorno, in media</em></div>
-                <div class="d-kpi"><span>Carboidrati</span><b>${Math.round(g.c)}<small> g</small></b><em>${t.c}% dell'energia</em></div>
-                <div class="d-kpi"><span>Proteine</span><b>${Math.round(g.p)}<small> g</small></b><em>${t.p}% dell'energia</em></div>
-                <div class="d-kpi"><span>Grassi</span><b>${Math.round(g.f)}<small> g</small></b><em>${t.f}% dell'energia</em></div>
+                <div class="d-kpi"><span>Carboidrati</span><b>${Math.round(g.c)}<small> g</small></b><em>${esc(t.c)}% dell'energia</em></div>
+                <div class="d-kpi"><span>Proteine</span><b>${Math.round(g.p)}<small> g</small></b><em>${esc(t.p)}% dell'energia</em></div>
+                <div class="d-kpi"><span>Grassi</span><b>${Math.round(g.f)}<small> g</small></b><em>${esc(t.f)}% dell'energia</em></div>
             </div>`);
         }
     }

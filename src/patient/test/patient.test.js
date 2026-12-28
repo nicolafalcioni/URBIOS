@@ -329,3 +329,17 @@ test('ripristino con troppe voci: rifiutato, il diario del telefono non cambia e
     assert.deepEqual(due.rt.log.get().weights.map((w) => w.kg), [68]);
     assert.equal(due.rt.scambio.stato().ripristinoInAttesa, true);
 });
+
+test('dati spariti dal telefono: non si riparte da vuoto di nascosto, si ricomincia solo se lo si sceglie', async () => {
+    const { kv, rt } = await telefono();
+    await rt.stop();
+    await kv.delete('state');
+    const master = await apriTelefono(kv), ancora = await kv.get('anchor');
+    for (let i = 0; i < 2; i++) await assert.rejects(startPatient({ master, kv }), /DATI_PERSI/);
+    assert.equal(await kv.get('state'), null);
+    assert.deepEqual(await kv.get('anchor'), ancora);
+    const dopo = await startPatient({ master, kv, daCapo: true });
+    await dopo.log.update((l) => { l.weights.push({ d: '2026-12-01', kg: 70 }); });
+    await dopo.stop();
+    assert.equal((await startPatient({ master, kv })).log.get().weights.length, 1);
+});

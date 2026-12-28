@@ -12,7 +12,7 @@ export const TRAINING_VIEWS = [
     { id: 'pagina', label: 'Tutto in una pagina', desc: 'Giorni e settimane in una sola tabella', icon: 'ph-squares-four' },
 ];
 
-const loadText = (r) => [r.load && (r.load.includes('/') ? r.load : `${r.load}&nbsp;kg`), r.pct && `${r.pct.includes('/') ? r.pct : `${r.pct}%`} 1RM`, r.rpe && `RPE&nbsp;${esc(r.rpe)}`].filter(Boolean).join(' · ');
+const loadText = (r) => [r.load && (r.load.includes('/') ? esc(r.load) : `${esc(r.load)}&nbsp;kg`), r.pct && `${r.pct.includes('/') ? esc(r.pct) : `${esc(r.pct)}%`} 1RM`, r.rpe && `RPE&nbsp;${esc(r.rpe)}`].filter(Boolean).join(' · ');
 const prescription = (r) => [esc(r.serie), loadText(r), r.rec && `rec. ${esc(r.rec)}`].filter(Boolean).join(' · ');
 const exName = (r) => `${r.ss ? `<span class="d-or">${esc(r.ss)}</span>` : ''}${esc(r.name)}`;
 const dayLabel = (d) => `Giorno ${d.number}${d.title ? ` · ${esc(d.title)}` : ''}`;

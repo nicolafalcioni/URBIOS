@@ -4,13 +4,13 @@ import { liquido } from './mondo/forme.js';
 import { AuthShell } from './bits.jsx';
 
 // La schermata dei guasti, una sola per tutti. `semplice`: senza le sferette, per quando potrebbero essere loro a non andare.
-export const Guasto = ({ testo, onRiprova, onTogli, semplice }) => {
+export const Guasto = ({ testo, tasto = 'Riprova', onRiprova, onTogli, semplice }) => {
     useEffect(() => { liquido.livello = .04; }, []);
     return (
         <AuthShell title="Un attimo di confusione" arte={semplice ? <UrbiosLogo size={132} className="in-logo" /> : undefined}>
             <div className="in-f" role="alert">
                 <p className="in-aiuto is-lungo">{testo}</p>
-                <button type="button" className="pt-cta" onClick={onRiprova}>Riprova</button>
+                <button type="button" className="pt-cta" onClick={onRiprova}>{tasto}</button>
                 {onTogli && <button type="button" className="in-altro" onClick={onTogli}>Togli il piano e riprendilo</button>}
             </div>
         </AuthShell>
