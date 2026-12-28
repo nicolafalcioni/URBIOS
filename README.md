@@ -547,7 +547,7 @@ L'energia di un pasto è $TDEE \cdot q_{pasto} / 100$, con $q_{pasto}$ quota per
 - **Riferimenti PAL nei calcoli rapidi:** 1.4, 1.6, 1.8 e 2.0 (EFSA 2013).
 - **Energia e peso:** $\Delta P = \dfrac{7 \cdot \text{settimane} \cdot \Delta kcal}{7700}$, costante convenzionale di Wishnofsky (1958). La stessa relazione dà le kcal al giorno per arrivare a un peso, $\Delta kcal = \dfrac{7700 \cdot \Delta P}{7 \cdot \text{settimane}}$, e la durata, $\text{settimane} = \dfrac{7700 \cdot \Delta P}{7 \cdot \Delta kcal}$.
 - **Fabbisogno scomposto (calcoli rapidi):** $E = BMR + BMR \cdot (LAF - 1) + E_{allenamento} + \Delta kcal$, con l'allenamento in media giornaliera: kcal della seduta · sedute alla settimana / 7.
-- **Macronutrienti in grammi o in g/kg:** $g_k = P \cdot (g/kg)_k$ ed $E = 4 \cdot g_{carb} + 4 \cdot g_{prot} + 9 \cdot g_{grassi}$; il macronutriente lasciato vuoto prende l'energia che resta, $(E - E_{scritta})/e_k$, mai sotto zero.
+- **Macronutrienti in grammi o in g/kg:** $g_k = P \cdot r_k$, con $r_k$ grammi per kg, ed $E = 4 \cdot g_{carb} + 4 \cdot g_{prot} + 9 \cdot g_{grassi}$; il macronutriente lasciato vuoto prende l'energia che resta, $(E - E_{scritta})/e_k$, mai sotto zero.
 - **Acqua totale di riferimento:** 2500 mL per l'uomo e 2000 mL per la donna, alimenti compresi (EFSA 2010).
 - **Alimento equivalente:** $g_b = g_a \cdot x_a / x_b$, con $x$ energia o macronutriente per 100 g.
 
@@ -1212,7 +1212,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.15, in sviluppo attivo.
+Versione 1.0.16, in sviluppo attivo.
 
 ## Avvertenza
 
