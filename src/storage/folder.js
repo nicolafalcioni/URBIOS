@@ -138,7 +138,10 @@ export const writeFolder = async (dir, text, mtime, precedente = null) => {
         if (now.lastModified !== mtime) throw err('CAMBIATO');
     };
     await invariato();
-    if (precedente) await writeText(dir, BACKUP, precedente);
+    if (precedente) {
+        await writeText(dir, BACKUP, precedente);
+        await invariato(); // se intanto il file è sparito, aprirlo per scrivere ne creerebbe uno vuoto
+    }
     await writeText(dir, MAIN, text, invariato); // iCloud può sostituirlo mentre si scrive: si riguarda all'ultimo
     const scritto = (await getFile(dir, MAIN)).lastModified; // subito: un file arrivato durante la riserva deve risultare cambiato
     if (!precedente) await writeText(dir, BACKUP, text);

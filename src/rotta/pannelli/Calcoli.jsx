@@ -146,6 +146,7 @@ const Massimale = ({ inizio, exDB, onMassimale }) => {
                 </Esito>
             )}
             {r && <details className="rt-dett"><summary>Formula per formula e percentuali</summary><table className="rt-tab"><tbody>{Object.entries(r.byFormula).map(([k, x]) => <tr key={k}><td>{k}</td><td className="n">{it(x, 1)} kg</td></tr>)}</tbody></table><table className="rt-tab"><thead><tr><th>Ripetizioni</th><th className="n">%</th><th className="n">Carico</th></tr></thead><tbody>{C.tabella(r.average).map((x) => <tr key={x.reps}><td>{x.reps}</td><td className="n">{it(x.pct)}</td><td className="n">{it(x.load, 1)} kg</td></tr>)}</tbody></table></details>}
+            {kg > 0 && C.notaRipetizioni(reps) && <Fonte>{C.notaRipetizioni(reps)}</Fonte>}
             <Fonte>Epley 1985, Brzycki 1993, Lander 1985, Lombardi 1989, Mayhew 1992, O’Conner 1989, Wathan 1994.</Fonte>
         </>
     );
@@ -169,7 +170,7 @@ const Zone = ({ d, set }) => {
         <>
             <div className="rt-campi"><Campo nome="Età"><Num nome="Età" u="anni" value={d.eta} onChange={set('eta')} /></Campo><Campo nome="Formula"><Sel nome="Formula" value={formula} onChange={setFormula} voci={C.FC_MAX.map((x) => [x.id, x.nome])} /></Campo><Campo nome="Massima misurata" sotto="al posto della formula"><Num nome="Frequenza massima misurata" u="bpm" value={max} onChange={setMax} /></Campo><Campo nome="A riposo" sotto="usa la riserva cardiaca"><Num nome="Frequenza a riposo" u="bpm" value={riposo} onChange={setRiposo} /></Campo></div>
             {r && <Esito v={it(r.max)} u="bpm, frequenza massima"><table className="rt-tab"><tbody>{r.zone.map((z) => <tr key={z.z}><td>Zona {z.z}</td><td className="n">{z.pct}</td><td className="n"><b>{z.da}–{z.a}</b> bpm</td></tr>)}</tbody></table></Esito>}
-            <Fonte>{max ? 'Frequenza massima scritta da te' : `${f.formula} (${f.fonte})`}. Zone in {r?.metodo || 'percentuale della frequenza massima'}.</Fonte>
+            <Fonte>{max ? 'Frequenza massima scritta da te' : `${f.formula} (${f.fonte})`}. Zone in {r?.metodo || 'percentuale della frequenza massima'}.{!max && C.notaFcMax(d.eta) ? ` ${C.notaFcMax(d.eta)}` : ''}</Fonte>
         </>
     );
 };

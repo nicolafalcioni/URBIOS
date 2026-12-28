@@ -52,7 +52,8 @@ export const kcalFromMet = (met, weightKg, minutes, { net = false } = {}) => {
     return (net ? m - 1 : m) * w * (t / 60);
 };
 
-// MET medio di una seduta di pesi dalla intensità (RPE medio): 3,5 (leggero) → 6,0 (intenso)
+// MET medio di una seduta di pesi dalla intensità (RPE medio): 3,5 (leggero) → 6,0 (intenso).
+// I due estremi sono del Compendium, il passaggio graduale in base all'RPE è una scelta di URBIOS
 export const resistanceMet = (avgRpe) => {
     const r = Number(avgRpe);
     if (!Number.isFinite(r) || r <= 0) return 5.0;
@@ -76,6 +77,14 @@ export const acsmCyclingVo2 = (watts, weightKg) => {
     const w = Number(watts),
         kg = Number(weightKg);
     return kg > 0 ? (1.8 * (w * 6.12)) / kg + 7 : NaN;
+};
+// Dove le equazioni ACSM sono più precise: cammino 50-100 m/min, corsa sopra 134 m/min, cicloergometro 50-200 W, mai in discesa
+export const notaAcsm = (tipo, { kmh, pendenza, watt } = {}) => {
+    if (tipo === 'bike') return Number(watt) > 0 && (watt < 50 || watt > 200) ? 'Equazione più precisa tra 50 e 200 W: qui il risultato è indicativo.' : '';
+    if (Number(pendenza) < 0) return 'L’equazione non è fatta per la discesa: il risultato è indicativo.';
+    if (!(Number(kmh) > 0)) return '';
+    if (tipo === 'walk') return kmh < 3 || kmh > 6 ? 'Equazione più precisa tra 3 e 6 km/h: qui il risultato è indicativo.' : '';
+    return kmh < 8 ? 'Equazione più precisa da 8 km/h in su: qui il risultato è indicativo.' : '';
 };
 export const kcalFromVo2 = (vo2, weightKg, minutes) => {
     const v = Number(vo2),

@@ -126,7 +126,7 @@ export const Trends = ({ weeks, selected }) => {
     const hasAcwr = weeks.some((w) => w.acwr !== null);
     return (
         <>
-            <Title info="Fatica della settimana divisa per la media delle 4 precedenti. Nella fascia grigia (0,8-1,3) il carico sale in modo prudente; sopra aumenta il rischio di infortuni, sotto si perde allenamento.">
+            <Title info="Fatica della settimana divisa per la media delle 4 precedenti. Nella fascia grigia (0,8-1,3) il carico cambia in modo graduale; sopra sale in fretta, sotto cala. Descrive il carico, non prevede gli infortuni.">
                 Sicurezza del carico
             </Title>
             {hasAcwr ? <Line values={weeks.map((w) => w.acwr)} band={[0.8, 1.3]} fmt={(v) => n1(v, 2)} selected={selected} /> : <p className="nv-an-help">Servono almeno due settimane con esercizi.</p>}

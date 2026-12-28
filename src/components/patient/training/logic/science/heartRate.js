@@ -7,9 +7,12 @@ export const HRMAX_FORMULAS = [
 ];
 export const hrMax = (age, formula = 'tanaka') => {
     const a = Number(age);
-    if (!(a > 0)) return null;
-    return Math.round(HRMAX_FORMULAS.find((x) => x.id === formula).f(a));
+    const x = HRMAX_FORMULAS.find((k) => k.id === formula);
+    return a > 0 && x ? Math.round(x.f(a)) : null;
 };
+
+// Le formule vengono da studi su adulti: per un ragazzo il numero resta, ma si dice
+export const notaFcMax = (age) => (Number(age) > 0 && Number(age) < 18 ? 'Formule ricavate su adulti: sotto i 18 anni il risultato è indicativo.' : '');
 
 export const ZONES = [
     { z: 1, name: 'Z1 Recupero attivo', from: 0.5, to: 0.6, use: 'riscaldamento, defaticamento, recupero' },
@@ -31,31 +34,35 @@ export const percentMaxZones = (hrmax) => {
     return M > 0 ? ZONES.map((z) => ({ ...z, bpmFrom: Math.round(z.from * M), bpmTo: Math.round(z.to * M) })) : null;
 };
 
-// TRIMP di Banister (carico interno da frequenza cardiaca media)
-export const trimp = ({ minutes, hrAvg, hrRest, hrMax: M, sex = 'M' }) => {
+// TRIMP di Banister (carico interno da frequenza cardiaca media). Senza sesso non si sceglie: nessun risultato
+const COEFF = { M: [0.64, 1.92], F: [0.86, 1.67] };
+export const trimp = ({ minutes, hrAvg, hrRest, hrMax: M, sex }) => {
     const d = Number(minutes),
         a = Number(hrAvg),
         r = Number(hrRest),
         m = Number(M);
-    if (!(d > 0) || !(a > 0) || !(r > 0) || !(m > r)) return null;
+    if (!(d > 0) || !(a > 0) || !(r > 0) || !(m > r) || !COEFF[sex]) return null;
     const x = Math.min(1, Math.max(0, (a - r) / (m - r)));
-    const k = String(sex).toUpperCase() === 'F' ? 0.86 * Math.exp(1.67 * x) : 0.64 * Math.exp(1.92 * x);
-    return d * x * k;
+    const [k, e] = COEFF[sex];
+    return d * x * k * Math.exp(e * x);
 };
 
-// VO2max (ml/kg/min)
+// VO2max (ml/kg/min). Sotto il consumo a riposo (3,5) la prova è sbagliata, non lenta: nessun risultato
+const possibile = (v) => (v > 3.5 ? v : null);
 export const cooperVo2 = (distanceMeters) => {
     const d = Number(distanceMeters);
-    return d > 0 ? (d - 504.9) / 44.73 : null; // test di Cooper 12 minuti
+    return d > 0 ? possibile((d - 504.9) / 44.73) : null; // test di Cooper 12 minuti
 };
-export const rockportVo2 = ({ weightKg, age, sex = 'M', minutes, hr }) => {
+export const rockportVo2 = ({ weightKg, age, sex, minutes, hr }) => {
     const w = Number(weightKg),
         a = Number(age),
         t = Number(minutes),
         h = Number(hr);
-    if (!(w > 0) || !(a > 0) || !(t > 0) || !(h > 0)) return null;
-    return 132.853 - 0.0769 * (w * 2.20462) - 0.3877 * a + 6.315 * (String(sex).toUpperCase() === 'M' ? 1 : 0) - 3.2649 * t - 0.1565 * h; // 1 miglio in cammino
+    if (!(w > 0) || !(a > 0) || !(t > 0) || !(h > 0) || !COEFF[sex]) return null;
+    return possibile(132.853 - 0.0769 * (w * 2.20462) - 0.3877 * a + 6.315 * (sex === 'M' ? 1 : 0) - 3.2649 * t - 0.1565 * h); // 1 miglio in cammino
 };
+// Kline 1987: 343 adulti sani di 30-69 anni
+export const notaRockport = (age) => (Number(age) > 0 && (Number(age) < 30 || Number(age) >= 70) ? 'Test studiato a 30-69 anni: qui il risultato è indicativo.' : '');
 export const vo2Class = (vo2) => (vo2 === null ? '' : vo2 < 25 ? 'molto basso' : vo2 < 35 ? 'basso' : vo2 < 45 ? 'medio' : vo2 < 55 ? 'buono' : 'ottimo'); // indicativo, varia con età e sesso
 
 // Indice di Hooper (4 voci da 1 a 7): più è alto, peggio sta l'atleta

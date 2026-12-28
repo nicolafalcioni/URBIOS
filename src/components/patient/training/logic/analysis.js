@@ -368,8 +368,8 @@ export const buildWarnings = (weeks, goal, level) => {
                 `Monotonia ${f1(w.monotony)} (> 2): carichi troppo simili tra i giorni, rischio di sovrallenamento. Alterna giorni pesanti e leggeri.`
             );
         if (w.acwr !== null && w.acwr > 1.5)
-            add(w, 'alert', `Rapporto acuto:cronico ${f1(w.acwr)} (> 1,5): picco di carico rispetto alle settimane precedenti, zona di rischio infortuni.`);
-        else if (w.acwr !== null && w.acwr > 1.3) add(w, 'warn', `Rapporto acuto:cronico ${f1(w.acwr)}: sopra la zona ottimale (0,8-1,3).`);
+            add(w, 'alert', `Rapporto acuto:cronico ${f1(w.acwr)} (> 1,5): picco di carico rispetto alle settimane precedenti: controlla che l’aumento sia voluto.`);
+        else if (w.acwr !== null && w.acwr > 1.3) add(w, 'warn', `Rapporto acuto:cronico ${f1(w.acwr)}: il carico sale più in fretta delle settimane precedenti (graduale tra 0,8 e 1,3).`);
         else if (w.acwr !== null && w.acwr < 0.8 && !deload)
             add(w, 'info', `Rapporto acuto:cronico ${f1(w.acwr)}: carico in calo rispetto alle settimane precedenti (desallenamento o scarico).`);
         if (w.change !== null && w.change > 30) add(w, 'alert', `Carico settimanale +${Math.round(w.change)}% rispetto alla settimana precedente.`);

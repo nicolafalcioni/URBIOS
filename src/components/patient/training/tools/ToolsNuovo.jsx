@@ -4,8 +4,8 @@ import { MassimaliTool } from './MassimaliTool';
 import { CardioTool } from './CardioTool';
 import { EnergyTool } from './EnergyTool';
 import { Info, n1, toNum } from './ui';
-import { estimate1RM, repTable, warmupSets } from '../logic/science/oneRm';
-import { hrMax, karvonenZones, percentMaxZones, hooper } from '../logic/science/heartRate';
+import { estimate1RM, notaRipetizioni, repTable, warmupSets } from '../logic/science/oneRm';
+import { hrMax, karvonenZones, percentMaxZones, hooper, notaFcMax } from '../logic/science/heartRate';
 import { MET_ACTIVITIES, kcalFromMet } from '../logic/science/energy';
 import { GOALS, LEVELS, WEEKLY_SETS } from '../logic/science/guidelines';
 
@@ -57,7 +57,7 @@ const Massimale = ({ massimali, exerciseDB, saveMassimale, deleteMassimale }) =>
                         {toNum(reps) > 10 && <Out>Con più di 10 ripetizioni la stima è poco affidabile.</Out>}
                     </>
                 ) : (
-                    <Out>Scrivi carico e ripetizioni.</Out>
+                    <Out>{(toNum(load) > 0 && notaRipetizioni(toNum(reps))) || 'Scrivi carico e ripetizioni.'}</Out>
                 )}
             </Step>
             {rm && (
@@ -105,6 +105,7 @@ const Battiti = ({ profile }) => {
             <Step n={3} title="Massimi" info="Se hai un valore misurato in un test scrivilo, altrimenti si stima dall’età.">
                 <Num value={measured} onChange={setMeasured} label="Battiti massimi misurati" unit="battiti (facoltativo)" />
                 {max && <Out><strong>{max}</strong> al minuto</Out>}
+                {!(toNum(measured) > 0) && notaFcMax(toNum(age)) && <Out>{notaFcMax(toNum(age))}</Out>}
             </Step>
             {zones && (
                 <table className="nv-an-table nv-tool-table">

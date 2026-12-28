@@ -10,6 +10,7 @@ const EN = await carica('components/patient/training/logic/science/energy.js');
 const LG = await carica('components/patient/training/logic/science/guidelines.js');
 const AN = await carica('components/patient/training/logic/analysis.js');
 const PE = await carica('components/patient/training/logic/periodization.js');
+const TM = await carica('components/patient/training/logic/trainingModel.js');
 const README = readFileSync(new URL('../../../README.md', import.meta.url), 'utf8');
 
 const circa = (a, b, scarto = 0.005) => assert.ok(Math.abs(a - b) <= scarto, `${a} invece di ${b}`);
@@ -36,8 +37,10 @@ test('massimale: le sette formule pubblicate e la loro media', () => {
 test('massimale: casi limite', () => {
     assert.equal(RM.estimate1RM(100, 1).average, 100, 'una ripetizione è già il massimale');
     assert.equal(RM.pctAtReps(1), 1);
-    assert.ok('Brzycki' in RM.estimate1RM(100, 36).byFormula);
-    assert.ok(!('Brzycki' in RM.estimate1RM(100, 37).byFormula), 'da 37 ripetizioni Brzycki non è definita');
+    circa(RM.estimate1RM(100, 20).average, 170, 0.5);
+    [21, 36, 37, 60].forEach((r) => assert.equal(RM.estimate1RM(100, r), null, `${r} ripetizioni: Brzycki e Lander darebbero migliaia di kg`));
+    assert.equal(RM.notaRipetizioni(20), '');
+    assert.match(RM.notaRipetizioni(21), /non si può stimare/);
     [[0, 5], ['', 5], [100, 0], [100, ''], [-10, 5]].forEach(([w, r]) => assert.equal(RM.estimate1RM(w, r), null));
 });
 
@@ -47,9 +50,9 @@ test('percentuale del massimale: formule invertite, sforzo percepito e ripetizio
     circa(RM.pctFromRepsRpe(5, 8), 100 * media(inverse(7)), 1e-9); // RPE 8 = 2 ripetizioni di riserva
     assert.equal(RM.rirFromRpe(10), 0);
     assert.equal(RM.rirFromRpe(11), 0, 'la riserva non scende sotto zero');
-    [60, 75, 90].forEach((p) => circa(RM.pctAtReps(RM.repsAtPct(p)) * 100, p, 1e-6));
+    [62, 75, 90].forEach((p) => circa(RM.pctAtReps(RM.repsAtPct(p)) * 100, p, 1e-6));
     assert.equal(RM.repsAtPct(100), 1);
-    assert.equal(RM.repsAtPct(1), 40, 'oltre 40 ripetizioni non si cerca');
+    assert.equal(RM.repsAtPct(1), 20, 'oltre 20 ripetizioni non si cerca');
     assert.equal(RM.repsAtPct(0), null);
     assert.equal(RM.loadFromPct(120, 72.5), 87.5, '87 kg si arrotonda a 2,5');
     assert.equal(RM.loadFromPct('', 70), null);
@@ -67,6 +70,8 @@ test('riscaldamento: percentuali, bilanciere e carico di lavoro', () => {
 test('frequenza massima e zone', () => {
     assert.deepEqual(['tanaka', 'gellish', 'nes', 'fox'].map((f) => FC.hrMax(50, f)), [173, 172, 179, 170]);
     assert.equal(FC.hrMax(''), null, 'senza età non si calcola');
+    assert.equal(FC.hrMax(50, 'altra'), null);
+    assert.deepEqual([17, 18, ''].map((a) => !!FC.notaFcMax(a)), [true, false, false]);
     const bpm = (z) => z.map((x) => [x.bpmFrom, x.bpmTo]);
     assert.deepEqual(bpm(FC.karvonenZones(180, 60)), [[120, 132], [132, 144], [144, 156], [156, 168], [168, 180]]);
     assert.deepEqual(bpm(FC.percentMaxZones(180)), [[90, 108], [108, 126], [126, 144], [144, 162], [162, 180]]);
@@ -84,6 +89,12 @@ test('TRIMP, VO2max e indice di Hooper', () => {
     circa(FC.rockportVo2({ ...r, sex: 'M' }), 45.7389, 0.001);
     circa(FC.rockportVo2({ ...r, sex: 'M' }) - FC.rockportVo2({ ...r, sex: 'F' }), 6.315, 1e-9);
     assert.equal(FC.cooperVo2(''), null);
+    // sotto il consumo a riposo il risultato non esiste: 400 m darebbero -2,3
+    [400, 504.9, 660].forEach((m) => assert.equal(FC.cooperVo2(m), null, `${m} m`));
+    circa(FC.cooperVo2(700), 4.3617);
+    assert.equal(FC.rockportVo2({ weightKg: 120, age: 60, sex: 'F', minutes: 25, hr: 160 }), null);
+    ['', undefined, 'X'].forEach((sex) => { assert.equal(FC.rockportVo2({ ...r, sex }), null, 'senza sesso non si sceglie'); assert.equal(FC.trimp({ ...d, sex }), null); });
+    assert.deepEqual([29, 30, 69, 70].map((a) => !!FC.notaRockport(a)), [true, false, false, true]); // Kline 1987: 30-69 anni
     assert.equal(FC.rockportVo2({ ...r, age: '' }), null);
     assert.deepEqual([24.9, 25, 34.9, 35, 44.9, 45, 54.9, 55].map(FC.vo2Class), ['molto basso', 'basso', 'basso', 'medio', 'medio', 'buono', 'buono', 'ottimo']);
     const h = (sonno, stress, fatica, dolori) => FC.hooper({ sonno, stress, fatica, dolori });
@@ -104,6 +115,15 @@ test('dispendio: MET, equazioni ACSM e casi senza dati', () => {
     circa(EN.acsmCyclingVo2(150, 75), 29.032);
     circa(EN.kcalFromVo2(35, 70, 30), 367.5, 1e-9);
     assert.equal(EN.metFromVo2(35), 10);
+    const avvisa = (tipo, valori, come) => valori.map((v) => !!EN.notaAcsm(tipo, come(v)));
+    assert.deepEqual(avvisa('walk', [2.9, 3, 6, 6.1], (kmh) => ({ kmh, pendenza: 0 })), [true, false, false, true]);
+    assert.deepEqual(avvisa('run', [7.9, 8, 15], (kmh) => ({ kmh, pendenza: 0 })), [true, false, false]);
+    assert.deepEqual(avvisa('run', [-1, 0, 5], (pendenza) => ({ kmh: 10, pendenza })), [true, false, false]);
+    assert.deepEqual(avvisa('bike', [49, 50, 200, 201], (watt) => ({ watt })), [true, false, false, true]);
+});
+
+test('dati del cliente: il sesso che manca resta vuoto, non diventa uomo', () => {
+    assert.deepEqual(['F', 'm', 'Femmina', '', undefined].map((sesso) => TM.getProfile({ sesso }).sex), ['F', 'M', 'F', '', '']);
 });
 
 test('le tabelle del README sono quelle del codice: MET e intervalli di programmazione', () => {
@@ -187,7 +207,7 @@ const m = (direct, days = 2, maxPerSession = Math.min(direct, 10)) => ({ direct,
 test('avvisi: ognuno scatta oltre la sua soglia e non prima', () => {
     const casi = [
         [/Monotonia/, { monotony: 2 }, { monotony: 2.1 }],
-        [/sopra la zona ottimale/, { acwr: 1.3 }, { acwr: 1.31 }],
+        [/sale più in fretta/, { acwr: 1.3 }, { acwr: 1.31 }],
         [/picco di carico/, { acwr: 1.5 }, { acwr: 1.51 }],
         [/carico in calo/, { acwr: 0.8 }, { acwr: 0.79 }],
         [/Carico settimanale \+/, { change: 10, acwr: 1 }, { change: 10.1, acwr: 1 }],

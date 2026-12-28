@@ -15,7 +15,7 @@ export const GLOSSARY = {
     'RPE seduta': 'Sforzo percepito della seduta intera, da 1 a 10.',
     'Carico (sRPE)': 'Fatica della settimana: sforzo della seduta × minuti.',
     'Carico': 'Fatica: sforzo della seduta × minuti (sRPE).',
-    'ACWR': 'Carico di questa settimana diviso la media delle 4 precedenti. Tra 0,8 e 1,3 è la zona consigliata.',
+    'ACWR': 'Carico di questa settimana diviso la media delle 4 precedenti. Tra 0,8 e 1,3 il carico cambia in modo graduale. Non prevede gli infortuni.',
     'Monotonia': 'Quanto si somigliano i giorni. Valori alti (oltre 2) indicano poca alternanza tra duro e leggero.',
     'Strain': 'Carico settimanale × monotonia: quanto pesa la settimana nel complesso.',
     'Densità': 'Chili spostati al minuto.',

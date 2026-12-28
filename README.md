@@ -784,7 +784,7 @@ DII = \sum_k e_k \left( 2\,\Phi\!\left(\frac{x_k - \mu_k}{\sigma_k}\right) - 1 \
 
 ### Massimale e carichi
 
-Stima del massimale (1RM) da un carico $w$ sollevato per $r$ ripetizioni. Il risultato è la media delle sette formule; oltre 10 ripetizioni è segnalato come meno affidabile.
+Stima del massimale (1RM) da un carico $w$ sollevato per $r$ ripetizioni. Il risultato è la media delle sette formule; oltre 10 ripetizioni è segnalato come meno affidabile, oltre 20 non viene calcolato.
 
 | Formula | 1RM |
 |---|---|
@@ -802,7 +802,7 @@ La percentuale del massimale per $r$ ripetizioni, $p(r)$, è la media delle stes
 \%1RM = 100 \cdot p(r + 10 - RPE) \qquad w = 1RM \cdot \frac{\%1RM}{100} \;\text{ arrotondato a } 2.5 \text{ kg}
 ```
 
-Con una sola ripetizione il massimale è il carico stesso e $p(1) = 1$. La formula di Brzycki non è definita da 37 ripetizioni in su e in quel caso è esclusa dalla media. $RIR$ non scende sotto zero; la bisezione cerca tra 1 e 40 ripetizioni.
+Con una sola ripetizione il massimale è il carico stesso e $p(1) = 1$. $RIR$ non scende sotto zero; la bisezione cerca tra 1 e 20 ripetizioni.
 
 **Riscaldamento**, in percentuale del carico di lavoro: 40% × 8, 60% × 5, 75% × 3, 88% × 1 fino a 5 ripetizioni; 40% × 10, 60% × 6, 80% × 3 oltre. I carichi sono arrotondati a 2.5 kg, partono dal bilanciere (20 kg) e restano sotto il carico di lavoro.
 
@@ -819,7 +819,7 @@ Con una sola ripetizione il massimale è il carico stesso e $p(1) = 1$. La formu
 | Carico interno (sRPE, Foster 2001) | RPE della seduta · minuti |
 | Monotonia (Foster 1998) | media dei carichi dei 7 giorni / deviazione standard |
 | Strain (Foster 1998) | carico settimanale · monotonia |
-| Rapporto acuto:cronico | carico della settimana / media delle 4 precedenti |
+| Rapporto acuto:cronico (ACWR) | carico della settimana / media delle 4 precedenti |
 | Variazione settimanale | 100 · (carico - precedente) / precedente |
 
 Nelle superserie il recupero si conta una volta per giro. Se il recupero non è scritto vale la media dell'intervallo previsto per l'obiettivo, 90 s senza obiettivo. La deviazione standard della monotonia è quella dell'intera settimana (divisore 7). Le serie di riscaldamento e defaticamento contano nella durata ma non nel volume.
@@ -827,6 +827,8 @@ Nelle superserie il recupero si conta una volta per giro. Se il recupero non è 
 L'RPE della seduta è quello scritto; se manca è la media degli RPE delle serie; se mancano anche questi vale il valore dell'obiettivo: 7 per forza e ipertrofia, 6 per resistenza, potenza e dimagrimento, 5 per salute; 6 senza obiettivo e 5 per le sedute di sola aerobica.
 
 Avvisi: monotonia oltre 2; rapporto acuto:cronico sotto 0.8, oltre 1.3 e oltre 1.5; aumento settimanale oltre 10% e 30%; più di 10 serie dirette per muscolo in una seduta; seduta oltre 120 minuti; spinta/trazione oltre 1.5, o nessuna trazione con almeno 6 serie di spinta; femorali sotto il 40% dei quadricipiti, quando questi hanno almeno 8 serie; aerobica sotto 150 minuti a settimana per salute e dimagrimento.
+
+Il rapporto acuto:cronico descrive quanto cambia il carico e non prevede gli infortuni: il legame causale non è stato dimostrato (Impellizzeri 2020). Le soglie degli avvisi sono indicazioni di programmazione.
 
 Fuori dalle settimane di scarico si controllano anche: serie dirette fuori dall'intervallo settimanale, se sono indicati obiettivo e livello; e, con il solo obiettivo, un muscolo con almeno 8 serie allenato una sola volta a settimana, per forza e ipertrofia; meno del 60% delle serie nell'intervallo di ripetizioni; recupero medio sotto il 70% del minimo o oltre il 150% del massimo previsto. Gli ultimi due richiedono almeno 6 serie. La spinta somma petto, spalle e tricipiti, la trazione dorso, bicipiti e trapezi.
 
@@ -862,6 +864,8 @@ Per la settimana $i$ ($i = 0$ è quella di partenza), con incremento $\delta$ in
 | Nes 2013 | 211 - 0.64·a |
 | Fox 1971 | 220 - a |
 
+Sono stime per adulti sani: sotto i 18 anni compare un avviso. L'errore standard dichiarato per la formula di Nes è 10.8 battiti al minuto. Una frequenza massima misurata sostituisce sempre la stima.
+
 Zone da 1 a 5: 50-60, 60-70, 70-80, 80-90 e 90-100%. Con la frequenza a riposo si applica la riserva cardiaca (Karvonen 1957), altrimenti la percentuale della massima:
 
 ```math
@@ -884,6 +888,8 @@ VO_2max = \frac{d - 504.9}{44.73}
 VO_2max = 132.853 - 0.0769\,(2.20462\,P) - 0.3877\,a + 6.315\,s - 3.2649\,t - 0.1565\,FC
 ```
 
+$P$ in kg, $a$ età, $s = 1$ per l'uomo e 0 per la donna, $FC$ frequenza alla fine del test. Il test di Rockport è stato ricavato su 343 adulti sani di 30-69 anni: fuori da queste età il valore compare con un avviso. Un risultato non superiore a 3.5 mL/kg/min, il consumo a riposo, è rifiutato in entrambi i test. TRIMP e Rockport richiedono il sesso: se manca in anagrafica va indicato.
+
 Lettura indicativa del VO₂max, che non tiene conto di età e sesso: molto basso sotto 25, basso sotto 35, medio sotto 45, buono sotto 55, ottimo da 55.
 
 **Indice di Hooper** (1995): somma di sonno, stress, fatica e dolori, da 1 a 7. Fino a 12 buono, fino a 19 attenzione, oltre elevato.
@@ -894,7 +900,7 @@ Lettura indicativa del VO₂max, che non tiene conto di età e sesso: molto bass
 kcal = MET \cdot P \cdot \frac{t}{60} \qquad kcal_{nette} = (MET - 1)\cdot P \cdot \frac{t}{60} \qquad MET = \frac{VO_2}{3.5}
 ```
 
-Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5 (RPE - 6)/3$. Se lo sforzo non è scritto vale quello dell'obiettivo, o 6 senza obiettivo. Il dispendio di una seduta somma la parte di pesi, con i minuti della seduta meno quelli di aerobica, e ogni esercizio aerobico con il proprio MET (6 se non è noto).
+Per i pesi il MET dipende dallo sforzo medio: 3.5 fino a RPE 6, 6 da RPE 9, in mezzo $3.5 + 2.5 (RPE - 6)/3$. I due estremi sono i valori del Compendium per i sovraccarichi; il passaggio lineare in base all'RPE è una convenzione del programma. Se lo sforzo non è scritto vale quello dell'obiettivo, o 6 senza obiettivo. Il dispendio di una seduta somma la parte di pesi, con i minuti della seduta meno quelli di aerobica, e ogni esercizio aerobico con il proprio MET (6 se non è noto).
 
 Equazioni ACSM, con $v$ velocità in m/min, $g$ pendenza in frazione e $W$ potenza in watt:
 
@@ -905,6 +911,15 @@ VO_{2,cammino} = 0.1\,v + 1.8\,v\,g + 3.5 \qquad VO_{2,corsa} = 0.2\,v + 0.9\,v\
 ```math
 VO_{2,bici} = \frac{1.8 \cdot 6.12\,W}{P} + 7 \qquad kcal = \frac{VO_2 \cdot P}{1000}\cdot 5\,t
 ```
+
+Le equazioni valgono per un'andatura costante. Fuori dai campi seguenti il risultato compare con un avviso:
+
+| Attività | Campo |
+|---|---|
+| Cammino | 3-6 km/h (50-100 m/min) |
+| Corsa | da 8 km/h (134 m/min) |
+| Cicloergometro | 50-200 W |
+| Pendenza | mai in discesa |
 
 <details>
 <summary>Valori MET (Compendium of Physical Activities, Ainsworth 2011)</summary>
@@ -1229,13 +1244,42 @@ Lo studio del 2025 indica come superate le ellissi del 1995, che uniscono età m
 \text{Mifflin} = 10 \cdot 75 + 6.25 \cdot 178 - 5 \cdot 35 + 5 = 1692.5 \qquad \text{Katch} = 370 + 21.6 \cdot 61.325 = 1694.6 \text{ kcal}
 ```
 
+**Allenamento**
+
+| Scelta | Motivo |
+|---|---|
+| Media di sette formule per il massimale | Fino a 10 ripetizioni danno valori vicini; nessuna è la migliore per ogni esercizio |
+| Avviso oltre 10 ripetizioni | È il limite indicato per le equazioni lineari da Reynolds 2006 (70 persone, prove a 1, 5, 10 e 20 ripetizioni) |
+| Nessuna stima oltre 20 ripetizioni | Oltre non ci sono prove in quello studio, e nelle formule di Brzycki e Lander il denominatore va verso zero |
+| Serie secondarie contate 0.5 | Convenzione: serve a confrontare settimane diverse, non misura lo stimolo del muscolo |
+| Tanaka come formula iniziale della frequenza massima | Metanalisi di 351 studi e 18712 persone, senza differenze tra uomini e donne |
+| Nessun sesso predefinito in TRIMP e Rockport | Tra uomo e donna il test di Rockport cambia di 6.3 mL/kg/min a parità di prova |
+| Progressioni a regole fisse | Sono schemi di programmazione da adattare alla risposta della persona, non previsioni |
+
+*Esempio.* Massimale stimato da 100 kg, con la formula più bassa e la più alta:
+
+| Ripetizioni | Media (kg) | Da - a (kg) |
+|---:|---:|---:|
+| 5 | 115.5 | 112.5 - 119.0 |
+| 10 | 131.0 | 125.0 - 134.7 |
+| 15 | 148.3 | 131.1 - 163.6 |
+| 20 | 169.7 | 134.9 - 211.8 |
+| 30 (non mostrato) | 264.6 | 140.5 - 514.3 |
+
+*Esempio.* Test di Rockport, uomo di 40 anni, 70 kg, 14 minuti, 130 battiti al minuto alla fine:
+
+```math
+VO_2max = 132.853 - 0.0769 \cdot 154.3 - 0.3877 \cdot 40 + 6.315 - 3.2649 \cdot 14 - 0.1565 \cdot 130 = 45.7
+```
+
 **Origine dei coefficienti**
 
 | Provenienza | Equazioni |
 |---|---|
 | Articolo ad accesso libero, valori e figure confrontati con il codice | ellissi di Campa 2019 e 2025 |
+| Riassunto dell'articolo originale | Tanaka 2001, Gellish 2007, Nes 2013, campione di Kline 1987 |
 | Riportate da un articolo successivo | Lukaski 1988 (Coratella 2021), Matias 2016 e 2021 (Campa 2024), Schofield con statura (Kruizenga 2016) |
-| Secondo controllo sulle tabelle originali da completare | Jackson-Pollock 1978 e 1980, Durnin 1967 e 1974, Janssen 2000, Kyle 2003, Sun 2003, Sergi 2015 |
+| Secondo controllo sulle tabelle originali da completare | Jackson-Pollock 1978 e 1980, Durnin 1967 e 1974, Janssen 2000, Kyle 2003, Sun 2003, Sergi 2015, le sette formule del massimale, Cooper 1968, Banister 1991, equazioni ACSM e loro campi |
 
 I grafici di questa sezione sono ridisegnati dai valori pubblicati con le stesse funzioni usate dal programma.
 
@@ -1490,7 +1534,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.22, in sviluppo attivo.
+Versione 1.0.23, in sviluppo attivo.
 
 ## Avvertenza
 

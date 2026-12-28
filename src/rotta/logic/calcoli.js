@@ -1,7 +1,7 @@
 // Rotta — calcoli rapidi. Ogni risultato porta con sé formula e fonte. Le formule sono quelle dell'app; la scelta è del professionista.
 import { calculateIdealWeight, calculateRMR, getAdjustedWeight } from '../../components/patient/diet/logic/clinicalFormulas';
-import { estimate1RM, loadFromPct, repTable } from '../../components/patient/training/logic/science/oneRm';
-import { HRMAX_FORMULAS, hrMax, karvonenZones, percentMaxZones } from '../../components/patient/training/logic/science/heartRate';
+import { estimate1RM, loadFromPct, notaRipetizioni, repTable } from '../../components/patient/training/logic/science/oneRm';
+import { HRMAX_FORMULAS, hrMax, karvonenZones, notaFcMax, percentMaxZones } from '../../components/patient/training/logic/science/heartRate';
 import { kcalFromMet, MET_ACTIVITIES, metById } from '../../components/patient/training/logic/science/energy';
 import { percentualiDa } from './dieta';
 import { it, num } from './base';
@@ -90,6 +90,7 @@ export const ACQUA = { M: 2500, F: 2000, fonte: 'EFSA, 2010: acqua totale al gio
 // grammi di b con la stessa energia (o lo stesso macro) di a
 export const equivalenti = (a, grammi, b, per = 'kcal') => { const x = num(a?.[per]), y = num(b?.[per]), g = num(grammi); return x >= 0 && y > 0 && g > 0 ? (x * g) / y : null; };
 
+export { notaFcMax, notaRipetizioni };
 export const massimale = (kg, reps) => estimate1RM(num(kg), num(reps));
 export const tabella = (rm) => repTable(num(rm)).slice(0, 12);
 export const percentuale = (rm, pct, passo = 2.5) => loadFromPct(num(rm), num(pct), passo);

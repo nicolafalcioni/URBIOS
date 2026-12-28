@@ -35,7 +35,7 @@ const weekRows = (weeks) => [
     ['kcal', 'Energia spesa nella settimana.', weeks.map((w) => int(w.kcal))],
     ['Monotonia', 'Quanto si somigliano i giorni. Sopra 2 c’è poca alternanza tra duro e leggero.', weeks.map((w) => dec(w.monotony, 2))],
     ['Strain', 'Fatica × monotonia: quanto pesa la settimana nel complesso.', weeks.map((w) => int(w.strain))],
-    ['ACWR', 'Fatica della settimana rispetto alle 4 precedenti. La zona consigliata è 0,8-1,3.', weeks.map((w) => dec(w.acwr, 2))],
+    ['ACWR', 'Fatica della settimana rispetto alle 4 precedenti. Tra 0,8 e 1,3 il carico cambia in modo graduale. Non prevede gli infortuni.', weeks.map((w) => dec(w.acwr, 2))],
 ];
 
 // voci in riga e sedute (o settimane) in colonna; le voci senza nessun dato non compaiono

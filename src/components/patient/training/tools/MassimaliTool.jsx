@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Field, Result, Btn, Table, n1, toNum } from './ui';
-import { estimate1RM, repTable, rpeTable, RPE_SCALE, warmupSets } from '../logic/science/oneRm';
+import { estimate1RM, repTable, rpeTable, RPE_SCALE, warmupSets, notaRipetizioni } from '../logic/science/oneRm';
 import { normName } from '../logic/exerciseMedia';
 
 export const MassimaliTool = ({ massimali, exerciseDB, saveMassimale, deleteMassimale, defaultExercise = '' }) => {
@@ -54,6 +54,7 @@ export const MassimaliTool = ({ massimali, exerciseDB, saveMassimale, deleteMass
                 <Field label="Esercizio" value={name} onChange={setName} width={230} list="ex-names" placeholder="es. Squat" />
                 <Field label="Carico" value={load} onChange={setLoad} unit="kg" width={90} />
                 <Field label="Ripetizioni" value={reps} onChange={setReps} width={80} />
+                {toNum(load) > 0 && notaRipetizioni(toNum(reps)) && <Result tone="nota">{notaRipetizioni(toNum(reps))}</Result>}
                 {est && (
                     <Result>
                         <b>1RM stimato ≈ {n1(est.average)} kg</b> (media di {Object.keys(est.byFormula).length} formule)

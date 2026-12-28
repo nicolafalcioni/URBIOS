@@ -20,6 +20,7 @@ test('adulti: i conti fatti a mano sulle equazioni pubblicate', () => {
     const f = stimaBiva(donna, { sesso: 'F', eta: 35 }).stime; // H²/R = 46,940
     vicino(f.tbw, 3.75 + 21.123 + 6.6);
     vicino(f.ffm, -9.53 + 32.389 + 10.2 + 11.6);
+    vicino(f.smm, 18.823 - 2.485 + 5.102, 0.01); // nella donna il termine del sesso (3,825) è zero
 });
 test('le parti tornano: acqua, massa magra e grassa, valori plausibili', () => {
     for (const [d, sesso] of [[uomo, 'M'], [donna, 'F']]) for (const eta of [20, 45, 70]) for (const biva_sport of ['', '1']) {
@@ -113,4 +114,10 @@ test('angolo di fase atteso: la mediana del decennio giusto, per sesso e per spo
     assert.equal(phaAtteso('M', 30, true), 7.6);
     assert.equal(phaAtteso('F', 30, true), 6.8);
     for (const eta of [17, 66, null, NaN]) assert.equal(phaAtteso('M', eta), 0); // fuori dalle età studiate
+});
+
+test('massa grassa sotto il 2%: nessun numero', () => {
+    const prova = (peso) => stimaBiva({ peso, altezza: 160, biva_rz: 500, biva_xc: 60 }, { sesso: 'M', eta: 35 });
+    assert.match(prova(45.2).manca, /non tornano/); // darebbe 1,9%
+    assert.ok(prova(46).stime.fmPct > 2);
 });

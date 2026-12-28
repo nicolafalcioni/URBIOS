@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Card, Field, Pick, Result, n1, toNum } from './ui';
-import { MET_ACTIVITIES, kcalFromMet, acsmWalkingVo2, acsmRunningVo2, acsmCyclingVo2, kcalFromVo2, metFromVo2 } from '../logic/science/energy';
+import { MET_ACTIVITIES, kcalFromMet, acsmWalkingVo2, acsmRunningVo2, acsmCyclingVo2, kcalFromVo2, metFromVo2, notaAcsm } from '../logic/science/energy';
 
 export const EnergyTool = ({ profile }) => {
     const p = profile || {};
@@ -22,6 +22,7 @@ export const EnergyTool = ({ profile }) => {
             : mode === 'walk'
               ? acsmWalkingVo2(toNum(speed), toNum(grade))
               : acsmCyclingVo2(toNum(watts), toNum(kg));
+    const nota = notaAcsm(mode, { kmh: toNum(speed), pendenza: toNum(grade), watt: toNum(watts) });
     const k2 = kcalFromVo2(vo2, toNum(kg), toNum(amin));
 
     return (
@@ -80,6 +81,7 @@ export const EnergyTool = ({ profile }) => {
                         {n1((k2 / toNum(amin)) * 60, 0)} kcal/ora
                     </Result>
                 )}
+                {k2 > 0 && nota && <Result tone="nota">{nota}</Result>}
             </Card>
             <Card title="Le sedute con i pesi" fold>
                 <div style={{ fontSize: 12, color: '#555', lineHeight: 1.5 }}>

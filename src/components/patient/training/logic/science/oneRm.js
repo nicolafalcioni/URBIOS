@@ -11,13 +11,18 @@ export const FORMULAS = {
     Wathan: (w, r) => (100 * w) / (48.8 + 53.8 * Math.exp(-0.075 * r)),
 };
 
+// Oltre, Brzycki e Lander hanno un denominatore che va verso zero (100 kg × 36 darebbero 3600 kg e trascinerebbero la media).
+// 20 è anche il massimo misurato da Reynolds 2006.
+export const MAX_RIPETIZIONI = 20;
+export const notaRipetizioni = (reps) => (Number(reps) > MAX_RIPETIZIONI ? `Oltre ${MAX_RIPETIZIONI} ripetizioni il massimale non si può stimare: usa una serie più pesante.` : '');
+
 const valid = (n) => Number.isFinite(n) && n > 0;
 
 // stima del 1RM da un carico sollevato per r ripetizioni (al cedimento o vicino). Restituisce { average, byFormula }
 export const estimate1RM = (load, reps) => {
     const w = Number(load);
     const r = Math.round(Number(reps));
-    if (!valid(w) || !valid(r)) return null;
+    if (!valid(w) || !valid(r) || r > MAX_RIPETIZIONI) return null;
     const byFormula = {};
     Object.entries(FORMULAS).forEach(([k, f]) => {
         const v = r === 1 ? w : f(w, r);
@@ -53,7 +58,7 @@ export const repsAtPct = (pct) => {
     if (!(p > 0)) return null;
     if (p >= 1) return 1;
     let lo = 1,
-        hi = 40;
+        hi = MAX_RIPETIZIONI;
     if (pctAtReps(hi) > p) return hi;
     for (let i = 0; i < 40; i++) {
         const mid = (lo + hi) / 2;

@@ -90,7 +90,7 @@ export const AnalysisModal = ({ weeks, header, massimali, profile, onClose }) =>
                     {A.weeks.length > 0 && (
                         <Card
                             title="Andamento settimanale"
-                            hint={document.documentElement.dataset.look === 'nuovo' ? 'Una barra per settimana: la sua fatica totale. Chiara = scarico, scura = carico salito molto rispetto alle settimane prima.' : 'Carico = RPE della seduta × minuti (sRPE). ACWR = carico della settimana ÷ media delle 4 precedenti (zona ottimale 0,8-1,3). Barra arancio = scarico, rossa = picco.'}
+                            hint={document.documentElement.dataset.look === 'nuovo' ? 'Una barra per settimana: la sua fatica totale. Chiara = scarico, scura = carico salito molto rispetto alle settimane prima.' : 'Carico = RPE della seduta × minuti (sRPE). ACWR = carico della settimana ÷ media delle 4 precedenti (tra 0,8 e 1,3 cambia in modo graduale). Barra arancio = scarico, rossa = picco.'}
                         >
                             <WeekLoadChart weeks={A.weeks} />
                             <Table

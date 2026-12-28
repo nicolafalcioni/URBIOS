@@ -5,6 +5,8 @@
 //     schede: [ { id, titolo, cliente, obiettivo, data, updatedAt,
 //                 weeks: [ { id, title, days: [ { id, title, collapsed, exercises: [ { id, name, group, sets: [ { id, reps, rec, note } ] } ] } ] } ] } ]
 //   }
+import { sessoNoto } from '../../../../logic/sesso.js';
+
 export const genId = () => 'id-' + Math.random().toString(36).slice(2, 11);
 
 // serie di lavoro: riscaldamento e defaticamento non contano nel volume
@@ -163,6 +165,6 @@ export const getProfile = (patient) => {
         weightKg: withWeight ? num(withWeight.peso) : null,
         heightCm: withHeight ? num(withHeight.dettagli.altezza) : null,
         age,
-        sex: String(patient.sesso || 'M').toUpperCase() === 'F' ? 'F' : 'M',
+        sex: sessoNoto(patient.sesso), // vuoto se non è in anagrafica: non si sceglie noi
     };
 };

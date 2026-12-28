@@ -5,7 +5,7 @@ import { fakeDir } from './fakeDir.js';
 import { save, collect, mergeSources, commit, readSource, buildText } from '../engine.js';
 import { merge3, scelte, summary } from '../merge.js';
 import { stamp, splitSync } from '../lineage.js';
-import { BACKUP, MAIN, readFolder } from '../../folder.js';
+import { BACKUP, MAIN, readFolder, writeFolder } from '../../folder.js';
 import { receive } from '../phone.js';
 import { createVault, rewrapPassword } from '../../cryptoVault.js';
 import { openEncrypted, parseArchiveText } from '../../archiveFile.js';
@@ -465,3 +465,21 @@ test('due Mac salvano nello stesso istante: chi viene coperto torna dallo Storic
     await a.check();
     assert.deepEqual(a.data.agenda.map((x) => x.id).sort(), ['a1', 'da-a', 'da-b']);
 });
+
+// Il file viene cancellato (a mano, o da iCloud) mentre si scrive: ci si ferma, e l'archivio non ricompare né vuoto né pieno.
+for (const [quando, dove, precedente] of [['mentre si scrive', MAIN, null], ['mentre si scrive la riserva', BACKUP, 'archivio di prima']])
+    test(`l’archivio viene cancellato ${quando}: non viene ricreato`, async () => {
+        const { dir } = await setup();
+        const { mtime } = dir.files.get(MAIN), vero = dir.getFileHandle;
+        let sparito = false, ricreato = false;
+        dir.getFileHandle = async (n, o) => {
+            if (sparito && n === MAIN && o?.create) ricreato = true; // sul disco vero basta questo a creare un file vuoto
+            const h = await vero(n, o);
+            if (n !== dove || !o?.create) return h;
+            return { ...h, createWritable: async () => { const w = await h.createWritable(); return { ...w, write: async (t) => { await w.write(t); dir.files.delete(MAIN); sparito = true; } }; } };
+        };
+        await assert.rejects(writeFolder(dir, 'archivio nuovo', mtime, precedente), { code: 'MANCA' });
+        assert.ok(sparito);
+        assert.equal(ricreato, false);
+        assert.equal(dir.files.has(MAIN), false);
+    });

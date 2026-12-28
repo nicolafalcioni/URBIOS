@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Card, Field, Pick, Result, Table, n1, toNum } from './ui';
-import { HRMAX_FORMULAS, hrMax, karvonenZones, percentMaxZones, trimp, cooperVo2, rockportVo2, vo2Class } from '../logic/science/heartRate';
+import { HRMAX_FORMULAS, hrMax, karvonenZones, percentMaxZones, trimp, cooperVo2, rockportVo2, vo2Class, notaFcMax, notaRockport } from '../logic/science/heartRate';
+
+const SESSI = [{ value: '', label: 'Scegli' }, { value: 'M', label: 'Uomo' }, { value: 'F', label: 'Donna' }];
 
 export const CardioTool = ({ profile }) => {
     const p = profile || {};
@@ -8,7 +10,7 @@ export const CardioTool = ({ profile }) => {
     const [formula, setFormula] = useState('tanaka');
     const [rest, setRest] = useState('');
     const [manualMax, setManualMax] = useState('');
-    const [sex, setSex] = useState(p.sex || 'M');
+    const [sex, setSex] = useState(p.sex || '');
     const [min, setMin] = useState('');
     const [avg, setAvg] = useState('');
     const [dist, setDist] = useState('');
@@ -44,6 +46,7 @@ export const CardioTool = ({ profile }) => {
                         <b>FC massima: {max} bpm</b>
                     </Result>
                 )}
+                {!(toNum(manualMax) > 0) && notaFcMax(toNum(age)) && <Result tone="nota">{notaFcMax(toNum(age))}</Result>}
                 {kz && (
                     <div style={{ marginTop: 10 }}>
                         <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Zone con il metodo di Karvonen (riserva cardiaca)</div>
@@ -69,16 +72,7 @@ export const CardioTool = ({ profile }) => {
                 fold
                 hint="Trimp di Banister: tiene conto di durata e intensità cardiaca. Utile per confrontare sedute diverse. Serve FC a riposo e massima qui sopra."
             >
-                <Pick
-                    label="Sesso"
-                    value={sex}
-                    onChange={setSex}
-                    options={[
-                        { value: 'M', label: 'Uomo' },
-                        { value: 'F', label: 'Donna' },
-                    ]}
-                    width={90}
-                />
+                <Pick label="Sesso" value={sex} onChange={setSex} options={SESSI} width={90} />
                 <Field label="Durata" value={min} onChange={setMin} unit="min" width={70} />
                 <Field label="FC media" value={avg} onChange={setAvg} unit="bpm" width={70} />
                 {tr !== null && (
@@ -96,7 +90,10 @@ export const CardioTool = ({ profile }) => {
                         <b>VO₂max ≈ {n1(cooper)} ml/kg/min</b> · {vo2Class(cooper)} (valutazione indicativa: dipende da età e sesso)
                     </Result>
                 )}
+                {toNum(dist) > 0 && cooper === null && <Result tone="nota">Distanza troppo corta per 12 minuti: controlla i metri.</Result>}
                 <div style={{ fontSize: 12, fontWeight: 700, margin: '12px 0 6px' }}>Rockport (1 miglio = 1609 m camminando)</div>
+                <Field label="Età" value={age} onChange={setAge} unit="anni" width={70} />
+                <Pick label="Sesso" value={sex} onChange={setSex} options={SESSI} width={90} />
                 <Field label="Peso" value={kg} onChange={setKg} unit="kg" width={70} />
                 <Field label="Tempo" value={rkMin} onChange={setRkMin} unit="min" width={70} />
                 <Field label="FC a fine test" value={rkHr} onChange={setRkHr} unit="bpm" width={70} />
@@ -105,6 +102,8 @@ export const CardioTool = ({ profile }) => {
                         <b>VO₂max ≈ {n1(rock)} ml/kg/min</b> · {vo2Class(rock)}
                     </Result>
                 )}
+                {rock !== null && notaRockport(toNum(age)) && <Result tone="nota">{notaRockport(toNum(age))}</Result>}
+                {rock === null && sex && [age, kg, rkMin, rkHr].every((x) => toNum(x) > 0) && <Result tone="nota">I valori non tornano: controlla tempo, peso e battiti.</Result>}
             </Card>
         </div>
     );

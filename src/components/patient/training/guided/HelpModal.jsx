@@ -59,7 +59,7 @@ export const HelpModal = ({ patient, db, header, weeks, massimali, profile, exer
         }
         const A = analyzeScheda({ weeks, header, massimali, profile, exerciseDB });
         const warn = A.warnings.slice(0, 6).map((w) => `- ${w.text}`).join('\n');
-        const sex = patient.sesso === 'F' ? 'donna' : 'uomo';
+        const sex = { F: 'donna', M: 'uomo' }[profile?.sex] || 'sesso non indicato';
         const goal = goalById(header.tipo);
         return `Sei un assistente per preparatori atletici e chinesiologi che usano il software URBIOS. La schermata "Training" ha 3 passi: 1) Obiettivo (tipo di obiettivo, livello, struttura), 2) Scheda (settimane, sedute, esercizi con serie, ripetizioni, carico, %1RM, RPE, tempo, recupero), 3) Consegna (controllo, stato, stampa).
 Rispondi in italiano semplice, con passi numerati brevi e concreti, con numeri (serie, ripetizioni, RPE). Se non sei sicuro di una funzione del software, dillo invece di inventarla.

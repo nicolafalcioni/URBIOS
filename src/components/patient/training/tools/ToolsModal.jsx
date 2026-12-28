@@ -33,7 +33,7 @@ export const ToolsModal = ({ profile, massimali, exerciseDB, saveMassimale, dele
                             <div style={{ fontSize: 12, color: '#6E6D69', marginTop: 2 }}>
                                 Dati del cliente: {profile.weightKg ? `${profile.weightKg} kg` : 'peso n.d.'} ·{' '}
                                 {profile.heightCm ? `${profile.heightCm} cm` : 'altezza n.d.'} · {profile.age ? `${profile.age} anni` : 'età n.d.'} ·{' '}
-                                {profile.sex === 'F' ? 'donna' : 'uomo'}
+                                {{ F: 'donna', M: 'uomo' }[profile.sex] || 'sesso non indicato'}
                             </div>
                         )}
                     </div>

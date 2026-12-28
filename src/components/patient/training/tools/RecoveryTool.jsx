@@ -52,8 +52,8 @@ export const RecoveryTool = () => {
                         <b>Strain</b> = carico settimanale × monotonia. Un valore molto alto segnala stress cumulato.
                     </p>
                     <p style={{ margin: '0 0 8px' }}>
-                        <b>Rapporto acuto:cronico (ACWR)</b> = carico della settimana ÷ media delle 4 precedenti. Zona ottimale 0,8-1,3; sopra 1,5 il rischio di
-                        infortunio aumenta.
+                        <b>Rapporto acuto:cronico (ACWR)</b> = carico della settimana ÷ media delle 4 precedenti. Tra 0,8 e 1,3 il carico cambia in modo
+                        graduale, sopra 1,5 sale in fretta. Descrive il carico, non prevede gli infortuni.
                     </p>
                     <p style={{ margin: 0 }}>
                         <b>Regola pratica</b>: non far crescere il carico settimanale di oltre il 10% alla volta, e programma uno scarico ogni 3-6 settimane.
