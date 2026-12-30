@@ -1,6 +1,6 @@
 // Diario del telefono ⇄ voci dello scambio. PURO. `raccogli` prepara ciò che va al professionista (nomi compresi,
 // così si legge anche senza il piano); `applica` rimette nel diario ciò che il professionista ha ridato.
-import { arr, toolsOf } from './ui/logic.js';
+import { arr, toolsOf, oraDi } from './ui/logic.js';
 
 const kc = (e) => (e.b ? Math.round(e.kcal * e.g / e.b) : 0);
 const giorno = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -34,7 +34,7 @@ export const raccogli = ({ log, documento, cosa, dal = null }) => {
         const [docId, d, m, data] = id.split('|');
         if (!data || !dentro(data)) return [];
         const day = arr(documento(docId)?.body?.giorni)[d];
-        return [{ id, data, giorno: r.nomi?.giorno || day?.titolo || '', pasto: r.nomi?.pasto || arr(day?.pasti)[m]?.nome || `Pasto ${+m + 1}`, kcal: r.kcal,
+        return [{ id, data, giorno: r.nomi?.giorno || day?.titolo || '', pasto: r.nomi?.pasto || arr(day?.pasti)[m]?.nome || `Pasto ${+m + 1}`, kcal: r.kcal, ...(oraDi(r, data) !== null ? { ora: oraDi(r, data) } : {}),
             voci: arr(r.list).map((v) => ({ n: v.n, g: v.g, b: v.b, kcal: v.kcal, ...(v.was && v.was !== v.n ? { was: v.was } : {}),
                 ...(v.p === null ? { a: true } : v.p !== v.g ? { p: v.p } : {}), ...(v.mm ? { mm: v.mm } : {}), ...(v.piano ? { piano: true } : {}) })) }];
     });
@@ -43,7 +43,7 @@ export const raccogli = ({ log, documento, cosa, dal = null }) => {
     const pesi = !cosa.pesi ? [] : arr(log.weights).filter((p) => dentro(p.date)).map((p) => ({ data: p.date, kg: p.kg }));
     const note = !cosa.note ? [] : [
         ...tl.notes.map((n) => ({ id: 'g' + n.at, il: n.at, tipo: 'generale', su: '', testo: n.t })),
-        ...arr(tl.notePiano).map((n) => ({ id: n.id, il: n.il, tipo: n.tipo, su: n.su, testo: n.testo })),
+        ...arr(tl.notePiano).map((n) => ({ id: n.id, il: n.il, tipo: n.tipo, su: n.su, testo: n.testo, ...(n.piano ? { piano: n.piano } : {}) })),
     ].filter((n) => dentro(giorno(n.il)));
     return { allenamenti, pasti, extra, pesi, note, controllo: (cosa.note && tl.visit) || null };
 };
@@ -69,7 +69,7 @@ export const applica = (log, d) => {
     for (const p of d.pasti) {
         if (log.meals[p.id]) continue;
         const list = arr(p.voci).map((v) => ({ n: v.n, g: v.g || 0, b: v.b || 0, kcal: v.kcal || 0, p: v.a ? null : (v.p ?? v.g ?? 0), ...(v.was ? { was: v.was } : {}), ...(v.mm ? { mm: v.mm } : {}), ...(v.piano ? { piano: true } : {}) }));
-        log.meals[p.id] = { items: list.map((v) => v.g), list, kcal: p.kcal ?? list.reduce((s, v) => s + kc(v), 0), at: Date.parse(p.data), nomi: { giorno: p.giorno || '', pasto: p.pasto || '' } };
+        log.meals[p.id] = { items: list.map((v) => v.g), list, kcal: p.kcal ?? list.reduce((s, v) => s + kc(v), 0), at: Date.parse(p.data), ora: p.ora ?? null, nomi: { giorno: p.giorno || '', pasto: p.pasto || '' } };
         n++;
     }
     for (const x of d.extra) {
@@ -83,7 +83,7 @@ export const applica = (log, d) => {
     for (const x of d.note) {
         if (x.tipo === 'generale') { if (!tl.notes.some((y) => 'g' + y.at === x.id)) { tl.notes.push({ t: x.testo, at: x.il }); n++; } continue; }
         tl.notePiano = arr(tl.notePiano);
-        if (!tl.notePiano.some((y) => y.id === x.id)) { tl.notePiano.push({ id: x.id, il: x.il, tipo: x.tipo, su: x.su, testo: x.testo }); n++; }
+        if (!tl.notePiano.some((y) => y.id === x.id)) { tl.notePiano.push({ id: x.id, il: x.il, tipo: x.tipo, su: x.su, testo: x.testo, ...(x.piano ? { piano: x.piano } : {}) }); n++; }
     }
     return n;
 };

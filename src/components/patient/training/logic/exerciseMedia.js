@@ -1,12 +1,12 @@
 // Collegamento tra il NOME di un esercizio e le sue figure (catalogo incluso + foto caricate dall'utente).
 // Il confronto è per nome ESATTO (o alias noto, senza accenti/maiuscole): meglio nessuna figura che una figura sbagliata sulla scheda di un cliente.
-import { TUTTI } from '../data/catalogo';
 import { EXERCISE_IMAGES } from '../data/exerciseImages';
 import { ELENCO } from '../../../../esercizi3d/elenco';
 import { fotoDi } from '../../../../esercizi3d/percorsi';
 import { findCatalogEntry, findDbEntry, normName } from './muscoli';
 
 export { normName, findCatalogEntry, findDbEntry };
+export { conCatalogo, mergeCatalogIntoDb } from './archivio';
 
 // foto scattate dal professionista (nuove: photos[]; vecchie: img singola)
 export const getOwnPhotos = (name, exerciseDB) => {
@@ -40,15 +40,6 @@ export const getExerciseImages = (name, exerciseDB) => {
         return x && x.useCatalog && cat.length ? [...own, ...cat] : own;
     }
     return cat;
-};
-
-// l'archivio del professionista più tutto quello che c'è in catalogo: è l'elenco in cui si cerca
-export const conCatalogo = (exerciseDB) => mergeCatalogIntoDb(exerciseDB).list;
-// aggiunge al database dell'utente gli esercizi del catalogo che mancano (senza toccare i suoi)
-export const mergeCatalogIntoDb = (exerciseDB) => {
-    const have = new Set((exerciseDB || []).map((x) => normName(x.name)));
-    const added = TUTTI.filter((e) => !have.has(normName(e.name))).map(({ name, group, type }) => ({ name, group, type }));
-    return { list: [...(exerciseDB || []), ...added], added: added.length };
 };
 
 // ridimensiona una foto caricata dall'utente (max 480 px, JPEG) per non appesantire l'archivio

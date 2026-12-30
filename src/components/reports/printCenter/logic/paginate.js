@@ -108,7 +108,7 @@ export const paginateHtml = async (html, { body, flow, limits, isCancelled = () 
         while (carryAt > 0 && fresh[carryAt]) carryAt--;
         const host = cur[carryAt];
         let last = host.lastChild;
-        while (last && last.nodeType === 3 && isBlank(last)) last = last.previousSibling;
+        while (last && ((last.nodeType === 3 && isBlank(last)) || (last.nodeType === 1 && last.hasAttribute('data-doppio')))) last = last.previousSibling;
         if (last && keepWithNext(last)) {
             host.removeChild(last);
             if (flow.textContent.trim() || flow.querySelector('img, svg, canvas')) carry = last;
@@ -204,6 +204,11 @@ export const paginateHtml = async (html, { body, flow, limits, isCancelled = () 
         }
         if (node.nodeType !== 1) return;
         const parent = cur[chain.length];
+        // blocchi nascosti (doppioni): viaggiano col documento senza occupare posto né aprire pagine
+        if (node.hasAttribute('data-doppio')) {
+            parent.appendChild(node.cloneNode(true));
+            return;
+        }
         // le misure delle colonne una volta sola (sulla pagina nuova le ha già messe la continuazione della tabella)
         if (node.tagName === 'COLGROUP' && parent.querySelector(':scope > colgroup')) return;
         let clone = node.cloneNode(true);
@@ -269,6 +274,7 @@ export const paginateHtml = async (html, { body, flow, limits, isCancelled = () 
         if (isCancelled()) return null;
     }
     if (flow.childNodes.length && (placed > 0 || !pages.length)) pages.push(flow.innerHTML);
+    else if (flow.querySelector('[data-doppio]')) pages[pages.length - 1] += flow.innerHTML; // non si perde quello che è solo nascosto
     flow.innerHTML = '';
     return pages.length ? pages : [''];
 };

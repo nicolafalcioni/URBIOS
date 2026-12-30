@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { bodyHeight, buildHumanGeometry } from './humanBody';
 import { CIRC_SITES, PLI_SITES } from './measureSites';
+import { figuraAffidabile, formaDaDisegnare } from '../logic/fiduciaCorpo';
 
 // Corpo 3D deformato dalle misure, con anelli (circonferenze) e sfere (pliche).
 // Le etichette non sono nella scena: sono disegnate sopra (HTML a schermo, canvas 2D nelle immagini del report),
@@ -290,6 +291,7 @@ const posaScritte = (voci, w, h, lh, passo, sagoma) => {
 
 // Immagine del modello vista dal lato `az` (0 davanti, PI dietro), con le scritte disegnate in 2D. w, h in pixel CSS.
 export const snapshotBody = (model, opts = {}, az = 0, w = 520, h = 760, font = 'Inter, system-ui, sans-serif') => {
+    if (!figuraAffidabile(model).ok) return null; // al suo posto va la tabella delle misure
     const S = 2.5; // nitidezza in stampa
     const renderer = getSnapRenderer();
     renderer.setPixelRatio(S);
@@ -586,7 +588,7 @@ export const Body3D = ({ model, showRings = true, showPliche = false, interactiv
     useEffect(() => {
         const s = st.current;
         if (!s.scene) return;
-        const H = bodyHeight(model);
+        const H = bodyHeight(formaDaDisegnare(model));
         const plKey = JSON.stringify(model.pl || {});
         const changed = s.geoKey !== geoKey || s.plKey !== plKey;
         const from = s.body && (changed || s.morph) && !still() ? shapeOf(s.body, s.anchors) : null;
@@ -595,7 +597,7 @@ export const Body3D = ({ model, showRings = true, showPliche = false, interactiv
         s.plKey = plKey;
         if (s.geoKey !== geoKey) {
             if (s.geoRes) s.geoRes.geo.dispose();
-            s.geoRes = buildHumanGeometry(model);
+            s.geoRes = buildHumanGeometry(formaDaDisegnare(model)); // mai una figura falsa
             s.geoKey = geoKey;
         }
         if (s.H !== H) {

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { conSegno, giornoLungo, num, quando, serieInParole } from './formati';
+import { conSegno, giornoLungo, num, serieInParole } from './formati';
 import { PesoGrafico } from './PesoGrafico';
+import { Fumetto } from '../shared/Dettagli';
+import '../shared/dalPaziente.css';
 
 // Le quattro linguette di «Dall'app»: peso, allenamenti, diario, note.
 const PASSO = 10;
@@ -95,20 +97,14 @@ export const Diario = ({ giorni }) => {
     );
 };
 
-const TIPI = { esercizio: 'Allenamento', pasto: 'Pasto', generale: 'Nota', messaggio: 'Messaggio' };
 export const Note = ({ dati }) => {
     const [visti, altri] = usePagina(dati);
     if (!dati.length) return <Vuoto>Nessuna nota ancora.</Vuoto>;
     return (
         <>
-            <ul className="panel da-note">
-                {visti.map((n, i) => (
-                    <li key={i}>
-                        <small>{[TIPI[n.tipo] || 'Nota', n.su, n.serie && `serie ${n.serie}`, quando(n.il)].filter(Boolean).join(' · ')}</small>
-                        <p>{n.testo}</p>
-                    </li>
-                ))}
-            </ul>
+            <div className="panel">
+                {visti.map((n, i) => <Fumetto key={`${n.il}|${i}`} nota={n} />)}
+            </div>
             {altri}
         </>
     );

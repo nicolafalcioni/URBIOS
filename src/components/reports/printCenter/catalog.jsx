@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { buildLetterHtml } from '../letterHtml';
 import { TrainingDocBody, TRAINING_DEFAULT_OPTS } from '../../patient/training/print/TrainingDocBody';
 import { getMassimali, getProfile, getSchede, pickActiveScheda } from '../../patient/training/logic/trainingModel';
-import { defaultDB } from '../../patient/training/data/defaultExerciseDB';
+import { archivioEsercizi } from '../../patient/training/logic/archivio';
 import { VISIT_VIEWS, buildVisitReportHtml } from './docs/visitReport';
 import { PROGRESS_VIEWS, buildProgressHtml } from './docs/progressReport';
 import { DIET_DEFAULT_PARTS, DIET_VIEWS, buildDietHtml } from './docs/dietReport';
@@ -195,9 +195,10 @@ export const buildHtml = (item, ctx) => {
     if (item.type === 'training') {
         const s = getSchede(p).find((x) => x.id === o.schedaId) || pickActiveScheda(p);
         if (!s) return '<p>Nessuna scheda.</p>';
-        const exerciseDB = ctx.db?.training_exercise_db?.length ? ctx.db.training_exercise_db : defaultDB;
+        const exerciseDB = archivioEsercizi(ctx.db);
         const header = { titolo: s.titolo || '', cliente: s.cliente || `${p.nome || ''} ${p.cognome || ''}`.trim(), obiettivo: s.obiettivo || '', tipo: s.tipo || '', livello: s.livello || '', extraMin: s.extraMin ?? 10, data: s.data || '' };
-        if (o.view && o.view !== 'completa') return buildTrainingViewHtml({ view: o.view, scheda: s, header, exerciseDB, prof, opts: o });
+        const view = currentView(item).id; // una vista tolta ricade sulla prima
+        if (view !== 'completa') return buildTrainingViewHtml({ view, scheda: s, header, exerciseDB, prof, opts: o });
         return renderToStaticMarkup(
             <div className="tp-embed">
                 <TrainingDocBody header={header} weeks={s.weeks || []} exerciseDB={exerciseDB} massimali={getMassimali(p)} profile={getProfile(p)} professional={prof} opts={o} />

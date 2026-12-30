@@ -32,16 +32,21 @@ const allenamenti = (patient) => {
     }));
 };
 
+// a che ora ha mangiato: attorno all'ora solita di quel pasto, ogni giorno un po' diversa
+const SOLITE = [[/colazione/i, 455], [/pranzo/i, 795], [/pomeriggio/i, 1010], [/cena/i, 1225], [/mattin/i, 630], [/ser/i, 1330]];
+const ora = (titolo, mi, n) => (SOLITE.find(([re]) => re.test(titolo))?.[1] ?? 480 + mi * 180) + [0, 12, -8, 25, 5, 48][n];
+
 // una settimana di diario sul piano in corso, con una sostituzione
 const pasti = (patient, inizio) => {
     const visita = (patient.visite || []).find((v) => v.dietStatus === 'active') || (patient.visite || []).find((v) => v.dettagli?.diet_plan_data);
     const giorno = visita?.dettagli?.diet_plan_data?.[0];
     if (!giorno) return [];
     return Array.from({ length: 6 }, (_, n) => data(n, inizio)).flatMap((d, n) => giorno.meals.map((m, mi) => {
-        const voci = m.items.map((it) => ({ n: it.name, g: Number(it.weight), b: 100, kcal: it.kcal }));
-        if (mi === 1 && n % 2 === 0 && voci[0]) Object.assign(voci[0], { was: voci[0].n, n: 'Pere, fresche, con buccia', kcal: 41 });
+        const voci = m.items.map((it) => ({ n: it.name, g: Number(it.weight), p: Number(it.weight), b: 100, kcal: it.kcal }));
+        if (/pranzo/i.test(m.title) && (n === 1 || n === 4) && voci[0]) voci[0].g = Math.round(voci[0].g * 0.075) * 10; // un po' meno, come scrive nella nota
+        if (mi === 1 && n % 2 === 0 && voci[0]) Object.assign(voci[0], { was: voci[0].n, n: 'Pere, fresche, William', kcal: 52 });
         return {
-            id: `${visita.id}|0|${mi}|${d}`, data: d, giorno: giorno.title, pasto: m.title, voci,
+            id: `${visita.id}|0|${mi}|${d}`, data: d, giorno: giorno.title, pasto: m.title, voci, ora: ora(m.title, mi, n),
             kcal: Math.round(voci.reduce((t, v) => t + (v.kcal * v.g) / v.b, 0)),
         };
     }).filter((_, mi) => mi !== 3 || n % 3 !== 0)); // lo spuntino ogni tanto salta
@@ -66,6 +71,8 @@ export const dallAppEsempio = (patient) => {
             nota('es-n2', data(16, scheda.data), 'esercizio', 'Lat Machine', 'La macchina della mia palestra ha scatti da 5 kg'),
             nota('es-n3', data(22, scheda.data), 'pasto', 'Pranzo', 'In ufficio la porzione di pasta è tanta, a volte ne avanzo'),
             nota('es-n4', data(24, scheda.data), 'pasto', 'Spuntino Mattina', 'Preferisco le pere alle mele'),
+            nota('es-n6', data(24, scheda.data), 'pasto', 'Cena', 'Il salmone lo trovo solo surgelato, va bene lo stesso?'),
+            nota('es-n7', data(24, scheda.data), 'generale', '', 'Verso le 17 mi viene fame'),
             nota('es-n5', data(25, scheda.data), 'generale', '', 'Dormo meglio, circa 7 ore e mezza'),
         ],
     });

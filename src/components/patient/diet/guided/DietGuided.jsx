@@ -1,13 +1,18 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import { adegua, dieteDiPartenza, partiDa } from '../logic/dalDiario';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { SuppCtx } from '../../../../stile/MicroPanel';
 import { NavSlot, StepBack } from '../../../../stile/PatientNav';
 import { GoalsStep } from './GoalsStep';
 import { MenuStep } from './MenuStep';
 import { DeliverStep } from './DeliverStep';
 import { DietHelpModal } from './DietHelpModal';
+import { conQuoteDi } from '../logic/ripartizione';
 import { RecipeModal } from './RecipeModal';
 import { PlanLinkModal } from './PlanLinkModal';
 import { DietBookModal } from './DietBookModal';
+import { BarraDieta, VersioniSheet } from './VersioniDieta';
+import { ModificheAi } from './ModificheAi';
+import { prossimoNumero, salvaVersione } from '../logic/versioni';
 import { MeasuresModal } from '../../MeasuresModal';
 import { addItems, applyGoals, applyTargets, goalsReady, makeIndependentVisit, planDateInfo, planLabel, planName, planSummaryOf, statusOf, todayIso, patchVisit, visiteConMisure, macroPronti, distPronta, MEAL_PRESETS, isIndependent } from './guidedLogic';
 import { PlanHome } from '../../../../stile/PatientNav';
@@ -31,6 +36,24 @@ const STEPS = [
     { id: 'deliver', n: 3, label: 'Consegna' },
 ];
 const ORDER = ['goals', 'menu', 'deliver'];
+
+// La dieta arrivata dal percorso guidato dice subito che cosa l'AI ha già impostato: resta finché non la si chiude
+const FattoDaAi = ({ calcData, targets, dietDays, step, onGo, onChiudi }) => {
+    const pasti = (calcData.distribution || []).length, giorni = dietDays.length, m = calcData.macroTargets || {};
+    const voci = [
+        ['goals', targets?.isConfigured ? `${Math.round(targets.kcal).toLocaleString('it-IT')} kcal` : 'Calorie da completare', targets?.isConfigured ? 'al giorno' : 'mancano peso o altezza'],
+        ['goals', `${Math.round(m.c || 0)} / ${Math.round(m.p || 0)} / ${Math.round(m.f || 0)}%`, 'carboidrati, proteine, grassi'],
+        ['goals', `${pasti} ${pasti === 1 ? 'pasto' : 'pasti'}`, 'con la loro quota di calorie'],
+        ['menu', `${giorni} ${giorni === 1 ? 'giorno' : 'giorni'}`, 'di menù già scritti'],
+    ];
+    return (
+        <section className="dg-ai" aria-label="Preparato dall’AI">
+            <header><h3>L’AI ha già impostato</h3><button type="button" className="dg-ghost" aria-label="Chiudi" onClick={onChiudi}><i className="ph ph-x"></i></button></header>
+            <div>{voci.map(([dove, a, b]) => <button key={b} type="button" aria-current={dove === step ? 'step' : undefined} onClick={() => onGo(dove)}><b>{a}</b><small>{b}</small></button>)}</div>
+            <p>È una proposta: controllala e cambia ciò che vuoi.</p>
+        </section>
+    );
+};
 
 // Riquadro accanto a "Dieta": la stessa visita da cui gli Obiettivi prendono i dati; cliccando si cambia lì.
 const VisitBox = ({ patient, visitId, none, onPick }) => {
@@ -81,7 +104,7 @@ export const DietGuided = ({
         const giorno = new Date(planDateInfo(v).iso || v.data).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
         if (!(await ask(alone ? `Eliminare la dieta del ${giorno}? Non si può annullare.` : `Eliminare la dieta del ${giorno}? La visita con le sue misure resta. Non si può annullare.`))) return;
         const clean = (x) => {
-            const { diet_calc_data, diet_targets, diet_plan_data, diet_saved_reports, diet_supplements, diet_notes, diet_meta, ...dettagli } = x.dettagli || {};
+            const { diet_calc_data, diet_targets, diet_plan_data, diet_saved_reports, diet_supplements, diet_notes, diet_meta, diet_versions, ...dettagli } = x.dettagli || {};
             const { dietSavedAt, ...visit } = x;
             return { ...visit, dietStatus: 'todo', dettagli };
         };
@@ -109,6 +132,8 @@ export const DietGuided = ({
     const [step, setStep] = useState(configured ? 'menu' : 'goals');
     const [helpOpen, setHelpOpen] = useState(false);
     const ai = useContext(AiPage); // Nuovo: la pagina si apre dalla barra, non da qui
+    const [versioniOpen, setVersioniOpen] = useState(false);
+    const [modificheOpen, setModificheOpen] = useState(false);
     const [recipeFor, setRecipeFor] = useState(null); // { dayId, mealId }
     const [planOpen, setPlanOpen] = useState(false);
     const [pickVisit, setPickVisit] = useState(false);
@@ -116,9 +141,10 @@ export const DietGuided = ({
     const [measuresOpen, setMeasuresOpen] = useState(false);
     const compact = useCompact(639);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [barra, setBarra] = useState(null); // dove il Menù mette i suoi comandi, nella stessa riga di Salva
     const [newDate, setNewDate] = useState(todayIso());
     const [newNoDate, setNewNoDate] = useState(false);
-    const dalPaziente = useStatoDalPaziente({ patient, tipo: 'dieta', nomi: dietDays.flatMap((d) => d.meals.map((m) => m.title)) });
+    const dalPaziente = useStatoDalPaziente({ patient, tipo: 'dieta', nomi: dietDays.flatMap((d) => d.meals.map((m) => m.title)), dieta: { visitaId: selectedVisitaId, days: dietDays, setDays: setDietDays, foodDB, onApri: setSelectedVisitaId, onScelte: (noteScelte) => patchVisit(onUpdateDb, patient.id, selectedVisitaId, (v) => ({ ...v, dettagli: { ...v.dettagli, diet_meta: { ...v.dettagli?.diet_meta, noteScelte } } })) } });
 
     // cambiando piano si riparte dal passo giusto (obiettivi se il piano non è ancora impostato, altrimenti menù)
     useEffect(() => {
@@ -167,11 +193,33 @@ export const DietGuided = ({
         setSelectedVisitaId(v.id);
     };
 
+    // piano ancora vuoto: si può iniziare con i cibi di una dieta già fatta (null = si torna da zero). Quella vecchia non si tocca
+    const partenze = useMemo(() => dieteDiPartenza(listaVisite, selectedVisitaId), [listaVisite, selectedVisitaId]);
+    const parti = (vecchia) => {
+        if (!vecchia) {
+            setDietDays([]);
+            return setCalcData((c) => ({ ...c, guided: { ...(c.guided || {}), daDieta: undefined } }));
+        }
+        const x = partiDa(vecchia, listaVisite);
+        patchVisit(onUpdateDb, patient.id, visitaAttiva.id, (v) => ({ ...v, dettagli: { ...v.dettagli, diet_supplements: x.supplementi, diet_notes: x.note } }));
+        entry.current = { id: selectedVisitaId, sig: '' }; // gli obiettivi valgono da subito, con il peso di adesso
+        setCalcData(x.calc);
+        setTargets(x.targets);
+        setDietDays(x.days);
+    };
+    // arrivati al Menù con altre kcal, i grammi le seguono
+    useEffect(() => {
+        const r = step === 'menu' && adegua(dietDays, calcData, targets);
+        if (!r) return;
+        setDietDays(r.days);
+        setCalcData(r.calc);
+    }, [step, calcData, targets]); // eslint-disable-line react-hooks/exhaustive-deps
+
     const applyAiPlan = ({ payload, mode, configured: wasConfigured }) => {
-        if (mode === 'replace' || !dietDays.length) setDietDays(payload.diet_plan_data);
+        if (mode === 'replace' || !dietDays.length) setDietDays(wasConfigured ? conQuoteDi(calcData, dietDays, payload.diet_plan_data) : payload.diet_plan_data);
         else setDietDays((d) => [...d, ...payload.diet_plan_data]);
         if (!wasConfigured && payload.diet_calc_data) {
-            setCalcData({ ...payload.diet_calc_data, guided: {} });
+            setCalcData(payload.diet_calc_data);
             setTargets(payload.diet_targets);
         }
         if ((payload.diet_supplements?.length || payload.diet_notes?.length) && selectedVisitaId) {
@@ -198,7 +246,7 @@ export const DietGuided = ({
                 ),
             }));
         }
-        setStep('menu');
+        setStep(wasConfigured || payload.diet_targets?.isConfigured ? 'menu' : 'goals');
     };
 
     // Nuovo: obiettivo e attività scelti nel riquadro AI diventano gli Obiettivi del piano
@@ -221,6 +269,18 @@ export const DietGuided = ({
         const next = { ...calcData, ...patch };
         if (targets?.isConfigured) applyGoals({ calcData: next, setCalcData, setTargets, setDietDays });
         else setCalcData(next);
+    };
+
+    // versioni: la fotografia del piano com'è adesso, e il ritorno a una di prima
+    const stato = { days: dietDays, targets, calc: calcData };
+    const salva = () => patchVisit(onUpdateDb, patient.id, visitaAttiva.id, (v) => salvaVersione(v, stato));
+    const rimetti = (x) => { setDietDays(x.days); setTargets(x.targets); if (x.calc) setCalcData(x.calc); };
+    // la dieta di adesso resta come versione, quella con le modifiche diventa la nuova
+    const applicaModifiche = (days, nota) => {
+        patchVisit(onUpdateDb, patient.id, visitaAttiva.id, (v) => salvaVersione(salvaVersione(v, stato), { ...stato, days }, { nota }));
+        setDietDays(days);
+        setModificheOpen(false);
+        setStep('menu');
     };
 
     const st = visitaAttiva ? statusOf(visitaAttiva) : null;
@@ -256,7 +316,15 @@ export const DietGuided = ({
 
             {/* 3 · Il passo */}
             <div className="dg-body" data-step={step}>
-                {step !== 'deliver' && <Richiamo />}
+                <div className="dg-riga">
+                    {visitaAttiva && (configured || dietDays.length > 0) && <BarraDieta visita={visitaAttiva} stato={stato} onSalva={salva} onVersioni={() => setVersioniOpen(true)} onModifica={dietDays.some((d) => d.meals.some((m) => m.items.length)) ? () => setModificheOpen(true) : undefined} />}
+                    {step === 'menu' && configured && <div className="dg-strum no-print" ref={setBarra}></div>}
+                    {step !== 'deliver' && <Richiamo />}
+                </div>
+                {step !== 'deliver' && visitaAttiva?.dettagli?.diet_meta?.ai?.visto === false && (
+                    <FattoDaAi calcData={calcData} targets={targets} dietDays={dietDays} step={step} onGo={go}
+                        onChiudi={() => patchVisit(onUpdateDb, patient.id, visitaAttiva.id, (v) => ({ ...v, dettagli: { ...v.dettagli, diet_meta: { ...v.dettagli.diet_meta, ai: { ...v.dettagli.diet_meta.ai, visto: true } } } }))} />
+                )}
                 {!visitaAttiva ? (
                     <div className="max-w-xl mx-auto text-center dg-in py-10">
                         <div className="mx-auto w-16 h-16 rounded-full grid place-items-center text-3xl" style={{ background: 'var(--soft)' }}>
@@ -292,12 +360,15 @@ export const DietGuided = ({
                                 onLaf={onLaf}
                                 pickVisit={pickVisit}
                                 onVisitPicker={() => setPickVisit(false)}
+                                partenze={partenze}
+                                onParti={parti}
                             />
                         )}
                         {step === 'menu' && configured && (
                             <SuppCtx.Provider value={{ patient, visit: visitaAttiva, onUpdateDb }}>
                             <MenuStep
                                 calcData={calcData}
+                                setCalcData={setCalcData}
                                 targets={targets}
                                 dietDays={dietDays}
                                 setDietDays={setDietDays}
@@ -311,6 +382,7 @@ export const DietGuided = ({
                                 onRecipe={(dayId, mealId) => setRecipeFor({ dayId, mealId })}
                                 onGoals={() => go('goals')}
                                 onNext={() => setStep('deliver')}
+                                barra={barra}
                             />
                             </SuppCtx.Provider>
                         )}
@@ -354,6 +426,11 @@ export const DietGuided = ({
                     ]}
                 />,
                 document.body
+            )}
+            {versioniOpen && visitaAttiva && <VersioniSheet patient={patient} visita={visitaAttiva} stato={stato} onUpdateDb={onUpdateDb} onStato={rimetti} onClose={() => setVersioniOpen(false)} />}
+            {modificheOpen && (
+                <ModificheAi chiave={`${patient.id}|${visitaAttiva.id}`} patient={patient} calcData={calcData} targets={targets} dietDays={dietDays} foodDB={foodDB} onClose={() => setModificheOpen(false)} onApplica={applicaModifiche}
+                    versione={(days) => prossimoNumero(salvaVersione(visitaAttiva, stato), { ...stato, days })} />
             )}
             {recipeFor && (
                 <RecipeModal

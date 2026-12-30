@@ -323,6 +323,7 @@ const sheetCss = `
 
 /* ---- grafica dei documenti (report visita, progressi, pagina libera) ---- */
 .d-doc { color: #1b1b1f; }
+[data-doppio] { display: none !important; } /* blocchi già mostrati da un altro documento della stampa */
 .d-mast { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; padding-bottom: 4mm; margin-bottom: 7mm; border-bottom: .4mm solid #1b1b1f; }
 .d-mast-l { display: flex; align-items: center; gap: 4mm; }
 .d-logo { height: 13mm; width: auto; display: block; }

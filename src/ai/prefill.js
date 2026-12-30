@@ -1,5 +1,7 @@
 // URBIOS AI — risposte già note: la scheda del paziente, l'ultima visita e le sessioni AI precedenti.
 // Servono a precompilare l'intervista: se i dati ci sono, basta confermarli o correggerli.
+import { accorpaRisposte } from './interview.js';
+
 const str = (v) => (Array.isArray(v) ? v.join(', ') : v === undefined || v === null ? '' : String(v)).trim();
 const dmy = (iso) => {
     const d = new Date(iso);
@@ -33,7 +35,7 @@ export const prefillAnswers = (patient) => {
     }
     // 2) le risposte dell'ultima sessione AI (per le domande senza un campo proprio: stile di vita, alimentazione, preferenze…)
     const prev = patient.ai_answers;
-    if (prev && prev.answers) Object.entries(prev.answers).forEach(([id, v]) => set(id, v, `dalla sessione AI del ${dmy(prev.date)}`));
+    if (prev && prev.answers) Object.entries(accorpaRisposte(prev.answers)).forEach(([id, v]) => set(id, v, `dalla sessione AI del ${dmy(prev.date)}`));
     return { answers, source };
 };
 
@@ -41,5 +43,5 @@ export const prefillAnswers = (patient) => {
 export const mergeAnswers = (patient, answers) => {
     const clean = Object.fromEntries(Object.entries(answers).filter(([, v]) => String(v || '').trim()));
     if (!Object.keys(clean).length) return null;
-    return { date: new Date().toISOString().slice(0, 10), answers: { ...((patient.ai_answers && patient.ai_answers.answers) || {}), ...clean } };
+    return { date: new Date().toISOString().slice(0, 10), answers: { ...accorpaRisposte(patient.ai_answers?.answers), ...clean } };
 };

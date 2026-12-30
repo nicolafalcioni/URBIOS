@@ -9,7 +9,7 @@ import { situazione, inMenopausa } from '../../../../logic/womenStatus';
 // Analisi del piano: due viste, nutrienti (NutrientsPanel) e indici nutrizionali (IndicesPanel). Ognuna sta in una schermata, senza scorrere.
 // Mostra solo ciò che si può dire con onestà: un dato mancante nel database alimenti non diventa una "carenza".
 
-export const AnalysisModal = ({ isOpen, onClose, patient, calcData, targets, dietDays, foodDB, drvDB, onOpenDrv }) => {
+export const AnalysisModal = ({ isOpen, onClose, patient, calcData, targets, dietDays, setDietDays, foodDB, drvDB, onOpenDrv }) => {
     const [scope, setScope] = useState('avg');
     const [mode, setMode] = useState(() => ({ gravidanza: 'pregnant', allattamento: 'lactating' })[situazione(patient)] || 'standard');
     const [view, setView] = useState('nutrienti');
@@ -89,7 +89,7 @@ export const AnalysisModal = ({ isOpen, onClose, patient, calcData, targets, die
                         </div>
                     ) : (
                         <>
-                            {view === 'indici' ? <IndicesPanel data={indices} /> : <NutrientsPanel a={a} foodDB={foodDB} />}
+                            {view === 'indici' ? <IndicesPanel data={indices} /> : <NutrientsPanel a={a} foodDB={foodDB} giorni={days.length ? days : dietDays} dietDays={dietDays} setDietDays={setDietDays} />}
                             <p className="an-boardfoot">
                                 {view === 'indici' ? 'Medie al giorno. Sono stime sulla qualità del piano: non sostituiscono la valutazione clinica.' : 'Medie al giorno, riferimenti EFSA. Sono stime: non sostituiscono la valutazione clinica.'}
                                 {view !== 'indici' && a.unmatched.length > 0 && ` Fuori dal conto di vitamine e minerali, perché non sono nel database: ${a.unmatched.slice(0, 3).join(', ')}${a.unmatched.length > 3 ? ` e altri ${a.unmatched.length - 3}` : ''}.`}

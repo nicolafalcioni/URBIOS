@@ -91,11 +91,6 @@ html[data-look="nuovo"] .dg-sticky, html[data-look="nuovo"] .dg-card { border: 0
     html[data-look="nuovo"] .pn-main .dg-menu.is-table .dc > * { border: 0; justify-content: center; }
 }
 /* tabella dei pasti: nessun fondo dietro alle scritte */
-html[data-look="nuovo"] .mt .mt-side { background: #fff; color: var(--ink); border: 1px solid var(--line); border-bottom: 2px solid var(--ink); }
-html[data-look="nuovo"] .mt .mt-side small { color: var(--muted); }
-html[data-look="nuovo"] .mt .mt-side .mt-btn { color: var(--ink); }
-html[data-look="nuovo"] .mt .mt-side .mt-btn:hover { background: var(--soft); }
-html[data-look="nuovo"] .mt :is(tr, td, th):not(.mt-side) { background: #fff; }
 
 /* finestre: tutti i veli uguali, riquadro bianco con bordo nero (.fixed.inset-0 = finestre scritte con Tailwind) */
 html[data-look="nuovo"]:not([data-area="lab"]) :is(.ag-back, .vd-back, .fixed.inset-0[class*="bg-"]) {

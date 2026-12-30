@@ -5,7 +5,6 @@ import { mastheadHtml, titleHtml } from './visitReport';
 // modi di mostrare la scheda di allenamento (opzione "Come mostrarlo"); 'completa' è la scheda classica (TrainingDocBody)
 export const TRAINING_VIEWS = [
     { id: 'completa', label: 'Completa', desc: 'Figure, carichi, recuperi e note', icon: 'ph-barbell' },
-    { id: 'settimana', label: 'Settimana in tabella', desc: 'I giorni affiancati, un esercizio per riga', icon: 'ph-table' },
     { id: 'schede', label: 'Schede da palestra', desc: 'Un riquadro per giorno, serie da spuntare', icon: 'ph-check-square' },
     { id: 'immagini', label: 'Solo immagini', desc: 'Le figure degli esercizi, grandi', icon: 'ph-images' },
     { id: 'registro', label: 'Registro dei carichi', desc: 'Il cliente scrive carichi e ripetizioni', icon: 'ph-notebook' },
@@ -46,21 +45,6 @@ ${titleHtml({ kicker: 'Scheda di allenamento', title: title || header.cliente ||
     const head = headWith();
     if (!plan.length) return `<div class="d-doc">${head}<p class="d-placeholder">La scheda è vuota: compila almeno un esercizio.</p></div>`;
     const weekTitle = (w) => (plan.length > 1 || w.kind === 'deload' ? `<h2 class="d-h">${esc(w.title)}${w.kind === 'deload' ? ' · scarico' : ''}</h2>` : '');
-
-    // settimana in tabella: una colonna per giorno, alla riga n l'n-esimo esercizio di ogni giorno
-    if (view === 'settimana') {
-        const body = plan
-            .map((w) => {
-                const max = Math.max(...w.days.map((d) => d.rows.length));
-                const rows = Array.from({ length: max }, (_, i) => `<tr><th class="d-wk-day">${i + 1}</th>${w.days.map((d) => {
-                    const r = d.rows[i];
-                    return `<td>${r ? `<div class="d-wk-f"><b>${exName(r)}</b></div><div class="d-tw-p">${prescription(r)}</div>` : ''}</td>`;
-                }).join('')}</tr>`).join('');
-                return `<div class="d-block">${weekTitle(w)}<table class="d-table d-week d-tw"><thead><tr><th>#</th>${w.days.map((d) => `<th>${dayLabel(d)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>${w.note ? `<p class="d-foot-note">${esc(w.note)}</p>` : ''}</div>`;
-            })
-            .join('');
-        return `<div class="d-doc">${head}${body}</div>`;
-    }
 
     // schede da palestra: riquadri per giorno con una casella per ogni serie
     if (view === 'schede') {

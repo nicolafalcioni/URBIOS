@@ -3,7 +3,10 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { useCompact } from '../../../../hooks/useCompact';
 import { FootSlot } from '../../shared/GuidedParts';
 import { createPortal } from 'react-dom';
-import { ACTIVITY, GOALS, MACRO_PRESETS, MEAL_PRESETS, typeName, computeRmr, computeTdee, distFor, macroGrams, dayLaf, prefillCalc, sumDist, sumPct, distPronta, macroPronti, typeTargetKcal, datiDaVisita, visiteConMisure, fmtLong, genId } from './guidedLogic';
+import { cambiaQuota, fa100, modificaPasti, mostraRipartizione, quoteUguali, ripartizioneDi, ripartizioneOvunque, salvaRipartizione } from '../logic/ripartizione';
+import { Casella } from './PastoTotali';
+import { DaDovePartire } from './DaDovePartire';
+import { ACTIVITY, GOALS, MACRO_PRESETS, MEAL_PRESETS, typeName, computeRmr, computeTdee, macroGrams, dayLaf, prefillCalc, sumDist, sumPct, distPronta, macroPronti, typeTargetKcal, datiDaVisita, visiteConMisure, fmtLong, genId } from './guidedLogic';
 import { dietContext } from '../../../../ai/dietSection';
 import { calculateIdealWeight, notaEta } from '../logic/clinicalFormulas';
 
@@ -55,7 +58,7 @@ const FORMULAS = [
     ['schofield_wh_30_59', 'Schofield con altezza 30-59 anni'],
 ];
 
-export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays = [], setDietDays, targets, onLaf, pickVisit, onVisitPicker }) => {
+export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays = [], setDietDays, targets, onLaf, pickVisit, onVisitPicker, partenze = [], onParti }) => {
     // precompila i campi vuoti con ciò che URBIOS già sa (anagrafica e ultima visita)
     useEffect(() => {
         const known = dietContext(patient, {}).calc;
@@ -95,7 +98,6 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     const dayList = dietDays.length ? dietDays : [{ title: 'Giorno tipo' }];
     const editDays = (fn) => setDietDays((days) => fn(days.length ? days : [emptyDay()]));
     const patchDay = (i, patch) => editDays((days) => days.map((d, j) => (j === i ? { ...d, ...patch } : d)));
-    const cols = [null];
     const diff = g.dayMode ? g.dayMode === 'diff' : dietDays.some((d) => dayLaf(d) > 0);
     // se il LAF cambia per altra via (calcolatore 24 ore), l'attività diventa "personalizzata"
     useEffect(() => {
@@ -106,14 +108,12 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
 
     const set = (patch) => setCalcData((c) => ({ ...c, ...patch }));
     const setG = (patch, extra = {}) => setCalcData((c) => ({ ...c, ...extra, guided: { ...(c.guided || {}), ...patch } }));
-    // aggiunta, rinomina ed eliminazione di un pasto valgono per tutti i tipi di giornata
-    const editMeals = (fn) =>
-        setCalcData((c) => {
-            const distribution = fn(c.distribution || []);
-            const byType = c.guided?.distByType;
-            const distByType = byType && Object.fromEntries(Object.entries(byType).map(([k, list]) => [k, fn(list)]));
-            return { ...c, distribution, guided: { ...(c.guided || {}), meals: distribution.length, distByType } };
-        });
+    // aggiunta, rinomina ed eliminazione di un pasto valgono per tutte le giornate
+    const scrivi = (x) => { set({ distribution: x.calc.distribution }); if (x.days !== dietDays) setDietDays(x.days); };
+    const editMeals = (fn) => {
+        const x = modificaPasti({ calc: calcData, days: dietDays }, fn);
+        scrivi(x); setG({ meals: x.calc.distribution.length });
+    };
     const [toDelete, setToDelete] = useState(null); // la X chiede sempre conferma
     const addMeal = () => {
         const meal = { id: 'm' + Date.now(), name: `Pasto ${mealsN + 1}`, value: 0 };
@@ -138,7 +138,24 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     const macroOk = macroPronti(calcData.macroTargets);
     // con LAF differenziato l'obiettivo si vede giornata per giornata, non solo per la giornata media
     const perDay = diff && dayList.length > 1 && base > 0;
-    const distOk = cols.every((c) => distPronta(c ? distFor(calcData, c) : calcData.distribution));
+    const dist = calcData.distribution || [];
+    const distOk = distPronta(dist);
+    // Una riga per giornata, ognuna con le sue quote: le stesse del Menù. Se un piano vecchio non fa 100 si vede com'è, da correggere
+    const piuGiorni = dietDays.length > 1 && distOk;
+    const righe = (piuGiorni ? dietDays : [dietDays[0] || {}]).map((d) => {
+        const suo = piuGiorni || dietDays.length === 1 ? ripartizioneDi(calcData, d) : dist, kcal = perDay ? computeTdee({ ...calcData, laf: dayLaf(d) || calcData.laf }) : tdee;
+        return { d, suo, kcal, quote: fa100(suo) ? mostraRipartizione(suo, kcal) : suo.map((m) => ({ quota: Number(m.value) || 0, kcal: 0 })) };
+    });
+    const campoQuota = ({ d, suo, kcal, quote }, i) => (
+        <label className="gm-val" key={i}>
+            {piuGiorni && <small className="gm-di">{dist[i].name}</small>}
+            <span>
+                <Casella testo={String(quote[i].quota).replace('.', ',')} aria-label={`Quota di ${dist[i].name}${piuGiorni ? `, ${d.title}` : ''}`} leggi={(t) => { const v = n(t); if (v >= 0) scrivi(salvaRipartizione({ calc: calcData, days: dietDays, dayId: d.id, dist: cambiaQuota(suo, i, v) })); }} />
+                <span>%</span>
+            </span>
+            {kcal > 0 && distOk && <em>{quote[i].kcal} kcal</em>}
+        </label>
+    );
 
     const grams = useMemo(() => (tdee ? macroGrams(tdee, calcData.macroTargets) : null), [tdee, calcData.macroTargets]);
     const bmi = n(calcData.weight) > 0 && n(calcData.height) > 0 ? n(calcData.weight) / Math.pow(n(calcData.height) / 100, 2) : null;
@@ -160,6 +177,8 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
     }, [pickVisit]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
+        <>
+        {onParti && !(compact && foot?.el && parte !== 'paz') && <DaDovePartire partenze={partenze} vuota={!dietDays.some((d) => d.meals.some((m) => m.items.length))} calcData={calcData} setCalcData={setCalcData} onParti={onParti} />}
         <div className="max-w-3xl mx-auto dg-in gs-grid" data-parte={compact && foot?.el ? parte : undefined}>
             {compact && foot?.el && createPortal(
                 <div className="ph-parti" role="tablist" aria-label="Sezioni degli obiettivi">
@@ -488,7 +507,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                                 </Chip>
                             ))}
                             <label className="flex items-center gap-1 text-[14px]">
-                                <input className="fld !w-20" inputMode="numeric" value={Math.abs(adj) || ''} onChange={(e) => set({ kcalAdjustPct: sign * Math.min(50, Number(e.target.value.replace(/\D/g, '')) || 0) })} aria-label="Percentuale" />
+                                <input className="fld !w-20" inputMode="numeric" value={Math.round(Math.abs(adj)) || ''} onChange={(e) => set({ kcalAdjustPct: sign * Math.min(50, Number(e.target.value.replace(/\D/g, '')) || 0) })} aria-label="Percentuale" />
                                 %
                             </label>
                         </div>
@@ -560,10 +579,10 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
             </section>
 
             <section className="dg-card gs-meals">
-                <Title info="Quanti pasti al giorno e quale parte delle kcal va in ciascuno. Valgono per tutte le giornate. La somma deve fare 100%.">Pasti</Title>
+                <Title info="Quanti pasti al giorno e quale parte delle kcal va in ciascuno. Sono le stesse % che trovi accanto ai pasti del Menù. Con più giornate ognuna ha le sue: cambiarne una non tocca le altre. Scrivi una quota e gli altri pasti di quella giornata si adattano, il totale resta 100%.">Pasti</Title>
                 <div className="flex flex-wrap gap-2">
                     {[3, 4, 5, 6].map((k) => (
-                        <Chip key={k} on={mealsN === k} onClick={() => setG({ meals: k, distByType: undefined }, { distribution: MEAL_PRESETS[k].map((m) => ({ ...m })) })}>
+                        <Chip key={k} on={mealsN === k} onClick={() => { setG({ meals: k }, { distribution: MEAL_PRESETS[k].map((m) => ({ ...m })) }); if (dietDays.some((d) => d.dist)) setDietDays((days) => days.map(({ dist: _d, ...d }) => d)); }}>
                             {k} pasti
                         </Chip>
                     ))}
@@ -575,7 +594,7 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                     )}
                 </div>
                 {calcData.distribution?.length > 0 && (
-                    <div className="gm-line">
+                    <div className={`gm-line ${piuGiorni ? 'con-giorni' : ''}`} style={{ '--pasti': dist.length }}>
                         {calcData.distribution.map((m, i) => (
                             <div className="gm-meal" key={i}>
                                 <button type="button" className="gm-x gm-pen" onClick={(e) => e.currentTarget.parentElement.querySelector('textarea').select()} aria-label={`Rinomina ${m.name}`} title="Rinomina">
@@ -612,50 +631,27 @@ export const GoalsStep = ({ patient, calcData, setCalcData, setTargets, dietDays
                                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), e.target.blur())}
                                     onBlur={(e) => !e.target.value.trim() && renameMeal(i, `Pasto ${i + 1}`)}
                                 />
-                                {cols.map((c) => {
-                                    const list = c ? distFor(calcData, c) : calcData.distribution;
-                                    const v = list[i] ? list[i].value : 0;
-                                    const kc = c ? typeTargetKcal(calcData, c) : perDay ? 0 : tdee; // giornate diverse: le kcal cambiano, si vedono nel Menù
-                                    return (
-                                        <label className="gm-val" key={c || 'all'}>
-                                            {c && <small>{typeName(calcData, c)}</small>}
-                                            <span>
-                                                <input
-                                                    inputMode="numeric"
-                                                    value={v}
-                                                    aria-label={`${m.name}${c ? ` · ${typeName(calcData, c)}` : ''}`}
-                                                    onChange={(e) => {
-                                                        const nv = Number(e.target.value.replace(/[^\d]/g, '')) || 0;
-                                                        if (!c) set({ distribution: calcData.distribution.map((x, j) => (j === i ? { ...x, value: nv } : x)) });
-                                                        else setG({ distByType: { ...g.distByType, [c]: list.map((x, j) => (j === i ? { ...x, value: nv } : x)) } });
-                                                    }}
-                                                />
-                                                %
-                                            </span>
-                                            {kc > 0 && <em>{Math.round((kc * v) / 100)} kcal</em>}
-                                        </label>
-                                    );
-                                })}
+                                {!piuGiorni && campoQuota(righe[0], i)}
                             </div>
                         ))}
                     </div>
                 )}
-                {calcData.distribution?.length > 0 && (
-                    <p className="mt-3 text-[14px]">
-                        Totale{' '}
-                        {cols.map((c) => {
-                            const d = c ? distFor(calcData, c) : calcData.distribution;
-                            return (
-                                <b key={c || 'all'} className="mr-3" style={{ color: distPronta(d) ? 'var(--ok)' : 'var(--bad)' }}>
-                                    {c ? `${typeName(calcData, c)} ` : ''}{sumDist(d)}%
-                                </b>
-                            );
-                        })}
-                    </p>
+                {piuGiorni && (
+                    <div className="gm-giorni" style={{ '--pasti': dist.length }}>
+                        {righe.map((x) => (
+                            <div key={x.d.id} role="group" aria-label={x.d.title}>
+                                <p><b>{x.d.title}</b>{x.kcal > 0 && <small>{x.kcal} kcal</small>}</p>
+                                {dist.map((_, i) => campoQuota(x, i))}
+                                <button type="button" className="dg-ghost" disabled={quoteUguali(calcData, dietDays)} onClick={() => scrivi(ripartizioneOvunque({ calc: calcData, days: dietDays, dayId: x.d.id }))} aria-label={`Usa le quote di ${x.d.title} in tutte le giornate`} title="Usa queste quote in tutte le giornate"><i className="ph ph-copy"></i></button>
+                            </div>
+                        ))}
+                    </div>
                 )}
-                {!distOk && calcData.distribution?.length > 0 && <p className="dg-warn">Ogni colonna deve sommare 100%.</p>}
+                {dist.length > 0 && !piuGiorni && <p className="mt-3 text-[14px]">Totale <b style={{ color: distOk ? 'var(--ok)' : 'var(--bad)' }}>{sumDist(dist)}%</b></p>}
+                {!distOk && dist.length > 0 && <p className="dg-warn">Le quote devono fare 100%: scrivine una e le altre si adattano.</p>}
             </section>
             </div>
         </div>
+        </>
     );
 };

@@ -1,4 +1,4 @@
-import { PLI_SITES } from '../sections/measureSites';
+import { PLI_SITES } from '../sections/measureSites.js';
 
 // Dati per il corpo 3D e per il report grafici, a partire da una visita.
 export const buildBodyModel = (visitData, report, sesso) => {

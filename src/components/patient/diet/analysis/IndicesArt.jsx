@@ -11,7 +11,7 @@ const INK = 'var(--ink)';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const num = (x, d = 0) => (Number.isFinite(x) ? (Math.abs(x) < 0.5 / 10 ** d ? 0 : x).toLocaleString('it-IT', { maximumFractionDigits: d, minimumFractionDigits: d }) : 'n.d.');
 const shortName = (s) => s.split(',')[0].replace(/ (di|d'|con|tipo) .*$/i, '');
-const Svg = ({ box, label, children }) => <svg viewBox={box} role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">{children}</svg>;
+export const Svg = ({ box, label, children }) => <svg viewBox={box} role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">{children}</svg>;
 
 // Glicemia: una collina per pasto, alta quanto il suo carico glicemico
 export const Hills = ({ meals }) => {
@@ -65,8 +65,8 @@ const slice = (cx, cy, r, a, b) => {
     return b - a > 0.9999 ? `M${cx} ${cy - r}A${r} ${r} 0 1 1 ${cx} ${cy + r}A${r} ${r} 0 1 1 ${cx} ${cy - r}Z` : `M${cx} ${cy}L${p(a)}A${r} ${r} 0 ${b - a > 0.5 ? 1 : 0} 1 ${p(b)}Z`;
 };
 // MAI: il piatto, diviso tra cibi mediterranei e altri
-export const Plate = ({ med, other }) => {
-    const parts = [['mediterranei', 0, med, G, '#fff'], ['altri', med, med + other, Y, INK], ['misti', med + other, 1, '#fff', INK]].filter(([, a, b]) => b - a > 0.005);
+export const Plate = ({ med, other, nomi = ['mediterranei', 'altri'] }) => {
+    const parts = [[nomi[0], 0, med, G, '#fff'], [nomi[1], med, med + other, Y, INK], ['misti', med + other, 1, '#fff', INK]].filter(([, a, b]) => b - a > 0.005);
     return (
         <Svg box="0 0 270 190" label={parts.map(([n, a, b]) => `${n} ${num((b - a) * 100)}%`).join(', ')}>
             <path className="ix-ink" fill="none" d="M17 24v34c0 9 5 13 11 13s11-4 11-13V24M28 24v142" />

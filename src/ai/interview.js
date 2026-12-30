@@ -1,7 +1,7 @@
 // URBIOS AI — l'intervista "alla Akinator": una domanda alla volta, a cui si risponde insieme al paziente.
 // `when` rende l'intervista adattiva: le domande compaiono solo se hanno senso per quel paziente.
 // Le risposte sono materiale grezzo: sarà l'AI a trasformarle nei campi strutturati.
-import { situazione } from '../logic/womenStatus';
+import { situazione } from '../logic/womenStatus.js';
 
 // la domanda sul ciclo segue la situazione scelta in anamnesi; se non c'è, resta quella generica
 const CICLO = {
@@ -13,34 +13,32 @@ const CICLO = {
     allattamento: { q: 'Come va l’allattamento?', chips: ['Esclusivo', 'Misto', 'Stanchezza', 'Ciclo tornato'], placeholder: 'Mesi dal parto' },
 };
 
+// Ogni cosa si chiede una volta sola: quando servono anche dieta o allenamento la domanda si allarga (`con`)
+// invece di tornare più avanti con altre parole. `sections`: compare solo se una di quelle parti è stata scelta.
+const CLINICA = ['anagrafica', 'visita', 'dieta'];
+
 export const QUESTIONS = [
     {
         id: 'obiettivo',
         group: 'Obiettivo',
-        q: 'Qual è il tuo obiettivo principale? Cosa vorresti ottenere?',
+        q: 'Che cosa vuoi ottenere, ed entro quando?',
         chips: ['Dimagrimento', 'Aumento massa muscolare', 'Ricomposizione corporea', 'Performance sportiva', 'Salute / benessere', 'Gestione patologia'],
-        placeholder: 'Con parole sue: cosa vuole ottenere e in quanto tempo?',
-    },
-    {
-        id: 'peso_obiettivo',
-        group: 'Obiettivo',
-        q: 'Hai un peso o una misura che vorresti raggiungere? C’è una scadenza o un evento?',
-        chips: ['Nessuna scadenza', 'Matrimonio / evento', 'Gara', 'Estate', 'Visita medica'],
-        placeholder: 'Es. arrivare a 70 kg entro giugno',
+        placeholder: 'Es. arrivare a 70 kg entro giugno, per una gara',
     },
     {
         id: 'storia_peso',
         group: 'Obiettivo',
-        q: 'Com’è stato il tuo peso negli ultimi anni? Hai già fatto delle diete?',
+        sections: CLINICA,
+        q: 'Com’è andato il peso negli ultimi anni? Hai già fatto diete?',
         chips: ['Stabile', 'In aumento', 'Altalenante (yo-yo)', 'In calo', 'Prima dieta'],
-        placeholder: 'Peso massimo e minimo, diete già provate, cosa ha funzionato o no',
+        placeholder: 'Peso massimo e minimo, cosa ha funzionato e cosa no',
     },
     {
         id: 'patologie',
         group: 'Salute',
         q: 'Hai patologie o disturbi diagnosticati?',
         chips: ['Nessuna', 'Diabete', 'Ipertensione', 'Dislipidemia', 'Tiroide', 'Intestino irritabile', 'Celiachia'],
-        placeholder: 'Patologie, da quanto tempo, se sotto controllo',
+        placeholder: 'Quali, da quanto tempo, se sotto controllo',
     },
     {
         id: 'farmaci',
@@ -48,17 +46,20 @@ export const QUESTIONS = [
         q: 'Prendi farmaci o integratori?',
         chips: ['Nessuno', 'Integratori', 'Farmaci cronici'],
         placeholder: 'Nome, dose e orario se li ricorda',
+        con: { dieta: { q: 'Prendi farmaci o integratori? Se servissero, useresti integratori?', chips: ['Nessun farmaco', 'Farmaci cronici', 'Già usa integratori', 'Integratori solo se necessari', 'Niente integratori'] } },
     },
     {
         id: 'allergie',
         group: 'Salute',
+        sections: CLINICA,
         q: 'Hai allergie o intolleranze alimentari?',
         chips: ['Nessuna', 'Lattosio', 'Glutine', 'Frutta secca', 'Uova', 'Pesce / crostacei'],
-        placeholder: 'Specifica e indica se è allergia o solo fastidio',
+        placeholder: 'Specifica se è allergia o solo fastidio',
     },
     {
         id: 'familiarita',
         group: 'Salute',
+        sections: ['anagrafica', 'visita'],
         q: 'In famiglia ci sono patologie importanti?',
         chips: ['Nessuna', 'Diabete', 'Ipertensione', 'Obesità', 'Cardiopatie', 'Tumori'],
         placeholder: 'Chi (genitori, nonni, fratelli) e quale patologia',
@@ -73,6 +74,14 @@ export const QUESTIONS = [
         adapt: (p) => CICLO[situazione(p)],
     },
     {
+        id: 'intestino',
+        group: 'Salute',
+        sections: CLINICA,
+        q: 'Come vanno digestione e intestino?',
+        chips: ['Regolare', 'Stitichezza', 'Diarrea', 'Gonfiore', 'Reflusso'],
+        placeholder: 'Frequenza, disturbi dopo i pasti',
+    },
+    {
         id: 'sonno',
         group: 'Stile di vita',
         q: 'Come dormi di solito?',
@@ -82,125 +91,68 @@ export const QUESTIONS = [
     {
         id: 'stress',
         group: 'Stile di vita',
+        sections: ['anagrafica', 'visita', 'training'],
         q: 'Quanto stress hai nella vita di tutti i giorni?',
         chips: ['Basso', 'Medio', 'Alto'],
-        placeholder: 'Lavoro, famiglia, ansia, umore',
-    },
-    {
-        id: 'sostanze',
-        group: 'Stile di vita',
-        q: 'Fumi? Bevi alcolici o molto caffè?',
-        chips: ['Non fuma', 'Fuma', 'Alcol occasionale', 'Alcol quotidiano', '3+ caffè al giorno'],
-        placeholder: 'Quantità e frequenza',
-    },
-    {
-        id: 'attivita',
-        group: 'Stile di vita',
-        q: 'Che attività fisica svolgi?',
-        chips: ['Sedentario', 'Cammina regolarmente', 'Palestra', 'Sport di squadra', 'Corsa / endurance'],
-        placeholder: 'Che cosa, quante volte a settimana, da quanto tempo, quanto dura',
+        placeholder: 'Famiglia, ansia, umore',
     },
     {
         id: 'lavoro',
         group: 'Stile di vita',
-        q: 'Che lavoro fai e com’è la tua giornata tipo?',
+        q: 'Che lavoro fai e com’è la tua giornata?',
         chips: ['Scrivania', 'In piedi', 'Lavoro fisico', 'Turni', 'Viaggia molto'],
-        placeholder: 'Orari, pause pranzo, possibilità di cucinare',
+        placeholder: 'Orari e pause',
+        con: { dieta: { q: 'Che lavoro fai, dove mangi di solito e quanto tempo hai per cucinare?', chips: ['Scrivania', 'In piedi', 'Lavoro fisico', 'Turni', 'Pranzo portato da casa', 'Mensa', 'Mangia fuori spesso', 'Cucina volentieri', 'Poco tempo per cucinare'], placeholder: 'Orari, pause, chi cucina in casa' } },
+    },
+    {
+        id: 'attivita',
+        group: 'Stile di vita',
+        q: 'Che attività fisica fai, quante volte e a che ora?',
+        chips: ['Sedentario', 'Cammina regolarmente', 'Palestra', 'Sport di squadra', 'Corsa / endurance'],
+        placeholder: 'Che cosa, quante volte a settimana, a che ora, quanto dura',
+        con: { training: { q: 'Che attività fisica fai adesso, e da quanto ti alleni con costanza?', chips: ['Sedentario', 'Cammina regolarmente', 'Palestra', 'Sport di squadra', 'Corsa / endurance', 'Mai allenato', 'Meno di 6 mesi', '6 mesi - 2 anni', 'Più di 2 anni', 'Ripreso dopo uno stop'], placeholder: 'Che cosa, con che risultati, quanto sa eseguire gli esercizi' } },
     },
     {
         id: 'alimentazione',
         group: 'Alimentazione',
+        sections: CLINICA,
         q: 'Com’è un tuo giorno tipo a tavola? Cosa mangi e a che ora?',
-        chips: ['Salta la colazione', 'Mangia fuori spesso', 'Spuntini frequenti', 'Cena tardi', 'Poche verdure'],
+        chips: ['Salta la colazione', 'Spuntini frequenti', 'Cena tardi', 'Poche verdure'],
         placeholder: 'Colazione, pranzo, cena, spuntini: cosa e a che ora',
+        con: { dieta: { q: 'Com’è un tuo giorno tipo a tavola, e quanti pasti vorresti nel piano?', chips: ['3 pasti', '4 pasti', '5 pasti', '6 pasti', 'Digiuno intermittente', 'Salta la colazione', 'Cena tardi', 'Poche verdure'] } },
     },
     {
         id: 'preferenze',
         group: 'Alimentazione',
-        q: 'Ci sono cibi che ami, che non mangi o scelte alimentari particolari?',
-        chips: ['Nessuna restrizione', 'Vegetariano', 'Vegano', 'Non mangia pesce', 'Non mangia carne'],
-        placeholder: 'Gusti, avversioni, religione, budget',
-    },
-    {
-        id: 'idratazione',
-        group: 'Alimentazione',
-        q: 'Quanto bevi in un giorno?',
-        chips: ['< 1 L', '1-1,5 L', '1,5-2 L', '> 2 L'],
-        placeholder: 'Acqua, caffè, alcolici, bevande zuccherate',
-    },
-    // ---- domande specifiche per il piano alimentare ----
-    {
-        id: 'd_pasti',
-        group: 'Dieta',
-        sections: ['dieta'],
-        q: 'Quanti pasti al giorno preferisci fare?',
-        chips: ['3 pasti', '4 pasti', '5 pasti', '6 pasti', 'Digiuno intermittente'],
-        placeholder: 'Con orari indicativi (es. colazione 7:30, pranzo 13, cena 20)',
-    },
-    {
-        id: 'd_cucina',
-        group: 'Dieta',
-        sections: ['dieta'],
-        q: 'Quanto tempo e voglia hai di cucinare? Dove mangi di solito?',
-        chips: ['Cucina volentieri', 'Poco tempo', 'Pranzo in ufficio / schiscetta', 'Mensa', 'Mangia fuori spesso'],
-        placeholder: 'Chi cucina in casa, strumenti disponibili, meal prep',
-    },
-    {
-        id: 'd_preferiti',
-        group: 'Dieta',
-        sections: ['dieta'],
-        q: 'Quali cibi ami e vorresti ritrovare nel piano? E quali non vuoi proprio?',
-        chips: [],
-        placeholder: 'Es. adora pasta e pesce; odia fegato e cavolfiori',
+        sections: CLINICA,
+        q: 'Ci sono cibi che ami o che non mangi?',
+        chips: ['Mangia tutto', 'Vegetariano', 'Vegano', 'Niente pesce', 'Niente carne'],
+        placeholder: 'Gusti, avversioni, scelte religiose',
+        con: { dieta: { q: 'Quali cibi vuoi ritrovare nel piano e quali non vuoi proprio?', chips: ['Mangia tutto', 'Vegetariano', 'Vegano', 'Niente pesce', 'Niente carne', 'Spesa economica'], placeholder: 'Es. ama pasta e pesce, niente fegato e cavolfiori; budget per la spesa' } },
     },
     {
         id: 'd_sgarri',
-        group: 'Dieta',
+        group: 'Alimentazione',
         sections: ['dieta'],
-        q: 'Quanto spazio vuoi lasciare a dolci, pizza, aperitivi e uscite?',
+        q: 'Quanto spazio lasciamo a pizza, dolci e uscite?',
         chips: ['Piano rigido', 'Un pasto libero a settimana', '2 pasti liberi', 'Flessibile'],
-        placeholder: 'Abitudini sociali, weekend, cene fuori',
+        placeholder: 'Es. il sabato pizza o hamburger',
     },
     {
-        id: 'd_allenamento',
-        group: 'Dieta',
-        sections: ['dieta'],
-        q: 'A che ora ti alleni? Vuoi indicazioni prima e dopo l’allenamento?',
-        chips: ['Mattina', 'Pausa pranzo', 'Pomeriggio', 'Sera', 'Non si allena'],
-        placeholder: 'Orario, durata, tipo di sforzo',
-    },
-    {
-        id: 'd_integratori',
-        group: 'Dieta',
-        sections: ['dieta'],
-        q: 'Sei aperto a usare integratori? Ne usi già?',
-        chips: ['Solo se necessari', 'Sì, volentieri', 'No, solo alimentazione', 'Già usa proteine / creatina', 'Vitamine / minerali'],
-        placeholder: 'Cosa usa, da quanto, esperienze passate',
-    },
-    {
-        id: 'd_budget',
-        group: 'Dieta',
-        sections: ['dieta'],
-        q: 'Quanto budget hai per la spesa alimentare?',
-        chips: ['Contenuto', 'Medio', 'Senza limiti'],
-        placeholder: 'Prodotti stagionali, bio, supermercato',
-    },
-    // ---- domande specifiche per la scheda di allenamento ----
-    {
-        id: 't_esperienza',
-        group: 'Allenamento',
-        sections: ['training'],
-        q: 'Da quanto tempo ti alleni con costanza? Come ti definiresti?',
-        chips: ['Mai allenato', 'Meno di 6 mesi', '6 mesi - 2 anni', 'Più di 2 anni', 'Ripreso dopo uno stop'],
-        placeholder: 'Che tipo di allenamento hai fatto, con che risultati, quanto sai eseguire gli esercizi',
+        id: 'sostanze',
+        group: 'Alimentazione',
+        sections: CLINICA,
+        q: 'Che cosa bevi in una giornata? Fumi?',
+        chips: ['Meno di 1 L d’acqua', '1-1,5 L', '1,5-2 L', 'Più di 2 L', 'Alcol occasionale', 'Alcol quotidiano', '3+ caffè al giorno', 'Fuma', 'Non fuma'],
+        placeholder: 'Acqua, caffè, alcolici, bevande zuccherate, sigarette',
     },
     {
         id: 't_giorni',
         group: 'Allenamento',
         sections: ['training'],
-        q: 'Quante volte a settimana puoi allenarti davvero? E quanto tempo hai a seduta?',
+        q: 'Quante volte a settimana puoi allenarti davvero, e per quanto tempo?',
         chips: ['2 volte', '3 volte', '4 volte', '5 volte', '30-45 minuti', '60 minuti', '90 minuti'],
-        placeholder: 'Giorni preferiti, orari, impegni fissi',
+        placeholder: 'Giorni e orari preferiti',
     },
     {
         id: 't_luogo',
@@ -214,84 +166,69 @@ export const QUESTIONS = [
         id: 't_infortuni',
         group: 'Allenamento',
         sections: ['training'],
-        q: 'Hai dolori, infortuni passati o movimenti che ti danno fastidio?',
+        q: 'Hai dolori, vecchi infortuni o movimenti che danno fastidio?',
         chips: ['Nessuno', 'Schiena', 'Spalla', 'Ginocchio', 'Anca', 'Polso / gomito', 'Cervicale'],
-        placeholder: 'Quando, come è successo, se hai fatto fisioterapia, cosa non riesci a fare',
+        placeholder: 'Quando, come è successo, cosa non riesci a fare',
     },
     {
         id: 't_preferenze',
         group: 'Allenamento',
         sections: ['training'],
-        q: 'Quali esercizi o attività ti piacciono e quali non sopporti?',
-        chips: ['Pesi liberi', 'Macchine', 'Corpo libero', 'Cardio', 'Corsa', 'Gruppo / corsi'],
-        placeholder: 'Esercizi preferiti, quelli da evitare, cosa ti annoia',
-    },
-    {
-        id: 't_priorita',
-        group: 'Allenamento',
-        sections: ['training'],
-        q: 'C’è una parte del corpo o una capacità su cui vuoi puntare di più?',
-        chips: ['Gambe e glutei', 'Petto e spalle', 'Schiena', 'Braccia', 'Addome', 'Forza', 'Resistenza', 'Mobilità'],
-        placeholder: 'Es. glutei più tonici, prima trazione alla sbarra, correre 10 km',
-    },
-    {
-        id: 't_cardio',
-        group: 'Allenamento',
-        sections: ['training'],
-        q: 'Vuoi includere attività aerobica? Quale ti piace?',
-        chips: ['No', 'Camminata', 'Corsa', 'Bici', 'Ellittica', 'Nuoto', 'Remoergometro'],
-        placeholder: 'Quanto già ne fai fuori dalla palestra',
+        q: 'Cosa ti piace fare in allenamento e su cosa vuoi puntare?',
+        chips: ['Pesi liberi', 'Macchine', 'Cardio', 'Niente cardio', 'Gambe e glutei', 'Petto e spalle', 'Schiena', 'Addome', 'Forza', 'Resistenza', 'Mobilità'],
+        placeholder: 'Esercizi da mettere e da evitare, tipo di cardio, es. prima trazione alla sbarra',
     },
     {
         id: 't_massimali',
         group: 'Allenamento',
         sections: ['training'],
-        q: 'Conosci i carichi che usi in alcuni esercizi, tipo panca, squat o stacco?',
-        chips: ['Non li conosco', 'Li conosco più o meno'],
-        placeholder: 'Esercizio, kg e ripetizioni fatte (es. panca 60 kg per 8 ripetizioni)',
-    },
-    {
-        id: 'intestino',
-        group: 'Funzioni',
-        q: 'Com’è il tuo intestino e la tua digestione?',
-        chips: ['Regolare', 'Stitichezza', 'Diarrea', 'Gonfiore', 'Reflusso'],
-        placeholder: 'Frequenza, disturbi dopo i pasti',
+        q: 'Che carichi usi su panca, squat o stacco?',
+        chips: ['Non li conosco'],
+        placeholder: 'Esercizio, kg e ripetizioni (es. panca 60 kg per 8)',
     },
     {
         id: 'fame',
-        group: 'Psiche',
-        q: 'Che rapporto hai con il cibo? Mangi per fame o anche per emozioni?',
+        group: 'Come ti senti',
+        sections: CLINICA,
+        q: 'Mangi per fame o anche per emozioni?',
         chips: ['Sereno', 'Fame emotiva', 'Abbuffate', 'Controllo rigido', 'Senso di colpa'],
-        placeholder: 'Quando succede, cosa scatena, come si sente dopo',
+        placeholder: 'Quando succede, cosa lo scatena',
     },
     {
         id: 'motivazione',
-        group: 'Psiche',
-        q: 'Quanto ti senti motivato e quanto tempo puoi dedicare al percorso?',
-        chips: ['Molto motivato', 'Motivato ma con poco tempo', 'Incerto', 'Già provato più volte'],
-        placeholder: 'Ostacoli previsti, supporto in famiglia',
-    },
-    {
-        id: 'note',
-        group: 'Chiusura',
-        q: 'C’è qualcos’altro che vuoi far sapere all’AI?',
-        forDoctor: true,
-        chips: [],
-        placeholder: 'Impressioni tue, dettagli da non dimenticare',
-        optional: true,
+        group: 'Come ti senti',
+        q: 'Quanto ti senti motivato? Che cosa potrebbe metterti in difficoltà?',
+        chips: ['Molto motivato', 'Poco tempo', 'Incerto', 'Già provato più volte'],
+        placeholder: 'Ostacoli previsti, aiuto in famiglia',
     },
     {
         id: 'esami',
-        group: 'Chiusura',
-        q: 'Vuoi incollare il testo di esami del sangue recenti?',
+        group: 'Esami',
+        sections: ['anagrafica', 'visita', 'dieta'],
+        q: 'Hai esami del sangue recenti?',
         forDoctor: true,
         chips: [],
-        placeholder: 'Incolla qui i valori così come sono (nome esame, valore, unità). L’AI li smista nei campi giusti.',
+        placeholder: 'Oppure incolla qui i valori così come sono: nome, valore, unità',
         optional: true,
         long: true,
     },
 ];
 
-// Le domande con `sections` compaiono solo se almeno una di quelle sezioni è stata scelta.
+// Domande tolte perché doppie: la risposta data in passato confluisce nella domanda che le ha assorbite.
+export const ASSORBITE = {
+    peso_obiettivo: 'obiettivo', d_integratori: 'farmaci', d_cucina: 'lavoro', d_allenamento: 'attivita', t_esperienza: 'attivita',
+    d_pasti: 'alimentazione', d_preferiti: 'preferenze', d_budget: 'preferenze', idratazione: 'sostanze', t_priorita: 't_preferenze', t_cardio: 't_preferenze',
+};
+export const accorpaRisposte = (answers = {}) => {
+    const out = {};
+    Object.entries(answers).forEach(([id, v]) => {
+        const testo = String(v ?? '').trim();
+        const dove = ASSORBITE[id] || id;
+        if (testo && !(out[dove] || '').includes(testo)) out[dove] = out[dove] ? `${out[dove]}, ${testo}` : testo;
+    });
+    return out;
+};
+
 export const activeQuestions = (answers, patient, sections = ['anagrafica', 'visita']) =>
-    QUESTIONS.filter((q) => (!q.sections || q.sections.some((x) => sections.includes(x))) && (!q.when || q.when(answers, patient))).map((q) => ({ ...q, ...q.adapt?.(patient) }));
+    QUESTIONS.filter((q) => (!q.sections || q.sections.some((x) => sections.includes(x))) && (!q.when || q.when(answers, patient)))
+        .map(({ con, ...q }) => sections.reduce((acc, x) => ({ ...acc, ...con?.[x] }), { ...q, ...q.adapt?.(patient) }));

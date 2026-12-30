@@ -93,6 +93,11 @@ export const setAttiva = (db, patientId, schedaId) => ({
     pazienti: db.pazienti.map((p) => (String(p.id) !== String(patientId) ? p : { ...p, allenamento: { ...(p.allenamento || {}), attiva: schedaId } })),
 });
 
+export const setStatoScheda = (db, patientId, schedaId, stato) => ({
+    ...db,
+    pazienti: db.pazienti.map((p) => (String(p.id) !== String(patientId) ? p : { ...p, allenamento: { ...(p.allenamento || {}), schede: getSchede(p).map((s) => (s.id === schedaId ? { ...s, stato } : s)) } })),
+});
+
 // riepilogo di una scheda per elenchi e stampa
 export const summarize = (scheda) => {
     const weeks = scheda.weeks || [];

@@ -52,6 +52,10 @@ export const createDemoRuntime = ({ onChange }) => {
         let i = 0; const lng = (o) => { if (Array.isArray(o)) o.forEach(lng); else if (o && typeof o === 'object') for (const k of Object.keys(o)) { if (['titolo', 'title', 'nome', 'n'].includes(k) && typeof o[k] === 'string') { i++; o[k] = o[k] + W + (i % 3 === 0 ? ' ' + U : ''); } else if (['note', 'nota'].includes(k) && typeof o[k] === 'string') o[k] = (o[k] || 'Nota') + W + W + W + ' ' + U; else lng(o[k]); } };
         lng(Object.values(DOCS));
     }
+    // ?pieno: un piano vero e fitto (sei alimenti a pasto, ognuno con due alternative) per provare gli schermi piccoli
+    if (/[?&]pieno/.test(location.search)) DOCS.d1.body.giorni.forEach((g, _, l) => { const tutti = l.flatMap((x) => x.pasti).flatMap((p) => p.voci); g.pasti.forEach((p, i) => { p.voci = Array.from({ length: 6 }, (_v, k) => tutti[(i * 3 + k) % tutti.length]).filter((v, k, a) => a.findIndex((x) => x.n === v.n) === k); p.alternative = p.voci.flatMap((_v, k) => [1, 2].map((n) => ({ ...tutti[(i * 3 + k + n * 7) % tutti.length], i: k }))); }); });
+    // ?sette: una dieta di sette giorni, per provare la riga in cima e l'elenco dei giorni
+    if (/[?&]sette/.test(location.search)) DOCS.d1.body.giorni = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'].map((titolo, k) => ({ ...JSON.parse(JSON.stringify(DOCS.d1.body.giorni[k % DOCS.d1.body.giorni.length])), titolo }));
     if (/[?&]vuoto/.test(location.search)) { log.sessions = {}; log.meals = {}; log.extras = {}; log.hist = {}; log.weights = []; log.last = {}; log.tools = {}; }
     if (typeof window !== 'undefined') { window.__demoLog = log; window.__demoChange = onChange; }
     // Scambio finto: nessuna crittografia, testo di esempio. ?lungo dà anche un messaggio lungo (si incolla a mano).

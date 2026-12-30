@@ -1,9 +1,11 @@
 /* ===== Pasti, il pasto aperto, il fuori piano, la nota, il prodotto scansionato. Lo importano Pasti.jsx, MealSheet.jsx, Tools.jsx ===== */
 
 /* ---------- la schermata ---------- */
-.ps-giorno { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; margin-top: 10px; }
-.ps-giorno .mo-pillola.mo-pillola.mo-pillola { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 46px; margin: 0; padding: 0 18px; background: #fff; box-shadow: var(--alzo); font-size: 17px; font-weight: 400; }
-.ps-giorno .mo-pillola.mo-pillola svg { flex: none; margin: 0; rotate: 90deg; } .ps-giorno .mo-pillola span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* la riga in cima: marchio, giorno, tasti. Lati larghi uguali, così il giorno resta in mezzo */
+.tt { flex: none; align-self: stretch; display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 8px; min-height: 46px; margin-bottom: 10px; } .mo.dt > .tt { margin: calc(var(--sat) + 8px) 14px 4px; }
+.tt > div { display: flex; align-items: center; gap: 8px; min-width: 0; } .tt > div:last-child { justify-content: flex-end; } .tt h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
+.tt-marchio { display: flex; align-items: center; gap: 8px; padding: 0 6px; color: #17181B; } .tt-marchio svg { display: block; } .tt-marchio b { font-size: 12px; font-weight: 500; letter-spacing: .4em; }
+.mo button.tt-giorno { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 16px 0 18px; border: 0; border-radius: 999px; background: #fff; box-shadow: var(--alzo); color: #17181B; font: inherit; font-size: 17px; font-weight: 600; } .tt-giorno span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tt-giorno svg { flex: none; rotate: 90deg; }
 .ps-tondo { flex: none; width: 46px; height: 46px; } .mo button.ps-tondo { display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--alzo); color: #17181B; }
 .ps-giorni svg { flex: none; }
 .ps-giorni button { min-height: 62px; font-size: 19px; }
@@ -17,7 +19,7 @@
 .mo .vp-voci .ps-riga button { flex: none; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #fff; box-shadow: var(--alzo); color: #17181B; }
 .mo-pasti .vp-voci em { font-style: normal; font-weight: 700; color: #17181B; }
 
-@media (max-height: 700px) { .ps-punti { margin-bottom: 12px; } .mo-pasti .ps-scena { padding-bottom: 24px; } .ps-giorno { margin-top: 4px; } .ps-foglio .ps-nota .at { flex-wrap: nowrap; } html body .ps-foglio .ps-nota .at button { padding: 0 9px; font-size: 13px; white-space: nowrap; } }
+@media (max-height: 700px) { .ps-punti { margin-bottom: 12px; } .mo-pasti .ps-scena { padding-bottom: 24px; } .tt { margin-bottom: 4px; } .ps-giorni button { min-height: 52px; } .ps-foglio .ps-nota .at { flex-wrap: nowrap; } html body .ps-foglio .ps-nota .at button { padding: 0 9px; font-size: 13px; white-space: nowrap; } }
 @media (max-width: 350px) { .ps-foglio .ps-nota .at { gap: 4px; } html body .ps-foglio.ps-foglio .ps-nota .at button { padding: 0 5px; font-size: 12.5px; } }
 
 /* ---------- i fogli: finestre che salgono dal basso, alte quanto serve, con la schermata sfocata dietro (come il calendario) ---------- */
@@ -32,12 +34,18 @@ html body .ps-foglio.ps-foglio.ps-foglio > header b { display: -webkit-box; -web
 .ps-corre::-webkit-scrollbar { display: none; }
 .ps-foglio button { font-family: inherit; cursor: pointer; }
 .ps-sotto { flex: none; margin: -14px 0 8px; text-align: center; font-size: 16px; color: #5E6068; font-variant-numeric: tabular-nums; }
+.ps-ora { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0; } .ps-ora input { min-width: 74px; height: 32px; padding: 0 8px; border: 0; border-radius: 999px; background: rgba(18, 19, 23, .06); font: inherit; color: #17181B; text-align: center; }
 
 /* una riga per alimento, con dentro già tutto */
 .ps-foglio :is(.ps-voci, .ps-esiti, .ps-messi) { list-style: none; }
 .ps-foglio :is(.ps-esiti, .ps-messi) { margin: 0; padding: 0; }
 .ps-voci > li + li, .ps-esiti li + li, .ps-messi li + li { border-top: 1px solid rgba(23,24,27,.09); }
 .ps-foglio .ps-voce { display: flex; align-items: center; gap: 2px; min-height: 64px; padding: 12px 2px; color: #17181B; }
+.ps-via { position: relative; overflow: hidden; touch-action: pan-y; } .ps-via > .ps-voce { position: relative; background: #fff; } .ps-fondo { position: absolute; inset: 1px 0 1px 50%; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px; background: #D2493F; color: #fff; font-size: 17px; font-style: normal; font-weight: 600; visibility: hidden; } .ps-via:has(> .ps-voce[style*='translate:']) .ps-fondo { visibility: visible; }
+.ps-fare { display: flex; flex-wrap: wrap; gap: 0 12px; } .ps-foglio .ps-voce .ps-fare button { padding: 0; font-size: 14.5px; white-space: nowrap; } @media (max-width: 400px) { html:not(.piccolo) .ps-foglio .ps-gr { width: 120px; } html:not(.piccolo) .ps-foglio .ps-gr button, html:not(.piccolo) .ps-gr > i { width: 33px; } } .ps-tolta { display: flex; align-items: center; min-height: 46px; padding: 0 2px; color: #5E6068; font-size: 16px; } .ps-tolta span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: line-through; } .ps-foglio .ps-tolta button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: #17181B; font: inherit; font-weight: 600; }
+.ps-perche { display: flex; align-items: flex-start; justify-content: center; padding: max(12vh, calc(var(--sat) + 20px)) 18px 0; color: #17181B; } .ps-velo { position: absolute; inset: 0; background: rgba(23,24,27,.45); } .ps-perche section { position: relative; box-sizing: border-box; width: min(400px, 100%); padding: 22px 20px 18px; border-radius: 28px; background: #fff; text-align: center; outline: none; animation: dz-su .3s var(--dz-molla) backwards; }
+.ps-perche h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.03em; } .ps-perche p { margin: 4px 0 14px; font-size: 16px; color: #4C4E58; } .ps-motivi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .ps-perche button { min-height: 46px; padding: 0 10px; border: 0; border-radius: 999px; background: #F1F1F4; color: #17181B; font: inherit; font-size: 15.5px; } .ps-motivi button[aria-pressed='true'], .ps-perche .is-si { background: #17181B; color: #fff; }
+.ps-perche textarea { box-sizing: border-box; width: 100%; margin: 10px 0 6px; resize: none; } .ps-perche small { font-size: 13px; color: #5E6068; } .ps-perche section > div:last-child { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 14px; } .ps-perche section > div:last-child button { min-height: 52px; font-size: 17px; font-weight: 600; }
 .ps-voce > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .ps-voce b { font-size: 19px; line-height: 1.22; font-weight: 700; }
 .ps-voce small { font-size: 15px; line-height: 1.25; color: #5E6068; }
@@ -50,7 +58,6 @@ html body .ps-foglio.ps-foglio.ps-foglio > header b { display: -webkit-box; -web
 /* la «i» ha il suo posto fisso accanto ai grammi, qualunque sia la lunghezza del nome */
 .ps-foglio .ps-voce .ps-i { flex: none; display: grid; place-items: center; width: 38px; height: 48px; padding: 0; border: 0; background: none; color: #5E6068; }
 .mo.dt .dt-piatto { padding-bottom: var(--pa-dock); }
-.dt-quale { flex: none; margin: 10px 0 12px; font-size: 15px; color: #4C4E58; }
 .mo.dt .sc-scelte button { background: #fff; box-shadow: var(--alzo); font-size: 16px; font-weight: 400; color: #17181B; } .mo.dt .sc-scelte button.on { background: #17181B; color: #D9FD38; }
 .mo.dt .sc-scelte { padding-bottom: 8px; }
 .ps-foglio .ps-voce > span button { align-self: flex-start; min-height: 34px; margin-bottom: -8px; padding: 0 14px 0 0; border: 0; background: none; color: #5E6068; font-size: 15px; text-align: left; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(23,24,27,.25); }

@@ -158,6 +158,12 @@ test('peso fermo senza segno, mezzo chilo è stabile, 0 g in spesa resta senza q
     assert.deepEqual(shopItems([], () => null, 7, 1, [{ k: 'altro|1', n: 'Detersivo' }]).map((x) => x.n), ['Detersivo']);
 });
 
+test('spesa a reparti: ordine del negozio, chiavi intatte, le prese in fondo senza titolo', async () => {
+    const [{ perReparto, shopItems }] = await Promise.all(['Tools.jsx'].map(schermata));
+    const items = shopItems([{ docId: 'd', kind: 'diet' }], () => ({ body: { giorni: [{ pasti: [{ voci: ['Riso, brillato', 'Mele, fresche', 'Pollo, petto, crudo', 'Banane, fresche'].map((n) => ({ n, g: 100 })) }] }] } }), 1, 1, [{ k: 'altro|1', n: 'Detersivo' }]);
+    assert.deepEqual(perReparto(items, (x) => x.n === 'Banane, fresche').map((x) => x.reparto || x.k), ['Ortofrutta', 'd|Mele, fresche', 'Macelleria', 'd|Pollo, petto, crudo', 'Pasta, riso e cereali', 'd|Riso, brillato', 'Altro', 'altro|1', 'd|Banane, fresche']);
+});
+
 test('superserie: ogni serie una volta sola, a giri, anche con numeri di serie diversi', () => {
     const casi = [[[3, 'A'], [3, 'A']], [[2, 'A'], [4, 'A'], [1, 'A']], [[2, ''], [3, 'A'], [2, 'A'], [1, 'B'], [2, 'B'], [1, '']], [[1, 'A']], [[2, 'A'], [1, ''], [2, 'A']]];
     for (const c of casi) {

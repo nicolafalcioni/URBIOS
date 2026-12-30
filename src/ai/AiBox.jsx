@@ -2,6 +2,8 @@
 // Titolo e un tasto: "Chiedi a ChatGPT", che poi diventa "Incolla la risposta". Le poche scelte sono tutte in vista.
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { copyText } from './aiOpen';
+import { FRASE_FILE, consegnaFile, eLunga } from './richiestaFile';
 
 const ASSISTANTS = [['ChatGPT', 'https://chatgpt.com/'], ['Claude', 'https://claude.ai/new'], ['Gemini', 'https://gemini.google.com/app']];
 
@@ -25,9 +27,11 @@ export const AiBox = ({ area, question, placeholder, chips, kind, onKind, detail
         };
     }, [onClose]);
 
+    const lunga = eLunga(prompt); // la chat la taglierebbe: va data come file
     const send = () => {
         setSent(true); // subito: la copia può restare in attesa del permesso
-        copy(); // prima di aprire: la nuova scheda toglie il fuoco a questa
+        // prima di aprire: la nuova scheda toglie il fuoco a questa
+        if (lunga) { copyText(FRASE_FILE); consegnaFile(prompt, false); } else copy();
         window.open(ASSISTANTS.find(([n]) => n === ai)?.[1], '_blank', 'noopener');
     };
     const useAi = (name) => { setAi(name); localStorage.setItem('urbios_ai', name); };
@@ -111,7 +115,8 @@ export const AiBox = ({ area, question, placeholder, chips, kind, onKind, detail
                             <>
                                 {fillsPlan && (
                                     <ol className="nv-aihow">
-                                        <li>In {ai} {window.matchMedia('(pointer: coarse)').matches ? <>tieni premuto, scegli <b>Incolla</b> e invia</> : <>premi <b>{/Mac/.test(navigator.platform) ? '⌘ V' : 'Ctrl V'}</b> per incollare, poi <b>Invio</b></>}.</li>
+                                        {lunga && <li>In {ai} allega il file <b>urbios-richiesta</b> appena scaricato.</li>}
+                                        <li>{lunga ? 'Scrivi accanto la frase già copiata: ' : `In ${ai} `}{window.matchMedia('(pointer: coarse)').matches ? <>tieni premuto, scegli <b>Incolla</b> e invia</> : <>premi <b>{/Mac/.test(navigator.platform) ? '⌘ V' : 'Ctrl V'}</b> per incollare, poi <b>Invio</b></>}.</li>
                                         <li>Quando ha finito, premi <b>Copia</b> sul riquadro di codice della risposta.</li>
                                         <li>Torna qui e premi il tasto qui sotto.</li>
                                     </ol>

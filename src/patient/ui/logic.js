@@ -186,9 +186,18 @@ export const pastiDelGiorno = (log, docId, days, di, date = ymd()) => arr(arr(da
 
 // Le voci di un pasto come le dà il piano. Se per un alimento hai collegato un prodotto (dalla Spesa), parte già quello.
 export const vociBase = (meal, tl) => arr(meal && meal.voci).map((v) => { const pr = tl.prods[tl.links[v.n]]; return pr ? { n: pr.br ? pr.n + ' · ' + pr.br : pr.n, kcal: Math.round((pr.kcal || 0) * v.g / 100), b: v.g, g: v.g, p: v.g, was: v.n, mm: { p: pr.p || 0, c: pr.c || 0, f: pr.f || 0 } } : { n: v.n, kcal: v.kcal, b: v.g, g: v.g, p: v.g, ...(v.mm ? { mm: v.mm, piano: true } : {}) }; });
+// «Giorno riposo» → «Riposo»
+export const nomeGiorno = (t) => { const x = String(t || '').trim().replace(/^giorno\s+/i, ''); return x ? (/^\d/.test(x) ? t : x.charAt(0).toUpperCase() + x.slice(1)) : t; };
 export const kcalVoce = (e) => (e.b ? Math.round(e.kcal * e.g / e.b) : 0);
 // Aggiunta dal paziente (non sta nel piano), oppure cambiata rispetto al piano
 export const aggiunta = (e) => e.p === null && !e.was;
+// Strisciando una riga verso sinistra è tolta oltre un terzo della sua larghezza, o con un colpo deciso (v in punti al millisecondo)
+export const esceDa = (dx, largo, v = 0) => dx < 0 && (-dx >= largo * 0.34 || (v <= -0.55 && -dx > 36));
+// Portato a zero = non mangiato: resta nell'elenco (le voci si abbinano al piano per posto) ma non conta e si può rimettere
+export const tolta = (e) => !aggiunta(e) && e.g === 0 && e.p > 0;
+export const presenti = (lista) => arr(lista).filter((e) => !tolta(e));
+// Il motivo scritto togliendo un alimento diventa una nota sul pasto, come quelle scritte a mano
+export const notaTolta = (pasto, nome, motivo) => { const t = String(motivo || '').trim().replace(/\s+/g, ' '); return t ? { tipo: 'pasto', su: pasto, testo: `Ho tolto ${nome}: ${t}`.slice(0, 300) } : null; };
 export const ritoccata = (lista) => arr(lista).some((e) => aggiunta(e) || e.was || (e.p && e.g !== e.p));
 // Il pasto cambiato ma non ancora segnato (`tools.bozze`): vale finché il piano ha le stesse voci. Altrimenti, il piano
 export const vociPasto = (log, key, meal) => {
@@ -197,7 +206,14 @@ export const vociPasto = (log, key, meal) => {
     return mie.length && mie.length === voci.length && mie.every((e, i) => (e.was || e.n) === voci[i].n) ? b : vociBase(meal, tl);
 };
 // Scrivono nel diario: vanno passate a rt.log.update. Restano solo le bozze della stessa data
-export const metti = (log, key, lista) => { const list = lista.map(({ pari, ...e }) => e); log.meals[key] = { items: list.map((e) => e.g), list, kcal: list.reduce((t, e) => t + kcalVoce(e), 0), at: Date.now() }; bozza(log, key, null); };   // `pari` serve solo a chi sta scegliendo
+// `ora`: a che ora ha mangiato, in minuti dalla mezzanotte. Se non la dice vale adesso, ma solo per un pasto di oggi: di ieri non si inventa
+const minuti = (t) => { const d = new Date(t); return d.getHours() * 60 + d.getMinutes(); };
+export const oraDi = (r, data) => (!r ? null : Number.isInteger(r.ora) ? r.ora : r.ora === null || !(r.at > 1) || r.at === Date.parse(data) || ymd(r.at) !== data ? null : minuti(r.at));
+export const metti = (log, key, lista, ora) => {
+    const list = lista.map(({ pari, ...e }) => e), data = key.split('|').pop(), prima = log.meals[key], at = Date.now();
+    log.meals[key] = { items: list.map((e) => e.g), list, kcal: list.reduce((t, e) => t + kcalVoce(e), 0), at, ora: Number.isInteger(ora) ? ora : prima ? oraDi(prima, data) : oraDi({ at }, data) };
+    bozza(log, key, null);
+};   // `pari` serve solo a chi sta scegliendo
 export const bozza = (log, key, lista) => {
     const t = toolsOf(log), data = key.split('|').pop();
     t.bozze = Object.fromEntries(Object.entries(t.bozze || {}).filter(([k]) => k !== key && k.endsWith('|' + data)));

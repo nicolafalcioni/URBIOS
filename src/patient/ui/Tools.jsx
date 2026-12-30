@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, Sheet, Step, Attrezzi, Firma } from './bits.jsx';
 import { useRetro } from '../aspetto.js';
+import { REPARTI, repartoDi } from '../../components/patient/diet/logic/reparti.js';
 import { arr, ymd, toolsOf, addProd, fmtLong } from './logic.js';
 import { Scontrino, Statistiche, Storico } from './Spese.jsx';
 import { compra, correggi, diSuo, lascia, prendi, qty } from './spese.js';
@@ -90,6 +91,11 @@ export const shopItems = (docs, get, days = 7, people = 1, altro = []) => {
     }
     return [...altro, ...out];
 };
+// la lista a reparti, nell'ordine del negozio (`rows` arriva già ordinata); le voci prese (`preso`) restano in fondo, senza titolo
+export const perReparto = (rows, preso) => [
+    ...REPARTI.flatMap((r) => { const l = rows.filter((x) => !preso(x) && repartoDi(x.n) === r); return l.length ? [{ reparto: r }, ...l] : []; }),
+    ...rows.filter(preso),
+];
 const metti = (t, n) => { const k = 'altro|' + Date.now(); t.altro = [{ k, n: n.slice(0, 80) }, ...t.altro].slice(0, 200); return k; };
 const words = (t) => String(t || '').toLowerCase().split(/[^a-zàèéìòù]+/).filter((w) => w.length >= 3);
 const guess = (name, items) => { const w = words(name); let b = null, bs = 0; items.forEach((x) => { const sc = words(x.n).filter((y) => w.some((z) => z.startsWith(y.slice(0, 4)) || y.startsWith(z.slice(0, 4)))).length; if (sc > bs) { bs = sc; b = x.k; } }); return b; };
@@ -261,7 +267,7 @@ export const ShopSheet = ({ rt, docs, onClose, schermata }) => {
             <input aria-label="Aggiungi altro alla lista" placeholder="Aggiungi altro" maxLength={80} enterKeyHint="done" autoComplete="off" value={nuovo} onChange={(e) => setNuovo(e.target.value)} />
             <button type="submit" aria-label="Aggiungi" disabled={!nuovo.trim()}><Icon name="plus" size={20} /></button>
         </form>
-        {rows.map((x) => <div key={x.k} className={'sp-riga' + (shop[x.k] ? ' is-on' : '') + (lag === x.k ? ' is-lag' : '')}>
+        {perReparto(rows, on).map((x) => x.reparto ? <h2 key={'r|' + x.reparto} className="sp-reparto">{x.reparto}</h2> : <div key={x.k} className={'sp-riga' + (shop[x.k] ? ' is-on' : '') + (lag === x.k ? ' is-lag' : '')}>
             <button type="button" className="sp-presa" aria-pressed={!!shop[x.k]} onClick={() => tog(x.k)}><span><Icon name="check" size={16} /></span><Cibo n={x.n} /><b>{x.n}</b><small>{qty(x.g)}</small></button>
             {diSuo(x.k) ? <button type="button" className="sp-i" aria-label={'Togli ' + x.n} onClick={() => togli(x.k)}><Icon name="close" size={20} /></button> : <button type="button" className={'sp-i' + (info[x.n] ? ' has' : '')} aria-label={'Dettagli di ' + x.n + (info[x.n] ? ', scritti' : '')} onClick={() => setSu(x.n)}><Icon name="info" size={22} /></button>}
         </div>)}

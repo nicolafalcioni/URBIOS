@@ -582,6 +582,11 @@ html body .dg-oneline > button.dg-chip.row { flex: 0 0 auto; align-self: stretch
 .gm-val { display: flex; flex-direction: column; align-items: center; font-size: 13px; }
 .gm-val small, .gm-val em { font-size: 11.5px; font-style: normal; color: var(--muted); }
 .gm-val input { width: 44px; text-align: center; font-size: 16px; font-weight: 600; border: 1px solid var(--line); border-radius: 9px; padding: 4px 0; margin-right: 3px; background: #fff; }
+/* più giornate: i pasti fanno da intestazione, sotto una riga per giornata con le sue quote. Stesse colonne */
+html body .gm-line.con-giorni.con-giorni { display: grid; grid-template-columns: 96px repeat(var(--pasti), minmax(0, 1fr)) 34px; gap: 6px; } .gm-line.con-giorni::before { content: ''; grid-area: 1 / 1; } html body .gm-line.con-giorni.con-giorni .gm-meal.gm-meal { min-width: 0; grid-row: 1; padding-bottom: 4px; }
+.gm-di { display: none; } .gm-giorni { margin-top: 6px; font-variant-numeric: tabular-nums; } .gm-giorni > div { display: grid; grid-template-columns: 96px repeat(var(--pasti), minmax(0, 1fr)) 34px; align-items: center; gap: 6px; padding: 5px 0; } .gm-giorni > div + div { border-top: 1px solid var(--line); }
+.gm-giorni p { min-width: 0; margin: 0; font-size: 14px; line-height: 1.25; } .gm-giorni p b { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 600; } .gm-giorni p small { font-size: 12px; color: var(--muted); } .gm-giorni .dg-ghost { width: 34px; height: 34px; padding: 0; } .gm-giorni .dg-ghost:disabled { opacity: .3; }
+@media (max-width: 700px) { html body .gm-line.con-giorni.con-giorni { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gm-line.con-giorni::before { display: none; } html body .gm-line.con-giorni.con-giorni .gm-meal.gm-meal { grid-row: auto; } .gm-giorni > div { grid-template-columns: repeat(var(--pasti), minmax(0, 1fr)); padding: 10px 0; } .gm-giorni p { grid-column: 1 / -2; } .gm-giorni p b { display: inline; margin-right: 8px; } .gm-giorni .dg-ghost { grid-row: 1; grid-column: -2; justify-self: end; } .gm-giorni .gm-val { min-width: 0; } html body .gm-giorni .gm-val.gm-val > span { position: relative; display: block; width: 100%; font-size: 11px; } html body .gm-giorni .gm-val.gm-val > span > span { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); } html body .gm-giorni .gm-val.gm-val input { width: 100%; padding: 0 14px 0 2px; font-size: 16px; text-align: right; } html body .gm-giorni .gm-di.gm-di { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; text-align: center; color: var(--ink); } }
 .gm-confirm { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #fff; border-radius: 13px; font-size: 13px; }
 .gm-confirm button { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; }
 .gm-confirm button.yes { background: var(--bad); border-color: var(--bad); color: #fff; }
@@ -603,6 +608,7 @@ html body .dg-oneline > button.dg-chip.row { flex: 0 0 auto; align-self: stretch
     html body .gs-grid > .dg-foot { grid-column: 1 / -1; position: static; margin: 0; padding: 0; background: none; justify-content: flex-end; }
 }
 .gs-back { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(18, 19, 23, 0.35); }
+body:has(.iv-full) .gs-back { z-index: 9100; }
 .gs-panel { width: min(440px, 100%); max-height: 90vh; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: 0 24px 60px rgba(18, 19, 23, 0.22); color: var(--ink); }
 /* gerarchia: titoli chiari, testi medi invece che tutto in grassetto */
 html body .gs-grid .dg-q { font-size: 18px; font-weight: 500; letter-spacing: -0.015em; }

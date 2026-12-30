@@ -124,6 +124,7 @@ const css = `
 .up-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .up-tags span{border:1.5px solid currentColor;padding:3px 9px;font-size:11.5px;font-weight:700}
 @media (max-width:760px){.up-grid{grid-template-columns:1fr}.up-card.w2,.up-card.w3{grid-column:auto}.up-art,.w2 .up-art{width:100px;height:62px;right:12px}}
+@media (max-width:767px) and (max-height:700px){.up-hero.up-hero{flex-wrap:nowrap;gap:10px;padding:10px 10px 10px 16px;margin-bottom:8px}.up-hero h3{font-size:16px}.up-hero p,.up-hero .up-big{display:none}.up-hero button{min-height:40px;padding:0 14px;white-space:nowrap}}
 @keyframes up-fade{from{opacity:0}}
 @keyframes up-in{from{opacity:0;transform:translateY(30px) scale(.92)}}
 @keyframes up-line{from{stroke-dashoffset:240}}

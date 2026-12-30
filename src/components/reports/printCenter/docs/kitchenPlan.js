@@ -2,6 +2,7 @@ import { esc, multiline } from '../logic/visits';
 import { nomeProf } from '../../../../logic/titolo';
 import { dishNutrition, gramsOf, normalizeMenu } from '../../../../chef/chefLogic';
 import { menusOf, pickMenu } from './menu';
+import { REPARTI, repartoDi } from '../../../patient/diet/logic/reparti.js';
 
 // Piano di lavoro per gli chef: dal menù (db.chef_menus) e per N persone, il riepilogo, la lista della spesa
 // (tutti gli ingredienti sommati) e una scheda di produzione per ogni piatto con le quantità già moltiplicate.
@@ -128,9 +129,10 @@ ${spBrief}</section>`
     const shopping = o.shopping
         ? `<section class="d-kp-shop pc-break">${head('Lista della spesa', `Per ${persons} persone`)}
 <p class="d-kp-note">Tutti gli ingredienti dei piatti del menù, sommati${num(o.extra, 0) ? `, con il ${r0(num(o.extra, 0))}% in più per scarti e imprevisti` : ''}.</p>
-<table class="d-kp-table d-table"><thead><tr>${o.checks ? '<th></th>' : ''}<th>Ingrediente</th><th>Serve per</th><th class="r">Quantità</th></tr></thead><tbody>${shopRows
-              .map((x) => `<tr>${o.checks ? '<td class="c"><i class="d-kp-box"></i></td>' : ''}<td><b>${esc(x.name)}</b></td><td class="u">${esc(x.used.join(', '))}</td><td class="r">${qty(x.g)}</td></tr>`)
-              .join('')}</tbody></table></section>`
+<table class="d-kp-table d-table"><thead><tr>${o.checks ? '<th></th>' : ''}<th>Ingrediente</th><th>Serve per</th><th class="r">Quantità</th></tr></thead><tbody>${REPARTI.map((rep) => {
+              const righe = shopRows.filter((x) => repartoDi(x.name) === rep);
+              return righe.length ? `<tr><th colspan="${o.checks ? 4 : 3}" style="padding-top:2.5mm;break-after:avoid">${rep}</th></tr>${righe.map((x) => `<tr>${o.checks ? '<td class="c"><i class="d-kp-box"></i></td>' : ''}<td><b>${esc(x.name)}</b></td><td class="u">${esc(x.used.join(', '))}</td><td class="r">${qty(x.g)}</td></tr>`).join('')}` : '';
+          }).join('')}</tbody></table></section>`
         : '';
 
     const dishCard = ({ r, d, nut, course }, idx) => {

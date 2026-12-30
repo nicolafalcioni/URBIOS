@@ -1,27 +1,59 @@
 import { useState } from 'react';
 import { useDalPaziente } from './dalPazienteCtx';
-import { breve, caricoUltimo, fraseSerie, numero, sostituzioni, volte } from './datiPaziente';
+import { breve, caricoUltimo, chiave, fraseSerie, numero } from './datiPaziente';
 
 // Pezzi del dettaglio di un esercizio o di un pasto: uguali nel pannello e accanto alle righe.
 
-export const Note = ({ lista, quante = 3 }) => {
+const SEGNI = { pasto: 'ph-fork-knife', esercizio: 'ph-barbell', generale: 'ph-note-pencil', messaggio: 'ph-chat-circle-text' };
+export const TITOLI = { generale: 'Nota', messaggio: 'Messaggio' };
+
+// Una nota del paziente come in una chat: di cosa parla e quando, poi le sue parole.
+export const Fumetto = ({ nota: n, titolo: scritto, acceso = false }) => {
+    const titolo = scritto || n.su || TITOLI[n.tipo] || 'Nota';
+    return (
+        <div className={`dn-nota ${acceso ? 'acceso' : ''}`} data-k={n.su ? chiave(n.su) : undefined}>
+            <p>
+                <i className={`ph ${SEGNI[n.tipo] || SEGNI.generale}`} aria-hidden="true"></i>
+                <b>{titolo}</b>
+                <small>{[n.serie && `serie ${n.serie}`, breve(n.data)].filter(Boolean).join(' · ')}</small>
+            </p>
+            <blockquote>{n.testo}</blockquote>
+        </div>
+    );
+};
+
+export const Fumetti = ({ lista, titolo, quante = 2 }) => {
     const [tutte, setTutte] = useState(false);
     return (
         <>
-            <ul className="dp-note">
-                {(tutte ? lista : lista.slice(0, quante)).map((n, i) => (
-                    <li key={i}>
-                        <p>{n.testo}</p>
-                        <small>{[breve(n.data), n.serie && `serie ${n.serie}`, n.tipo === 'messaggio' && 'messaggio'].filter(Boolean).join(' · ')}</small>
-                    </li>
-                ))}
-            </ul>
-            {lista.length > quante && (
-                <button type="button" className="dp-altro" onClick={() => setTutte(!tutte)}>
-                    {tutte ? 'Meno' : `Tutte (${lista.length})`}
-                </button>
-            )}
+            {(tutte ? lista : lista.slice(0, quante)).map((n, i) => <Fumetto key={`${n.il}|${i}`} nota={n} titolo={titolo} />)}
+            {lista.length > quante && !tutte && <button type="button" className="dp-altro" onClick={() => setTutte(true)}>Altre {lista.length - quante}</button>}
         </>
+    );
+};
+
+// Kg nel tempo (carico o peso): la linea, il primo valore e l'ultimo. `dati` = [{ data, kg }] dal più vecchio
+export const Linea = ({ dati, grande = false }) => {
+    const [W, H, B] = grande ? [280, 64, 6] : [92, 30, 4];
+    const kg = dati.map((d) => d.kg), min = Math.min(...kg), max = Math.max(...kg);
+    const t = dati.map((d) => Date.parse(d.data)), durata = t[t.length - 1] - t[0];
+    const punti = dati.map((d, i) => [B + (durata ? (t[i] - t[0]) / durata : 1) * (W - 2 * B), B + (max === min ? 0.5 : (max - d.kg) / (max - min)) * (H - 2 * B)]);
+    const [primo, ultimo] = [dati[0], dati[dati.length - 1]];
+    const delta = Math.round((ultimo.kg - primo.kg) * 10) / 10;
+    return (
+        <figure className={`dn-linea ${grande ? 'grande' : ''}`}>
+            {dati.length > 1 && (
+                <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label={`Da ${numero(primo.kg)} a ${numero(ultimo.kg)} kg`}>
+                    <polyline points={punti.map((p) => p.map((x) => x.toFixed(1)).join(',')).join(' ')} />
+                    {punti.map(([x, y], i) => <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={i === punti.length - 1 ? 3.5 : 2} />)}
+                </svg>
+            )}
+            <figcaption>
+                {grande && dati.length > 1 && <span>{numero(primo.kg)} kg<small>{breve(primo.data)}</small></span>}
+                {grande && delta !== 0 && <em>{delta > 0 ? '+' : ''}{numero(delta)} kg</em>}
+                <span><b>{numero(ultimo.kg)} kg</b>{grande && <small>{breve(ultimo.data)}</small>}</span>
+            </figcaption>
+        </figure>
     );
 };
 
@@ -35,27 +67,7 @@ export const DettaglioEsercizio = ({ v, tempo }) => (
                 <dd>{v.volte === 1 ? '1 seduta' : `${v.volte} sedute`}{v.massimo ? ` · massimo ${numero(v.massimo)} kg` : ''}</dd>
             </dl>
         )}
-        {v.note.length > 0 && <Note lista={v.note} />}
-    </>
-);
-
-export const DettaglioPasto = ({ v }) => (
-    <>
-        {v.registrati > 0 && (
-            <dl>
-                <dt>Registrato</dt>
-                <dd>{volte(v.registrati)}{v.kcal ? ` · media ${v.kcal} kcal` : ''}</dd>
-                {sostituzioni(v).length > 0 && (
-                    <>
-                        <dt>Ha sostituito</dt>
-                        {sostituzioni(v).map((x) => (
-                            <dd key={`${x.da}|${x.a}`}>{x.da} <i className="ph ph-arrow-right" aria-label="con"></i> {x.a}{x.n > 1 ? ` (${volte(x.n)})` : ''}</dd>
-                        ))}
-                    </>
-                )}
-            </dl>
-        )}
-        {v.note.length > 0 && <Note lista={v.note} />}
+        {v.note.length > 0 && <Fumetti lista={v.note} />}
     </>
 );
 

@@ -179,6 +179,7 @@ export const DietPlan = ({ patient, onUpdateDb, db, initialVisitId = null }) => 
                 calcData={calcData}
                 targets={targets}
                 dietDays={dietDays}
+                setDietDays={setDietDays}
                 foodDB={foodDB}
                 drvDB={drvDB}
                 onOpenDrv={() => setIsDrvEditorOpen(true)}

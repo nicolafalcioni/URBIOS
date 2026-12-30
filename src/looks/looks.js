@@ -43,6 +43,9 @@ export const LOOKS = [
 
 export const DEFAULT_LOOK = 'vetro';
 
+// Vetro è l'aspetto finito e curato; gli altri sono anteprime ancora in lavorazione: si possono usare, ma restano in secondo piano.
+export const inAnteprima = (id) => id !== DEFAULT_LOOK;
+
 export const lookOf = (db) => (LOOKS.some((l) => l.id === db?.aspetto) ? db.aspetto : DEFAULT_LOOK);
 
 export const applyLook = (id) => {

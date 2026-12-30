@@ -35,7 +35,7 @@ const bmiClass = (b) => (b < 18.5 ? 'sottopeso' : b < 25 ? 'normopeso' : b < 30 
 export const VISIT_VIEWS = [
     { id: 'completo', label: 'Completo', desc: 'Indici, profilo, misure in pannelli', icon: 'ph-article' },
     { id: 'tabella', label: 'Tutto in una tabella', desc: 'Ogni valore in righe compatte', icon: 'ph-table' },
-    { id: 'cruscotto', label: 'Cruscotto', desc: 'Indici su scale con le fasce', icon: 'ph-gauge' },
+    { id: 'cruscotto', label: 'Cruscotto', desc: 'Scale e disegni, senza tabelle', icon: 'ph-gauge' },
     { id: 'sintesi', label: 'Sintesi', desc: 'Una pagina: numeri e valutazione', icon: 'ph-note' },
 ];
 
@@ -49,7 +49,8 @@ export const legendaSegni = (svg, ora) => `<div class="d-lg">${legendaPunti(svg,
 export const corpoHtml = (visite, p, ora) => {
     const lista = graficiCorpo(visite, p);
     const testo = visite[visite.length - 1]?.data?.somatotipo_interpretazione;
-    return lista.length ? `<h2 class="d-h">Forma del corpo e percentili</h2>${legendaSegni(lista.map((g) => g.svg), ora)}${disegni(lista)}<p class="d-foot-note">${fontiCorpo(lista)}</p>${testo && !refertoVecchio(testo) ? `<p class="d-foot-note">${multiline(testo)}</p>` : ''}` : '';
+    // `data-blocco`: i pezzi che logic/doppioni.js può nascondere; `data-senza` compare solo quando il suo blocco è nascosto
+    return lista.length ? `<div data-blocco="disegni-forma"><h2 class="d-h">Forma del corpo e percentili</h2>${legendaSegni(lista.map((g) => g.svg), ora)}${disegni(lista)}<p class="d-foot-note">${fontiCorpo(lista)}</p></div>${testo && !refertoVecchio(testo) ? `<div data-blocco="referto"><h2 class="d-h" data-senza="disegni-forma" data-doppio="">Forma del corpo</h2><p class="d-foot-note">${multiline(testo)}</p></div>` : ''}` : '';
 };
 
 // Report di visita ridisegnato: intestazione, indici in evidenza, profilo, misure in pannelli, valutazione e firma
@@ -61,7 +62,7 @@ export const buildVisitReportHtml = ({ patient: p, prof, visit, opts = {} }) => 
     const gruppiBia = biva && (biva.stime || biva.vettore) ? gruppiBiva(biva) : [];
     const valBia = (r) => `<b>${r.v}</b>${r.u ? ` <small>${r.u}</small>` : ''}`;
     const bivaHtml = gruppiBia.length
-        ? `<h2 class="d-h">Bioimpedenza</h2>${disegniBia(biva)}<div class="d-grid">${gruppiBia.map((g) => `<div class="d-panel"><div class="d-panel-h">${g.titolo}</div><table>${g.righe.map((r) => `<tr><td>${r.l}${r.nota ? `<br><small>${r.nota}</small>` : ''}</td><td>${valBia(r)}</td></tr>`).join('')}</table></div>`).join('')}</div>${biva.stime ? `<p class="d-foot-note" style="margin-top:10px">${notaBiva(biva)}</p>` : ''}`
+        ? `<h2 class="d-h">Bioimpedenza</h2><div data-blocco="disegni-bia">${disegniBia(biva)}</div><div class="d-grid">${gruppiBia.map((g) => `<div class="d-panel"><div class="d-panel-h">${g.titolo}</div><table>${g.righe.map((r) => `<tr><td>${r.l}${r.nota ? `<br><small>${r.nota}</small>` : ''}</td><td>${valBia(r)}</td></tr>`).join('')}</table></div>`).join('')}</div>${biva.stime ? `<p class="d-foot-note" style="margin-top:10px">${notaBiva(biva)}</p>` : ''}`
         : '';
     const formaHtml = corpoHtml(storiaCorpo(p, d, null, visit.date), p);
     const eta = ageAt(p, visit.date);
@@ -97,7 +98,7 @@ export const buildVisitReportHtml = ({ patient: p, prof, visit, opts = {} }) => 
     const methods = ['A', 'B']
         .map((m) => [m, d[`risultati_metodo_${m}`]])
         .filter(([, r]) => r && parseFloat(r.fm_percent) > 0)
-        .map(([m, r]) => `<tr><td>Metodo ${m}</td><td>${esc(r.formula_densita || '')}${r.formula_conv ? ` · ${esc(r.formula_conv)}` : ''}</td><td>${esc(virgole(r.fm_percent))} %</td><td>${esc(virgole(r.fm_kg))} kg</td><td>${esc(virgole(r.ffm_kg))} kg</td></tr>`)
+        .map(([m, r]) => `<tr><td>Metodo ${m}</td><td>${esc(r.formula_densita || '')}${r.formula_conv ? ` · ${esc(r.formula_conv)}` : ''}${r.densita ? ` · densità ${esc(virgole(r.densita))}` : ''}</td><td>${esc(virgole(r.fm_percent))} %</td><td>${esc(virgole(r.fm_kg))} kg</td><td>${esc(virgole(r.ffm_kg))} kg</td></tr>`)
         .join('');
 
     const evaluation = String(d.valutazione_report ?? '').trim();
@@ -124,7 +125,7 @@ ${titleHtml({ kicker: 'Report di visita', title: `${p.nome || ''} ${p.cognome ||
             ...['A', 'B']
                 .map((m) => [m, d[`risultati_metodo_${m}`]])
                 .filter(([, r]) => r && parseFloat(r.fm_percent) > 0)
-                .map(([m, r]) => [`Composizione · metodo ${m}`, [['Formule', esc([r.formula_densita, r.formula_conv].filter(Boolean).join(' · '))], ['Grasso', `${esc(virgole(r.fm_percent))} %`], ['Massa grassa', `${esc(virgole(r.fm_kg))} kg`], ['Massa magra', `${esc(virgole(r.ffm_kg))} kg`]]]),
+                .map(([m, r]) => [`Composizione · metodo ${m}`, [['Formule', esc([r.formula_densita, r.formula_conv].filter(Boolean).join(' · '))], ...(r.densita ? [['Densità', esc(virgole(r.densita))]] : []), ['Grasso', `${esc(virgole(r.fm_percent))} %`], ['Massa grassa', `${esc(virgole(r.fm_kg))} kg`], ['Massa magra', `${esc(virgole(r.ffm_kg))} kg`]]]),
             ...gruppiBia.map((g) => [`Bioimpedenza · ${g.titolo.toLowerCase()}`, g.righe.map((r) => [r.l, `${valBia(r)}${r.nota ? ` <small>${r.nota}</small>` : ''}`])]),
             ...panelData.map((g) => [g.title, g.items.map((i) => [i.l, i.v])]),
             ['Note della visita', notes.map(([l, v]) => [l, multiline(v)])],
@@ -143,25 +144,24 @@ ${titleHtml({ kicker: 'Report di visita', title: `${p.nome || ''} ${p.cognome ||
     if (view === 'cruscotto') {
         const F = sesso === 'Donna';
         const gauges = [
-            k.bmi && { l: 'BMI', v: k.bmi, d: 1, u: '', min: 15, max: 40, cuts: [18.5, 25, 30], names: ['sottopeso', 'normopeso', 'sovrappeso', 'obesità'], good: 1 },
-            k.fm && { l: 'Massa grassa', v: k.fm, d: 1, u: '%', min: F ? 10 : 4, max: F ? 50 : 40, cuts: F ? [21, 33, 39] : [8, 20, 25], names: ['bassa', 'adeguata', 'alta', 'molto alta'], good: 1 },
-            k.whtr && { l: 'Vita / altezza', v: k.whtr, d: 2, u: '', min: 0.35, max: 0.75, cuts: [0.4, 0.5, 0.6], names: ['bassa', 'nella norma', 'da migliorare', 'alta'], good: 1 },
-            k.pha && { l: 'Angolo di fase', v: k.pha, d: 1, u: '°', min: 3, max: 9, cuts: [4.5, 5.5, 6.5], names: ['basso', 'sotto la media', 'buono', 'ottimo'], good: 3 },
+            k.bmi && { key: 'bmi', l: 'BMI', v: k.bmi, d: 1, u: '', min: 15, max: 40, cuts: [18.5, 25, 30], names: ['sottopeso', 'normopeso', 'sovrappeso', 'obesità'], good: 1 },
+            k.fm && { key: 'fm', l: 'Massa grassa', v: k.fm, d: 1, u: '%', min: F ? 10 : 4, max: F ? 50 : 40, cuts: F ? [21, 33, 39] : [8, 20, 25], names: ['bassa', 'adeguata', 'alta', 'molto alta'], good: 1 },
+            k.whtr && { key: 'whtr', l: 'Vita / altezza', v: k.whtr, d: 2, u: '', min: 0.35, max: 0.75, cuts: [0.4, 0.5, 0.6], names: ['bassa', 'nella norma', 'da migliorare', 'alta'], good: 1 },
+            k.pha && { key: 'pha', l: 'Angolo di fase', v: k.pha, d: 1, u: '°', min: 3, max: 9, cuts: [4.5, 5.5, 6.5], names: ['basso', 'sotto la media', 'buono', 'ottimo'], good: 3 },
         ].filter(Boolean);
         const pct = (g, x) => Math.max(0, Math.min(100, ((x - g.min) / (g.max - g.min)) * 100));
         const gaugeHtml = (g) => {
             const zone = g.cuts.filter((c) => g.v >= c).length;
             const edges = [g.min, ...g.cuts, g.max];
             const segs = edges.slice(0, -1).map((e, i) => `<i class="${i === g.good ? 'ok' : ''}" style="width:${pct(g, edges[i + 1]) - pct(g, e)}%"></i>`).join('');
-            return `<div class="d-gauge"><div class="d-gauge-h"><span>${g.l}</span><b>${fmt(g.v, g.d)}<small>${g.u}</small></b><em>${g.names[zone]}</em></div><div class="d-gauge-bar">${segs}<u style="left:${pct(g, g.v)}%"></u></div><div class="d-gauge-sc">${g.cuts.map((c) => `<span style="left:${pct(g, c)}%">${fmt(c, g.d)}</span>`).join('')}</div></div>`;
+            return `<div class="d-gauge" data-blocco="gauge-${g.key}"><div class="d-gauge-h"><span>${g.l}</span><b>${fmt(g.v, g.d)}<small>${g.u}</small></b><em>${g.names[zone]}</em></div><div class="d-gauge-bar">${segs}<u style="left:${pct(g, g.v)}%"></u></div><div class="d-gauge-sc">${g.cuts.map((c) => `<span style="left:${pct(g, c)}%">${fmt(c, g.d)}</span>`).join('')}</div></div>`;
         };
         const big = [figures.find((f) => f[0] === 'Peso'), figures.find((f) => f[0] === 'Massa magra'), k.fmKg && ['Massa grassa', fmt(k.fmKg), 'kg', '']].filter(Boolean);
         return `<div class="d-doc">${head}
-<div class="d-dash">${big.map(([l, v, u]) => `<div class="d-dash-n"><span>${l}</span><b>${v}</b><small>${u}</small></div>`).join('')}</div>
-${gauges.length ? `<h2 class="d-h">Dove ti trovi</h2><div class="d-gauges">${gauges.map(gaugeHtml).join('')}</div>` : ''}
-${bivaHtml}
+<div class="d-dash">${big.map(([l, v, u]) => `<div class="d-dash-n"><span>${l}</span><b>${v}</b><small>${u}</small></div>`).join('')}${gauges.map((g) => `<div class="d-dash-n" data-senza="gauge-${g.key}" data-doppio=""><span>${g.l}</span><b>${fmt(g.v, g.d)}</b><small>${g.u}</small></div>`).join('')}</div>
+${gauges.length ? `<h2 class="d-h" data-blocco="gauges">Dove ti trovi</h2><div class="d-gauges">${gauges.map(gaugeHtml).join('')}</div>` : ''}
+${gruppiBia.length ? `<div data-blocco="disegni-bia"><h2 class="d-h">Bioimpedenza</h2>${disegniBia(biva)}${biva.stime ? `<p class="d-foot-note">${notaBiva(biva)}</p>` : ''}</div>` : ''}
 ${formaHtml}
-${allPanelsHTML.trim() ? `<h2 class="d-h">Misure e parametri</h2><div class="d-grid d-grid-4">${allPanelsHTML}</div>` : ''}
 <h2 class="d-h">Valutazione del professionista</h2>${evaluationHtml}${signHtml(prof, disclaimer)}</div>`;
     }
 
@@ -169,7 +169,7 @@ ${allPanelsHTML.trim() ? `<h2 class="d-h">Misure e parametri</h2><div class="d-g
     if (view === 'sintesi') {
         return `<div class="d-doc d-brief">${head}
 <div class="d-strip">${[...figures, k.tbw && ['Acqua totale', fmt(k.tbw), 'L', ''], k.bcm && ['Massa cellulare', fmt(k.bcm), 'kg', '']].filter(Boolean).map(([l, v, u, h]) => `<div><span>${l}</span><b>${v}<small>${u}</small></b>${h ? `<em>${esc(h)}</em>` : ''}</div>`).join('')}</div>
-${biva?.stime ? disegniBia(biva) : ''}
+${biva?.stime ? `<div data-blocco="disegni-bia">${disegniBia(biva)}</div>` : ''}
 ${p.obiettivo ? `<p class="d-goal"><span>Obiettivo</span> ${multiline(p.obiettivo)}</p>` : ''}
 <h2 class="d-h">In sintesi</h2>${evaluationHtml}
 ${signHtml(prof, disclaimer)}</div>`;

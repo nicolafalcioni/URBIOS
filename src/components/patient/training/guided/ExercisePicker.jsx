@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TUTTI } from '../data/catalogo';
+import { conCatalogo, delCatalogo } from '../logic/archivio';
 import { ATTREZZI, attrezzoDi } from '../data/attrezzi';
 import { ALTRI, SOTTO } from '../data/sottomuscoli';
 import { exerciseMuscles, exerciseSotto } from '../logic/analysis';
@@ -30,7 +30,8 @@ export const ExercisePicker = ({ exerciseDB, muscle = '', dayTitle, title, subti
 
     const all = useMemo(() => {
         const seen = new Set();
-        return [...(Array.isArray(exerciseDB) ? exerciseDB : []), ...(demo ? TUTTI.filter((e) => getMovimento3D(e.name)) : TUTTI)]
+        return conCatalogo(Array.isArray(exerciseDB) ? exerciseDB : [])
+            .filter((e) => !demo || !delCatalogo(e.name) || getMovimento3D(e.name))
             .filter((e) => {
                 const k = normName(e.name);
                 if (!k || seen.has(k)) return false;

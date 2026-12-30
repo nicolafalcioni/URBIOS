@@ -19,9 +19,9 @@ export const giornate = (d) => {
 
 // Tutto ciò che il paziente ha scritto: note, note nelle serie, messaggi. → [{ il, data, tipo, su, testo }] dal più recente
 export const tutteLeNote = (d) => [
-    ...valori(d?.note).map((n) => ({ il: n.il, data: giorno(n.il || 0), tipo: n.tipo, su: n.su || '', testo: n.testo })),
-    ...valori(d?.allenamenti).flatMap((a) => (a.esercizi || []).flatMap((e) => (e.serie || []).flatMap((s, i) => (s.note
-        ? [{ il: Date.parse(a.data), data: a.data, tipo: 'esercizio', su: e.n, testo: s.note, serie: i + 1 }] : [])))),
+    ...valori(d?.note).map((n) => ({ il: n.il, data: giorno(n.il || 0), tipo: n.tipo, su: n.su || '', testo: n.testo, ...(n.id ? { id: n.id } : {}), ...(n.piano ? { piano: n.piano } : {}) })),
+    ...valori(d?.allenamenti).flatMap((a) => (a.esercizi || []).flatMap((e, j) => (e.serie || []).flatMap((s, i) => (s.note
+        ? [{ id: `${a.id}|${e.i ?? j}|${i}`, il: Date.parse(a.data), data: a.data, tipo: 'esercizio', su: e.n, testo: s.note, serie: i + 1 }] : [])))),
     ...(d?.messaggi || []).map((x) => ({ il: x.il, data: giorno(x.il || 0), tipo: 'messaggio', su: '', testo: x.testo })),
 ].sort((a, b) => b.il - a.il);
 
@@ -47,7 +47,11 @@ export const perPasto = (d) => {
         const v = di(p.pasto);
         v.kcal = Math.round((v.kcal * v.registrati + (p.kcal || 0)) / (v.registrati + 1));
         v.registrati++;
-        for (const x of p.voci || []) if (x.was && v.sostituzioni.length < 20) v.sostituzioni.push({ da: x.was, a: x.n, data: p.data });
+        for (const x of p.voci || []) {
+            if (v.sostituzioni.length >= 20) break;
+            if (x.g === 0 && x.p > 0) v.sostituzioni.push({ da: x.was || x.n, a: 'tolto', data: p.data });   // portato a zero = non mangiato
+            else if (x.was) v.sostituzioni.push({ da: x.was, a: x.n, data: p.data });
+        }
     }
     for (const n of tutteLeNote(d)) if (n.tipo === 'pasto') di(n.su).note.push(n);
     return m;

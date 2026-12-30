@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AvvisoCorpo } from './AiWarning';
 import { AiTextTools } from './AiTextTools';
 import { AI, apriAi, copyText, leggiDove, salvaDove, suTelefono } from './aiOpen';
+import { FRASE_FILE, consegnaFile, eLunga } from './richiestaFile';
 import './aiScreen.css';
 
 // passi di un percorso: dove sono e da che parte ci arrivo (per l'animazione)
@@ -92,13 +93,21 @@ export const Chiedi = ({ testo, sotto, onAsk, auto, torna, children }) => {
     const [aperto, setAperto] = useState(null); // 'testo' | 'dettagli'
     const telefono = suTelefono();
     const [copiato, setCopiato] = useState(null); // il testo che è davvero negli appunti
-    const copia = () => copyText(testo).then((ok) => setCopiato(ok ? testo : null));
-    useEffect(() => { if (auto) copia(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-    const pronta = copiato === testo;
+    // una richiesta lunga la chat può tagliarla: va data come file, e negli appunti c'è la frase da scrivere accanto
+    const lunga = eLunga(testo);
+    const [dato, setDato] = useState(null); // il testo già consegnato come file
+    const daCopiare = lunga ? FRASE_FILE : testo;
+    const copia = () => copyText(daCopiare).then((ok) => setCopiato(ok ? daCopiare : null));
+    useEffect(() => { if (auto && !lunga) copia(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    const file = async () => { copia(); if (await consegnaFile(testo, telefono)) setDato(testo); };
+    const pronta = lunga ? dato === testo : copiato === testo;
     const scegli = (d) => { setDove(d); salvaDove(d); };
     const ask = (ai) => {
         const come = telefono ? dove : 'sito';
-        copia(); // prima di aprire: poi il fuoco non è più qui
+        if (lunga && dato !== testo) {
+            file();
+            if (telefono) return; // si è aperto «Condividi»: l'AI si sceglie da lì
+        } else copia(); // prima di aprire: poi il fuoco non è più qui
         apriAi(ai, come);
         onAsk(ai, come);
     };
@@ -106,14 +115,25 @@ export const Chiedi = ({ testo, sotto, onAsk, auto, torna, children }) => {
         <>
             <h2>A chi lo chiediamo?</h2>
             <div className="iv-appunti" aria-live="polite">
-                <i className={`ph ${pronta ? 'ph-check' : 'ph-clipboard-text'}${pronta ? ' is-ok' : ''}`}></i>
-                <b>{pronta ? 'Già copiata negli appunti' : 'La richiesta da incollare'}</b>
-                <p>{sotto || 'Va bene qualsiasi AI: incollala nella chat e invia.'}</p>
+                <i className={`ph ${pronta ? 'ph-check is-ok' : lunga ? 'ph-file-text' : 'ph-clipboard-text'}`}></i>
+                {lunga ? (
+                    <>
+                        <b>{pronta ? 'File pronto' : 'La richiesta è un file'}</b>
+                        <p>{pronta ? 'Allegalo nella chat, incolla la frase che ti ho già copiato e invia.' : 'È lunga e incollata verrebbe tagliata. Come file l’AI la legge tutta.'}</p>
+                    </>
+                ) : (
+                    <>
+                        <b>{pronta ? 'Già copiata negli appunti' : 'La richiesta da incollare'}</b>
+                        <p>{sotto || 'Va bene qualsiasi AI: incollala nella chat e invia.'}</p>
+                    </>
+                )}
                 {torna && <p>Una volta che hai la risposta, torna qua e clicca su <b>«Ho già la risposta»</b>.</p>}
-                {!pronta && <button type="button" className="iv-copia" onClick={copia}><i className="ph ph-copy"></i>Copia</button>}
+                {lunga
+                    ? <button type="button" className="iv-copia" onClick={file}><i className={`ph ${telefono ? 'ph-share-network' : 'ph-download-simple'}`}></i>{telefono ? 'Manda il file' : pronta ? 'Scarica di nuovo' : 'Scarica il file'}</button>
+                    : !pronta && <button type="button" className="iv-copia" onClick={copia}><i className="ph ph-copy"></i>Copia</button>}
                 <div className="iv-extra">
                     {[['testo', 'ph-eye', 'Leggi la richiesta'], ...(children ? [['dettagli', 'ph-plus', 'Indicazioni']] : [])].map(([id, ic, nome]) => (
-                        <button key={id} type="button" className={aperto === id ? 'on' : ''} aria-expanded={aperto === id} onClick={() => { if (aperto === 'dettagli') copia(); setAperto(aperto === id ? null : id); }}><i className={`ph ${ic}`}></i>{nome}</button>
+                        <button key={id} type="button" className={aperto === id ? 'on' : ''} aria-expanded={aperto === id} onClick={() => { if (aperto === 'dettagli' && !lunga) copia(); setAperto(aperto === id ? null : id); }}><i className={`ph ${ic}`}></i>{nome}</button>
                     ))}
                 </div>
                 {aperto === 'testo' && <pre className="iv-testo">{testo}</pre>}
@@ -151,13 +171,13 @@ export const Incolla = ({ value, onChange, copiata, testo, errore, app }) => {
     return (
         <>
             <h2>Incolla la risposta</h2>
-            <p className="iv-sotto">{copiata ? 'Richiesta copiata. Quando l’AI ha finito, copia tutta la risposta e portala qui.' : 'Copia tutta la risposta dell’AI e portala qui.'}</p>
+            <p className="iv-sotto">{copiata ? 'Quando l’AI ha finito, copia tutta la risposta e portala qui.' : 'Copia tutta la risposta dell’AI e portala qui.'}</p>
             <Riserva ai={app} />
             {tools(['sel', 'paste'])}
             <textarea ref={campo} className="fld iv-risposta" aria-label="Risposta dell'AI" placeholder="incolla qui" value={value} onChange={(e) => onChange(e.target.value)} />
             {tools(['copy', 'clear'])}
             {errore && <p className="iv-errore" role="alert">{errore}</p>}
-            <button type="button" className="iv-link" onClick={() => copyText(testo)}>Copia di nuovo la richiesta</button>
+            <button type="button" className="iv-link" onClick={() => (eLunga(testo) ? consegnaFile(testo, suTelefono()) : copyText(testo))}>{eLunga(testo) ? 'Scarica di nuovo la richiesta' : 'Copia di nuovo la richiesta'}</button>
         </>
     );
 };

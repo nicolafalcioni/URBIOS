@@ -3,6 +3,8 @@ import { Legenda, Riquadri } from '../../components/charts/BivaGrafici';
 import { fontiCorpo, graficiCorpo, storiaCorpo } from '../../logic/corpoGrafici';
 import { BodyCompositionCharts } from './sections/BodyCompositionCharts';
 import { snapshotBody } from './sections/Body3D';
+import { TabellaMisure } from './sections/TabellaMisure';
+import { figuraAffidabile } from './logic/fiduciaCorpo';
 import { getComposition } from './logic/composition';
 
 // Report grafici: tre pagine fisse usate dal Centro stampa (1 corpo 3D e indici, 2 misure e forma del corpo, 3 bioimpedenza e andamento).
@@ -15,6 +17,8 @@ export const chartsCss = `
 .cr-imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; border: 1px solid #e4e4e7; border-radius: 3mm; padding: 2.5mm 3mm; background: #fff; }
 .cr-imgs figure { margin: 0; text-align: center; } .cr-imgs img { width: 100%; height: auto; display: block; }
 .cr-imgs figcaption { font-size: 9.5pt; color: #3f3f46; font-weight: 600; margin-bottom: 1mm; }
+
+.cr-nota { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 8.5pt; color: #52525b; }
 .cr-empty { grid-column: 1 / -1; text-align: center; color: #63636b; font-size: 10pt; padding: 30mm 4mm; }
 .cr-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
 .cr-2 > :last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -52,7 +56,8 @@ const pv = (v) => {
 };
 
 // la terza pagina esiste solo se c'è qualcosa da metterci: bioimpedenza o almeno due visite
-export const haPagina3 = (patient, visitData, date) => (!!pv(visitData?.biva_rz) && !!pv(visitData?.biva_xc)) || new Set([...(patient?.visite || []).map((v) => String(v.data)), String(date || '')].filter(Boolean)).size > 1;
+// `togli`: blocchi già mostrati da un altro documento della stessa stampa (printCenter/logic/doppioni.js)
+export const haPagina3 = (patient, visitData, date, togli = []) => (!!pv(visitData?.biva_rz) && !!pv(visitData?.biva_xc)) || (!togli.includes('trend') && new Set([...(patient?.visite || []).map((v) => String(v.data)), String(date || '')].filter(Boolean)).size > 1);
 
 const fmtDate = (d) => {
     const x = d ? new Date(d) : new Date();
@@ -63,6 +68,7 @@ const fmtDate = (d) => {
 const [FOTO_W, FOTO_H] = [440, 484];
 const snapCache = new Map();
 const bodyImages = (model, font) => {
+    if (!figuraAffidabile(model).ok) return null; // niente figura: tabella delle misure
     const key = JSON.stringify([model, font]);
     if (snapCache.has(key)) return snapCache.get(key);
     const hasCirc = ['collo', 'torace', 'vita', 'fianchi', 'braccio', 'coscia', 'polpaccio'].some((k) => model[k] > 0);
@@ -82,16 +88,16 @@ const bodyImages = (model, font) => {
 
 const TITOLI = { 1: 'Composizione corporea', 2: 'Misure e forma del corpo', 3: 'Bioimpedenza e andamento' };
 
-export const ChartsPage = ({ page, patient, visitData, report, sesso, eta, model, date, font }) => {
+export const ChartsPage = ({ page, patient, visitData, report, sesso, eta, model, date, font, togli = [] }) => {
     const imgs = useMemo(() => (page === 1 ? bodyImages(model, font) : []), [page, model, font]);
     const forma = useMemo(() => (page === 2 ? graficiCorpo(storiaCorpo(patient, visitData, report, date), patient, sesso) : []), [page, patient, visitData, report, date, sesso]);
     const conGrasso = getComposition(visitData, report, sesso, eta).fm > 0;
     const name = `${patient?.nome || ''} ${patient?.cognome || ''}`.trim();
-    const common = { visitData, report, sesso, eta, patient, date, compact: true, columns: 1 };
+    const common = { visitData, report, sesso, eta, patient, date, compact: true, columns: 1, togli };
     const Riquadro = (id) => <BodyCompositionCharts {...common} only={[id]} />;
     const header = (
         <div className="cr-hd">
-            <h1>{TITOLI[page]}</h1>
+            <h1>{page === 3 && togli.includes('trend') ? 'Bioimpedenza' : TITOLI[page]}</h1>
             <p>
                 <b>{name}</b> · {fmtDate(date)}
                 <br />
@@ -109,13 +115,15 @@ export const ChartsPage = ({ page, patient, visitData, report, sesso, eta, model
                 {header}
                 {Riquadro('stats')}
                 <div className="cr-imgs">
-                    {imgs.map(([t, src]) => (
+                    {!imgs && <TabellaMisure model={model} patient={patient} date={date} sesso={sesso} style={{ gridColumn: '1 / -1' }} />}
+                    {imgs?.map(([t, src]) => (
                         <figure key={t}>
                             <figcaption>{t}</figcaption>
                             <img src={src} alt={t} />
                         </figure>
                     ))}
-                    {!imgs.length && <p className="cr-empty">Inserisci circonferenze o pliche per vedere il modello corporeo.</p>}
+                    {imgs?.length > 0 && <p className="cr-nota">Figura indicativa: valgono le misure scritte.</p>}
+                    {imgs && !imgs.length && <p className="cr-empty">Inserisci circonferenze o pliche per vedere il modello corporeo.</p>}
                 </div>
                 <div className={`cr-2 ${conGrasso ? 'cr-cresce' : ''}`}>
                     {conGrasso && (

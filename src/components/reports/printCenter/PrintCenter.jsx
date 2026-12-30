@@ -6,9 +6,10 @@ import { copiaPiano } from '../../../connect/ui/copiaPiano';
 import { assicuraChiave } from '../../../connect/scambio/chiavi';
 import { buildBodyModel } from '../../../views/analisi/logic/bodyModel';
 import { DOCS, docOf, oggi } from '../../patient/info/documentsLogic';
-import { DOC_TYPES, PRESETS, availability, buildHtml, currentView, defaultOptions, fixedPages, hasMasthead, notebookPagesOf, pianiDaStampare } from './catalog';
+import { DOC_TYPES, DOC_VIEWS, PRESETS, availability, buildHtml, currentView, defaultOptions, fixedPages, hasMasthead, notebookPagesOf, pianiDaStampare } from './catalog';
 import { NotebookPage, wordMime } from '../../../laboratorio';
 import { cleanHtml, mergeFragments, paginateHtml } from './logic/paginate';
+import { doppioni, gemello, segna } from './logic/doppioni';
 import { cortiHtml } from '../../../logic/trattini';
 import { DEFAULT_THEME, MM, geometry, layoutById, loadLayoutFonts, themeKey } from './logic/theme';
 import { ageAt, findVisit, fmtDate, freshPatient, sexOf } from './logic/visits';
@@ -29,6 +30,7 @@ const IS_SAFARI = typeof navigator !== 'undefined' && /Apple/.test(navigator.ven
 const EMBED_THEME = { ...DEFAULT_THEME, accent: '#000000', header: 'mai' };
 export const NB_FONTS = [['', 'Inter (URBIOS)'], ['Arial, Helvetica, sans-serif', 'Arial'], ['"Times New Roman", Times, serif', 'Times New Roman'], ['Georgia, serif', 'Georgia']];
 const NB_SIZES = [[0.9, 'Piccolo'], [1, 'Normale'], [1.1, 'Grande'], [1.2, 'Molto grande']];
+const vistaDi = (x) => currentView(x)?.id;
 const htmlDi = (item, ctx) => cortiHtml(cleanHtml(buildHtml(item, ctx))); // il documento, senza trattini lunghi
 const RIGORE = { id: 'rigore', fonts: ['400 1em Inter', '600 1em Inter', '700 1em Inter'] }; // bianco e nero, un solo carattere (quello di URBIOS)
 
@@ -80,7 +82,7 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
     const nomeTipo = (t) => (typeof t === 'string' ? t : t.type);
     const conQr = (list) => (stored.qr !== false && !embedded && list.some((t) => ['dieta', 'training'].includes(nomeTipo(t))) && !list.some((t) => nomeTipo(t) === 'qr') ? [...list, 'qr'] : list);
     const ricordaQr = (si) => { if (canSave) onUpdateDb((prev) => ({ ...prev, stampa: { ...(prev.stampa || {}), qr: si } })); };
-    const fromTypes = (list) => conQr(list).filter((t) => DOC_TYPES[nomeTipo(t)] && availability(nomeTipo(t), ctx).ok).map(makeItem);
+    const fromTypes = (list) => conQr(list).filter((t) => DOC_TYPES[nomeTipo(t)] && availability(nomeTipo(t), ctx).ok).map(makeItem).filter((it, i, tutti) => !gemello(tutti.slice(0, i), it, vistaDi));
 
     const [presetId, setPresetId] = useState(() => (initial ? null : stored.ultimoPacchetto || 'consegna'));
     const [items, setItems] = useState(() => {
@@ -193,6 +195,11 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
     }, []);
     const commitAll = useCallback(() => [...dirty.current].forEach(commit), [commit]);
 
+    // ---- niente doppioni: cosa ogni documento nasconde perché lo mostra già un altro (dipende da quelli accesi) ----
+    const via = useMemo(() => doppioni(items, { patient, draft }), [items, patient, draft]);
+    const viaKey = JSON.stringify(via);
+    const chiaveFogli = (it) => `${tKey}|${theme.header}|${via[it.id] || ''}|${it.html}|${fontsRev}`;
+
     // ---- impaginazione (in un foglio nascosto identico a quelli visibili) ----
     useEffect(() => {
         let cancelled = false;
@@ -201,13 +208,13 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
             if (document.fonts && document.fonts.ready) await document.fonts.ready;
             const todo = items.filter((it) => it.on && DOC_TYPES[it.type].kind === 'flow');
             for (const it of todo) {
-                const key = `${tKey}|${theme.header}|${it.html}|${fontsRev}`;
+                const key = chiaveFogli(it);
                 if (fragCache.current[it.id]?.key === key) continue;
                 busyRef.current = true;
                 setBusy(true);
                 const hFirst = g.heightMm(headOn(it, 0)) * MM;
                 const hRest = g.heightMm(headOn(it, 1)) * MM;
-                const pages = await paginateHtml(it.html, { body: measureBody.current, flow: measureFlow.current, limits: (i) => (i === 0 ? hFirst : hRest) - 1, isCancelled: () => cancelled });
+                const pages = await paginateHtml(segna(it.html, via[it.id]), { body: measureBody.current, flow: measureFlow.current, limits: (i) => (i === 0 ? hFirst : hRest) - 1, isCancelled: () => cancelled });
                 if (cancelled || !pages) return;
                 fragCache.current[it.id] = { key, pages };
                 setFrags((f) => ({ ...f, [it.id]: pages }));
@@ -220,12 +227,12 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
             cancelled = true;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [items, tKey, theme.header, fontsRev]);
+    }, [items, tKey, theme.header, fontsRev, viaKey]);
 
     // ---- elenco delle pagine ----
     const terzaPagina = (it) => {
         const v = findVisit(patient, draft, it.opts?.visitId);
-        return !!v && haPagina3(patient, v.data, v.date);
+        return !!v && haPagina3(patient, v.data, v.date, via[it.id]);
     };
     const visible = items.filter((it) => it.on);
     const pages = [];
@@ -236,7 +243,7 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
         else if (kind === 'fixed') fixedPages(it, it.type !== 'grafici' || terzaPagina(it)).forEach((n, i) => pages.push({ kind, item: it, n, i, key: `${it.id}:f${n}` }));
         else {
             const f = frags[it.id];
-            if (!f || fragCache.current[it.id]?.key !== `${tKey}|${theme.header}|${it.html}|${fontsRev}`) {
+            if (!f || fragCache.current[it.id]?.key !== chiaveFogli(it)) {
                 // in attesa dell'impaginazione: si mostrano le pagine di prima (se ci sono) o un segnaposto
                 (f || [null]).forEach((html, i) => pages.push({ kind: 'flow', item: it, i, html, stale: true, key: `${it.id}:${i}` }));
             } else f.forEach((html, i) => pages.push({ kind: 'flow', item: it, i, html, key: `${it.id}:${i}` }));
@@ -307,6 +314,8 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
     };
     const add = (type) => {
         const it = makeItem(type);
+        const gia = gemello(items, it, vistaDi);
+        if (gia) return mostra(gia);
         if (type === 'qr') ricordaQr(true);
         const qr = ['dieta', 'training'].includes(type) && stored.qr !== false && !items.some((x) => x.type === 'qr') ? [makeItem('qr')] : [];
         update((list) => (type === 'copertina' ? [it, ...list] : [...list, it, ...qr]));
@@ -314,11 +323,24 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
         setTimeout(() => goTo(it.id), 350);
         return it.id;
     };
+    // c'è già uguale: si riaccende e ci si va sopra, senza farne un altro
+    const mostra = (it) => {
+        flash('C’è già, con la stessa fonte e la stessa vista', 'ph-info');
+        if (!it.on) toggle(it.id);
+        setTimeout(() => goTo(it.id), 350);
+        return it.id;
+    };
     // stessa visita e stesse scelte, subito dopo l'originale: per affiancare due viste dello stesso documento
     const duplicate = (id, patch = {}) => {
         const src = items.find((x) => x.id === id);
         if (!src) return null;
-        const it = { ...src, id: newId(), on: true, edited: false, opts: { ...src.opts, ...patch } };
+        // la prima vista non ancora usata, partendo da quella chiesta
+        const viste = (DOC_VIEWS[src.type] || []).map((v) => v.id);
+        const da = Math.max(0, viste.indexOf(patch.view));
+        const prove = viste.length ? [...viste.slice(da), ...viste.slice(0, da)].map((view) => ({ ...patch, view })) : [patch];
+        const copie = prove.map((x) => ({ ...src, id: newId(), on: true, edited: false, opts: { ...src.opts, ...x } }));
+        const it = copie.find((x) => !gemello(items, x, vistaDi));
+        if (!it) return mostra(gemello(items, copie[0], vistaDi));
         if (DOC_TYPES[it.type].kind === 'flow') it.html = htmlDi(it, ctx);
         update((list) => {
             const n = [...list];
@@ -585,8 +607,8 @@ export const PrintCenter = ({ patient: patient0, db, onUpdateDb, readOnly = fals
                 <Sheet g={g} theme={theme} layoutClass={layoutClass} accent={theme.accent} withHead={withHead} lab={scope === 'lab'} page={num} total={total} patientName={patientName} prof={prof} title={label}>
                     {it.type === 'qr' && <QrPiano db={db} patient={patient} piani={pianiDaStampare(items, ctx)} />}
                     {d ? (
-                        <FitBox key={`${tKey}|${withHead}|${it.opts.visitId}`}>
-                            <ChartsPage page={p.n} patient={patient} font={layout.font} {...d} />
+                        <FitBox key={`${tKey}|${withHead}|${it.opts.visitId}|${via[it.id] || ''}`}>
+                            <ChartsPage page={p.n} patient={patient} font={layout.font} togli={via[it.id]} {...d} />
                         </FitBox>
                     ) : null}
                 </Sheet>

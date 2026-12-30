@@ -346,10 +346,6 @@ html[data-look='retro'] body .dg-seg button { border-radius: 6px; }
 html[data-look='retro'] body .dg-seg button.on { background: var(--r-yellow); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 /* menù della dieta: il nome del pasto è la barra del titolo, la riga di riepilogo è una finestra */
-html[data-look='retro'] body .mt .mt-side { background: var(--r-pink); color: var(--ink); border: var(--r-edge); border-radius: 8px 0 0 8px; }
-html[data-look='retro'] body .mt .mt-side :is(small, .mt-btn) { color: var(--ink); }
-html[data-look='retro'] body .mt .mt-side .mt-btn:hover { background: var(--surface); }
-html[data-look='retro'] body .mt .mt-sum td { background: var(--soft); }
 html[data-look='retro'] body .mt-view { border: var(--r-edge); border-radius: 8px; background: var(--surface); }
 html[data-look='retro'] body .mt-view button { border-radius: 5px; }
 html[data-look='retro'] body .mt-view button.on { background: var(--r-blue); }

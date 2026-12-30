@@ -3,16 +3,15 @@ import { blankDay, blankSet, blankWeek, cloneWeeks, defaultHeader, genId, getMas
 import { analyzeScheda, isCardio } from '../../components/patient/training/logic/analysis';
 import { generateWeeks } from '../../components/patient/training/logic/periodization';
 import { warmupSets } from '../../components/patient/training/logic/science/oneRm';
-import { conCatalogo, findCatalogEntry, normName } from '../../components/patient/training/logic/exerciseMedia';
+import { findCatalogEntry, normName } from '../../components/patient/training/logic/exerciseMedia';
 import { gruppoDi, sottoDi } from '../../components/patient/training/logic/muscoli';
-import { defaultDB } from '../../components/patient/training/data/defaultExerciseDB';
+import { archivioEsercizi } from '../../components/patient/training/logic/archivio';
 import { leggiEsercizio } from '../lettori/esercizi';
 import { buildIndex, matchFood, searchFoods } from '../../ai/foodMatcher';
 import { ms, num, oggiIso } from './base';
 
 export { blankDay, blankSet, genId, getMassimali, isCardio, isWorkSet, normName, summarizeSets };
-const completi = new WeakMap();
-export const archivioEsercizi = (db) => { const l = db?.training_exercise_db?.length ? db.training_exercise_db : defaultDB; if (!completi.has(l)) completi.set(l, conCatalogo(l)); return completi.get(l); };
+export { archivioEsercizi };
 const indici = new WeakMap();
 export const indiceEsercizi = (lista) => { if (!indici.has(lista)) indici.set(lista, buildIndex(lista)); return indici.get(lista); };
 // chi allena il muscolo o la parte scritta («petto alto», «femorali»), prima chi lo lavora di più

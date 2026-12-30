@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LOOKS, lookOf } from '../../../../looks/looks';
+import { inAnteprima, LOOKS, lookOf } from '../../../../looks/looks';
 import { COLORI, coloreOf, testoSu } from '../../../../stile/colore';
 import { Page } from '../../ui/kit';
 import { Icon } from '../../ui/icons';
@@ -97,38 +97,43 @@ const ColorPicker = ({ value, onPick }) => {
     );
 };
 
+// Una scheda dell'elenco. «grande» = l'aspetto finito, da solo in cima
+const Scheda = ({ look, on, onPick, grande }) => (
+    <button
+        type="button"
+        onClick={onPick}
+        aria-pressed={on}
+        className={`text-left rounded-2xl p-3 transition-all w-full ${grande ? 'sm:grid sm:grid-cols-2 sm:gap-4 sm:items-center' : ''}`}
+        style={{ background: 'var(--surface)', border: on ? '1.5px solid var(--ink)' : '1.5px solid var(--line)' }}
+    >
+        <Preview look={look} />
+        <div className={`flex items-center justify-between gap-2 px-1 ${grande ? 'mt-3 sm:mt-0' : 'mt-3'}`}>
+            <div className="min-w-0">
+                <div className="font-semibold text-[15px] text-[color:var(--ink)]">{look.name}</div>
+                <div className="text-[12.5px] text-[color:var(--muted)] leading-snug">{look.sub}</div>
+            </div>
+            <span
+                className="flex-none w-6 h-6 rounded-full grid place-items-center"
+                style={{ background: on ? 'var(--ink)' : 'transparent', color: '#fff', border: on ? 'none' : '1.5px solid #CFCCC5' }}
+            >
+                {on && <Icon name="check" size={14} stroke={2.2} />}
+            </span>
+        </div>
+    </button>
+);
+
 export const LookTab = ({ db, onUpdateDb }) => {
     const current = lookOf(db);
     const pick = (id) => onUpdateDb((prev) => ({ ...prev, aspetto: id }));
+    const scheda = (look, grande) => <Scheda key={look.id} look={look} on={look.id === current} onPick={() => pick(look.id)} grande={grande} />;
 
     return (
         <Page title="Aspetto" intro="Cambia solo l'aspetto delle schermate: dati, funzioni e stampe restano gli stessi. La scelta si salva nel file archivio.">
+            {LOOKS.filter((l) => !inAnteprima(l.id)).map((l) => scheda(l, true))}
+            <h3 className="mt-8 text-[15px] font-semibold text-[color:var(--ink)]">In anteprima</h3>
+            <p className="mt-1 mb-3 text-[13.5px] leading-snug text-[color:var(--muted)]">Ancora in sviluppo: le novità arrivano prima in Vetro e qualche schermata può non essere a posto.</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {LOOKS.map((look) => {
-                    const on = look.id === current;
-                    return (
-                        <button
-                            key={look.id}
-                            onClick={() => pick(look.id)}
-                            className="text-left rounded-2xl p-3 transition-all"
-                            style={{ background: 'var(--surface)', border: on ? '1.5px solid var(--ink)' : '1.5px solid var(--line)' }}
-                        >
-                            <Preview look={look} />
-                            <div className="flex items-center justify-between gap-2 mt-3 px-1">
-                                <div className="min-w-0">
-                                    <div className="font-semibold text-[15px] text-[color:var(--ink)]">{look.name}</div>
-                                    <div className="text-[12.5px] text-[color:var(--muted)] leading-snug">{look.sub}</div>
-                                </div>
-                                <span
-                                    className="flex-none w-6 h-6 rounded-full grid place-items-center"
-                                    style={{ background: on ? 'var(--ink)' : 'transparent', color: '#fff', border: on ? 'none' : '1.5px solid #CFCCC5' }}
-                                >
-                                    {on && <Icon name="check" size={14} stroke={2.2} />}
-                                </span>
-                            </div>
-                        </button>
-                    );
-                })}
+                {LOOKS.filter((l) => inAnteprima(l.id)).map((l) => scheda(l))}
             </div>
             {current === 'retro' && <p className="mt-4 text-[13.5px] text-[color:var(--muted)]">Sticker, post-it, sfondo ed effetti: tocca il computerino sul bordo destro dello schermo.</p>}
             {current === 'nuovo' && <ColorPicker value={coloreOf(db)} onPick={(colore) => onUpdateDb((prev) => ({ ...prev, colore }))} />}

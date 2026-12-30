@@ -1,6 +1,6 @@
 // Ciò che il paziente ha mandato, pronto per gli editor di dieta e allenamento. PURO: nessuna scrittura.
 // Esercizi e pasti si abbinano per nome, senza badare a maiuscole e spazi.
-import { giornate, haDati, perEsercizio, perPasto, pesi, tutteLeNote } from '../../../connect/scambio/letture.js';
+import { allenamenti, giornate, haDati, perEsercizio, perPasto, pesi, tutteLeNote } from '../../../connect/scambio/letture.js';
 
 const pulito = (s) => String(s || '').trim().replace(/\s+/g, ' ');
 export const chiave = (s) => pulito(s).toLowerCase();
@@ -13,6 +13,16 @@ const allinea = (d) => ({
     pasti: ognuno(d.pasti, (p) => ({ ...p, pasto: pulito(p.pasto) })),
     note: ognuno(d.note, (n) => ({ ...n, su: pulito(n.su) })),
 });
+
+// il carico più alto di ogni seduta, per esercizio, dal più vecchio: { chiave: [{ data, kg }] }
+const carichi = (d) => {
+    const m = new Map();
+    for (const a of allenamenti(d).reverse()) for (const e of a.esercizi || []) {
+        const kg = Math.max(0, ...(e.serie || []).map((s) => s.kg || 0));
+        if (kg) m.set(chiave(e.n), [...(m.get(chiave(e.n)) || []), { data: a.data, kg }]);
+    }
+    return m;
+};
 
 // → null se il paziente non ha ancora mandato niente
 export const indice = (dallApp) => {
@@ -29,6 +39,9 @@ export const indice = (dallApp) => {
         esercizi,
         pasti: perPasto(d),
         pesi: pesi(d).reverse(), // dal più recente
+        note: note.filter((n) => n.testo), // tutte, dalla più recente
+        giorni: giornate(d),
+        carichi: carichi(d),
         generali: note.filter((n) => n.tipo === 'generale' || n.tipo === 'messaggio'),
         extra: giornate(d).flatMap((g) => g.extra).slice(0, 8),
         ultimo: d.ultimo || d.arrivi[d.arrivi.length - 1]?.il || 0,
@@ -71,14 +84,5 @@ export const segnoEsercizio = (v, aTempo = false) => {
     return [ultima, note(v.note.length)].filter(Boolean).join(' · ');
 };
 
-export const segnoPasto = (v) => [v.registrati && `segnato ${volte(v.registrati)}`, v.registrati && v.kcal && `media ${v.kcal} kcal`, note(v.note.length)].filter(Boolean).join(' · ');
-
-// sostituzioni uguali raccolte: [{ da, a, n }]
-export const sostituzioni = (v) => {
-    const m = new Map();
-    for (const x of v.sostituzioni) {
-        const k = `${chiave(x.da)}|${chiave(x.a)}`;
-        m.set(k, { da: x.da, a: x.a, n: (m.get(k)?.n || 0) + 1 });
-    }
-    return [...m.values()];
-};
+// gli stessi esercizi, con le sole note indicate; uno di cui c'era soltanto una nota nascosta non resta
+export const conNote = (esercizi, ids, idNota) => new Map([...esercizi].map(([k, v]) => [k, { ...v, note: v.note.filter((n) => ids.has(idNota(n))) }]).filter(([, v]) => v.volte > 0 || v.note.length));

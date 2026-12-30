@@ -19,6 +19,7 @@ export const PatientTabContent = ({
     visitStart,
     visitStartId = null,
     visitKey = 0,
+    versoSospesi = false,
     onUpdateDb,
     onOpenDiet,
     onOpenTraining,
@@ -55,6 +56,7 @@ export const PatientTabContent = ({
                 <div hidden={view !== 'visit'} className="h-full">
                 <NewVisitView
                     key={visitKey}
+                    versoSospesi={versoSospesi}
                     onAi={onAi}
                     initialMode={visitStart}
                     initialVisitId={visitStartId}

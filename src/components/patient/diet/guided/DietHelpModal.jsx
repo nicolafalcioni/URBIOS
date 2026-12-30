@@ -1,3 +1,4 @@
+import { quotePerAi, quoteTonde } from '../logic/ripartizione';
 import React, { useMemo, useState } from 'react';
 import { AiBox, AiSeg } from '../../../../ai/AiBox';
 import { AiFlow } from '../../../../ai/AiFlow';
@@ -25,7 +26,7 @@ const PROBLEMS = [
     { id: 'other', icon: 'ph-chat-circle-text', label: 'Altro', ask: '' },
 ];
 
-const INTERVIEW = ['obiettivo', 'allergie', 'patologie', 'farmaci', 'alimentazione', 'preferenze', 'd_pasti', 'd_cucina', 'd_preferiti', 'd_sgarri', 'd_allenamento', 'd_budget', 'idratazione', 'note'];
+const INTERVIEW = ['obiettivo', 'allergie', 'patologie', 'farmaci', 'lavoro', 'attivita', 'alimentazione', 'preferenze', 'd_sgarri', 'sostanze'];
 
 export const DietHelpModal = ({ patient, calcData, targets, dietDays, foodDB, db, onClose, onApply, onGoals, onData, onPlan, page = false }) => {
     const [step, setStep] = useState('problema');
@@ -75,7 +76,7 @@ export const DietHelpModal = ({ patient, calcData, targets, dietDays, foodDB, db
         if (!problem) return '';
         const profile = `${sex}, ${calcData.age || '?'} anni, ${calcData.weight || '?'} kg, ${calcData.height || '?'} cm`;
         if (problem.fillsPlan) {
-            const fixed = configured && free === null ? { kcal: tdee, laf: Number(calcData.laf), macro: calcData.macroTargets, meals: calcData.distribution } : null;
+            const fixed = configured && free === null ? { kcal: tdee, laf: Number(calcData.laf), macro: calcData.macroTargets, meals: quoteTonde(calcData.distribution), giornate: quotePerAi(calcData, dietDays) } : null;
             const pat = { ...patient, sesso: calcData.sex };
             // Nuovo: la richiesta porta con sé anche i dati di salute in scheda (buildPrompt toglie nome e contatti)
             const health = page ? [['allergie', 'Allergie e intolleranze'], ['patologie', 'Patologie'], ['farmaci', 'Farmaci'], ['obiettivo', 'Obiettivo']]
@@ -123,7 +124,7 @@ PROBLEMA: ${problem.label}${problem.ask ? `\n${problem.ask}` : ''}${detail.trim(
                 const b = alignToPlan(r.diet, calcData);
                 setAligned(b.parsed);
                 r.notes.push(...b.warnings);
-            } else setAligned({ ...r.diet, adjustPct: Number(calcData.kcalAdjustPct) || 0 });
+            } else setAligned({ ...r.diet, adjustPct: Number(calcData.kcalAdjustPct) || (free === null ? r.diet.adjustPct : 0) });
         } else if (r.ok && !r.diet) {
             r.ok = false;
             r.fatal = 'La risposta non contiene la sezione "dieta".';

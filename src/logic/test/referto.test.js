@@ -85,7 +85,7 @@ test('nome e data', () => {
     assert.equal(dataReferto(righe), '2026-11-12');
     assert.equal(dataReferto(['Data di nascita 01/01/1990']), null);
 });
-test('testo a caso: mai errori, solo numeri veri', () => {
+test('testo a caso: mai errori, solo numeri veri', async () => {
     const pezzo = fc.oneof(fc.string(), fc.constantFrom('Glucosio', 'HDL', 'mg/dL', '%', '<', '-', '5,4', '1.250.000', '/mm3', 'Neutrofili', '10^3/µL', '(', ')'));
-    fc.assert(fc.property(fc.array(fc.array(pezzo).map((x) => x.join(' '))), (righe) => leggiReferto(righe, unitaDi).every((x) => Number.isFinite(x.valore) && DEFAULT_RANGE_EMATO[x.chiave])), { numRuns: 1000 });
+    await fc.assert(fc.property(fc.array(fc.array(pezzo).map((x) => x.join(' '))), (righe) => leggiReferto(righe, unitaDi).every((x) => Number.isFinite(x.valore) && DEFAULT_RANGE_EMATO[x.chiave])), { numRuns: 1000 });
 });

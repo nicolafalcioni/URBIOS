@@ -1,0 +1,89 @@
+/* Il pasto: anello, totali da scrivere e la tabella compatta della dieta */
+.pt-anello { position: relative; flex: none; } .pt-anello svg { display: block; } .pt-anello circle { transition: stroke-dasharray .35s; }
+.pt-anello > span { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.pt-anello b { font-size: 18px; font-weight: 600; } .pt-anello small { font-size: 11px; color: var(--muted); }
+.pt-barra { display: block; height: 6px; border-radius: 99px; background: rgba(18, 19, 23, .1); overflow: hidden; } .pt-barra i { display: block; height: 100%; border-radius: 99px; transition: width .3s; }
+.pt-campo { width: 58px; height: 32px; padding: 0 8px; border: 1px solid var(--ink); border-radius: 9px; background: #fff; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); } .pt-campo:disabled { opacity: .45; }
+.pt-esito { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; font-size: 13px; color: var(--ink); text-align: left; } .pt-esito.is-bad span { color: var(--bad); }
+.pt-esito button { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* telefono */
+.pt-tel { display: grid; grid-template-columns: 62px repeat(4, minmax(0, 1fr)); align-items: center; gap: 6px; font-variant-numeric: tabular-nums; } .pt-tel .pt-anello b { font-size: 14px; }
+.pt-tel label { min-width: 0; font-size: 11.5px; color: var(--muted); text-align: center; } .pt-tel .pt-campo { width: 100%; height: 36px; margin: 2px 0 5px; padding: 0 2px; font-size: 16px; text-align: center; } .pt-tel .pt-barra { height: 4px; } .pt-tel > :is(b, small) { font-size: 12px; font-weight: 600; } .pt-tel > small { font-weight: 400; color: var(--muted); }
+.pt-tel .pt-ob, .pt-quota .pt-ob { position: relative; display: block; } :is(.pt-tel, .pt-quota) .pt-ob input { width: 100%; height: 34px !important; padding: 0 14px 0 2px !important; border: 1px solid var(--line); border-radius: 9px; background: #fff; font-size: 16px; text-align: right; color: var(--ink); } :is(.pt-tel, .pt-quota) .pt-ob .mp-u { position: absolute; font-size: 9.5px; right: 4px !important; top: 0; font-style: normal; line-height: 35px !important; color: var(--muted); pointer-events: none; } .pt-tel > b + .pt-ob input { padding: 0 2px !important; text-align: center; } .pt-tel > b + .pt-ob .mp-u { display: none; }
+.pt-quota .pt-ob { display: inline-block; width: 62px; margin-right: 4px; vertical-align: middle; }
+.pt-quota { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; font-size: 13.5px; } .pt-quota b { font-weight: 600; }
+
+/* riga dei comandi e riepilogo del giorno */
+.dg-strum + .dg-strum:not(:empty) { padding-left: 8px; border-left: 1px solid var(--line); }
+/* la giornata: ogni dato è un blocco alto 56 (il disegno sopra, due righe da 15 sotto), così disegni e scritte stanno sulle stesse righe */
+.is-table > .dg-sticky.dc-card { margin-top: 8px; padding: 7px 18px; }
+.mp-box, .dc-card { container-type: inline-size; }
+.dg-giorno { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; font-variant-numeric: tabular-nums; } .dg-giorno p { margin: 0; font-size: 13.5px; line-height: 20px; white-space: nowrap; } .dg-giorno b { font-weight: 600; color: var(--ink); } .dg-giorno p b { font-size: 18px; } .dg-giorno small { display: block; font-size: 12px; line-height: 15px; white-space: nowrap; } .dg-giorno svg { display: block; margin: 0 auto; }
+.dg-kcal { display: flex; align-items: center; gap: 12px; } .dg-kcal .pt-anello b { font-size: 14px; }
+.dg-macro { flex: 0 1 124px; min-width: 0; } .dg-macro .pt-barra { margin: 5px 0 6px; }
+.dg-kg, .dg-fibre { text-align: center; }
+.dg-pasti { display: flex; gap: 4px; } .dg-pasti > div { width: 56px; text-align: center; } .dg-pasti small { overflow: hidden; text-overflow: ellipsis; } .dg-pasti span { display: flex; align-items: flex-end; width: 24px; height: 24px; margin: 0 auto 2px; border: 1px solid var(--ink); border-radius: 4px; background: #fff; overflow: hidden; } .dg-pasti i { width: 100%; transition: height .3s; }
+.dg-micro { text-align: left; color: var(--ink); } .dg-micro > span { display: grid; grid-template-columns: repeat(12, 9px); gap: 3px; margin-bottom: 5px; } .dg-micro i { width: 9px; height: 9px; border: 1px solid var(--ink); border-radius: 2px; } .dg-micro:hover small { text-decoration: underline; text-underline-offset: 3px; }
+@container (max-width: 1260px) { .dg-giorno { gap: 10px 12px; } .dg-macro { flex-basis: 122px; } .dg-pasti { gap: 1px; } .dg-pasti > div { width: 53px; } .dg-pasti small { font-size: 11px; } }
+@container (min-width: 961px) and (max-width: 1160px) { .dg-fibre, .dg-micro { display: none; } }
+@container (max-width: 960px) { .dg-giorno { flex-wrap: wrap; justify-content: flex-start; gap: 10px 22px; } .dg-macro { flex: 0 1 124px; } }
+.is-table .pt-barra { height: 10px; border: 1px solid var(--ink); background: #fff; } .is-table .pt-barra i { border-radius: 0; }
+
+/* più giorni: il tasto di ogni giorno è anche il suo grafico, tutti larghi uguali in una riga */
+.gd-tabs.gd-grafico { flex: 1; min-width: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .is-table > :has(> .gd-grafico) { margin-top: 8px; }
+.gd-grafico button { min-width: 0; padding: 7px 12px 9px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: left; color: var(--ink); } .gd-grafico button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.gd-grafico .truncate { display: block; margin-bottom: 4px; font-size: 14px; } .gd-grafico .on .truncate { font-weight: 600; } .gd-grafico .pt-barra { height: 7px; }
+
+/* computer: tutta la giornata in una schermata, come un foglio su due colonne */
+html body .dg-body[data-step='menu']:has(.mp-box) :is(.dg-riga, .dg-menu.dg-menu.dg-menu) { width: 100%; max-width: 1360px; margin-left: auto; margin-right: auto; }
+.mp-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; margin-top: 8px; } .mp-due > div { min-width: 0; } .mp + .mp { margin-top: 8px; }
+/* Una griglia sola. In ogni colonna tutto finisce sulla stessa riga verticale: nome della colonna, totale, obiettivo, differenza, alimenti e sostituti.
+   --lato: margine del riquadro; --cella: aria fra le caselle; --unita: dal bordo della casella all'unità; --g --kcal --pc: posto di ogni unità, così anche i numeri stanno in colonna */
+.mp { --lato: 12px; --cella: 3px; --unita: 4px; --g: 7px; --kcal: 23px; --pc: 10px; --fine: calc(var(--cella) + var(--unita)); width: 100%; padding: 0; border: 1px solid var(--ink); border-radius: 14px; background: #fff; overflow: hidden; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; font-variant-numeric: tabular-nums; }
+.mp-g { width: 64px; } .mp-q { width: 50px; } .mp-k { width: 73px; } .mp-n { width: 78px; } .mp-x { width: 54px; }
+.mp :is(th, td) { padding: 0 var(--fine) 0 0; text-align: right; font-weight: 400; white-space: nowrap; vertical-align: middle; } .mp tr > :first-child { padding: 0 4px 0 var(--lato); text-align: left; white-space: normal; } .mp tr > :last-child:not([colspan]) { padding: 0 calc(var(--lato) - 5px) 0 0; }
+.mp .mp-u { --u: var(--g); display: inline-block; width: var(--u); margin-left: 3px; font-style: normal; font-size: 11px; font-weight: 400; color: var(--muted); } .mp .mp-u.is-kcal { --u: var(--kcal); } .mp .mp-u.is-pc { --u: var(--pc); }
+/* la casella: occupa la colonna meno l'aria ai lati; l'unità sta dentro, a destra */
+.mp td:is(:has(> .mp-cella), :has(> .mp-due-numeri)), .mp-dif > td:not(:last-child) { padding: 0 var(--cella); }
+.mp-cella { --u: var(--g); position: relative; display: block; padding-right: var(--unita); } .mp-cella:has(.is-kcal) { --u: var(--kcal); } .mp-cella:has(.is-pc) { --u: var(--pc); } .mp-cella:has(input) { padding: 0; }
+.mp input { width: 100%; height: 25px; padding: 0 calc(var(--unita) + var(--u) + 2px) 0 0; border: 1px solid var(--line); border-radius: 7px; background: #fff; text-align: right; color: var(--ink); } .mp input:is(:hover, :focus) { border-color: var(--ink); } .mp input + .mp-u { position: absolute; right: var(--unita); top: 0; line-height: 25px; pointer-events: none; }
+/* testa del pasto. Quattro righe uguali per nome e numeri: nomi 21, totale 26, obiettivo 25, differenza 29 */
+.mp thead :is(th, td) { background: var(--mp-testa, #EEF0F3); } .mp thead tr:last-child > *, .mp-ob > [rowspan] { border-bottom: 1px solid var(--ink); } .mp thead:has(.mp-nota) .mp-ob > [rowspan] { border-bottom: 0; }
+.mp thead .mp-capo > :is(th, td) { height: 50px; padding-top: 3px; vertical-align: top; }
+.mp-capo th > div { display: flex; align-items: baseline; gap: 8px; height: 21px; white-space: nowrap; } .mp-capo h3 { overflow: hidden; text-overflow: ellipsis; font-size: 17.5px; font-weight: 650; line-height: 21px; } .mp-capo th span { font-size: 13px; }
+.mp-capo th > div + div { align-items: center; height: 26px; } .mp-capo th b { margin-left: auto; font-size: 13px; font-weight: 600; } .mp thead .mp-capo > th { padding-right: var(--fine); }
+.mp-capo small { display: block; height: 21px; padding-right: var(--unita); font-size: 11.5px; line-height: 23px; color: var(--muted); } .mp-capo td:nth-child(2) small { margin-left: -12px; padding: 0; } .mp-capo td > b { display: block; font-size: 14px; font-weight: 600; line-height: 26px; }
+.mp .pt-campo { height: 26px; border-color: var(--ink); } .mp .pt-campo + .mp-u { line-height: 26px; }
+.mp-altro { height: 21px; margin: 3px -3px 0 0; padding: 0 8px; font-size: 12.5px; font-weight: 600; line-height: 23px; color: var(--ink); } .mp-altro:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* grammi e % affiancati: stesse due colonne nel totale e nell'obiettivo, quindi le caselle stanno una sotto l'altra */
+.mp-due-numeri { display: grid; grid-template-columns: minmax(0, 1.07fr) minmax(0, 1fr); gap: 3px; } .mp .mp-due-numeri > :not(:only-child) { --g: 6px; --pc: 9px; } .mp-due-numeri > :only-child { grid-column: 1 / -1; } .mp .mp-due-numeri > :not(:only-child) input { padding-right: calc(var(--unita) + var(--u) + 1px); } .mp .mp-due-numeri > :not(:only-child) .mp-u { margin-left: 1px; font-size: 10px; } .mp-due-numeri :is(input, .mp-pct) { font-size: 13px; } .mp-due-numeri > :only-child input { font-size: 14px; }
+.mp-pct { padding-right: var(--unita); line-height: 26px; }
+.mp-due-numeri .is-lungo.is-pct input { padding-right: calc(var(--pc) + 2px) !important; font-size: 11px; letter-spacing: -.04em; } .mp .mp-due-numeri .is-lungo.is-pct .mp-u { right: 3px; }
+.mp-ob > * { height: 25px; } .mp .mp-ob > :is(th, td:not(:first-child)) { padding-top: 3px; vertical-align: top; } .mp .pt-ob input { height: 22px; font-size: 13px; } .mp .pt-ob input + .mp-u { line-height: 22px; } .mp .mp-ob .mt-btn { height: 22px; }
+.mp-dif > * { height: 29px; } .mp .mp-dif > * { vertical-align: top; line-height: 17px; } .mp thead :is(.mp-ob, .mp-dif) > th { padding-left: 0; padding-right: var(--fine); text-align: right; font-size: 13px; line-height: 22px; } .mp thead .mp-dif > th { line-height: 17px; } .mp :is(.mp-ob, .mp-dif) > th > span { float: right; } .mp-dif small { display: block; height: 17px; padding-right: var(--unita); font-size: 13px; font-weight: 600; line-height: 17px; } .mp-dif .pt-barra { height: 6px; margin-top: 1px; } .mp-dif .ph-check { line-height: 17px; }
+.mp-quota { display: flex; align-items: center; gap: 5px; } .mp-quota .pt-ob { width: 50px; }
+.mp .mp-ob > td:first-child { padding-bottom: 5px; vertical-align: bottom; white-space: nowrap; line-height: 0; } .mp-ob > :first-child button { display: inline-flex; align-items: center; gap: 3px; height: 25px; margin-right: 5px; padding: 0 8px; border: 1px solid var(--ink); border-radius: 99px; background: #fff; font-size: 12.5px; font-weight: 600; line-height: 1; color: var(--ink); } .mp-ob > :first-child button:hover { background: var(--ink); color: #fff; }
+/* la nota del paziente, sotto le tre righe */
+.mp .mp-nota > td { height: 28px; padding: 0; border-top: 1px solid var(--line); line-height: 0; }
+/* gli alimenti: sopra il primo e sotto l'ultimo c'è la stessa aria */
+.mp tbody:not(:empty)::before, .mp tbody:not(:empty)::after { content: ''; display: table-row; height: 4px; }
+.mp tbody td { height: 30px; } .mp tbody tr:not(.mp-alt) > :first-child { font-size: 13.5px; } .mp .fn { padding: 0; line-height: 15px; }
+.mp tbody td:last-child:not([colspan]) { line-height: 0; } .mp .mt-btn { display: inline-flex; align-items: center; justify-content: center; width: 23px; height: 25px; vertical-align: top; line-height: 1; } .mp .mt-yes { line-height: 1; }
+/* quanto pesa ogni alimento nel pasto: il numero in riga con gli altri, la barretta sotto */
+.mp .mp-parte { position: relative; } .mp-parte span { position: absolute; left: 4px; right: var(--fine); bottom: 3px; height: 3px; border-radius: 9px; background: rgba(18, 19, 23, .12); overflow: hidden; } .mp-parte i { display: block; height: 100%; background: var(--ink); }
+.mp .mp-alt td { height: 19px; font-size: 13px; line-height: 19px; } .mp .mp-alt td:first-child { padding-left: 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mp-alt span { color: var(--muted); } .mp .mp-alt .mt-btn { height: 19px; } .mp tbody td[colspan] { padding: 2px var(--lato) 4px; }
+.dg-formule { padding: 0 !important; width: 36px; justify-content: center; }
+/* spazio stretto: prima si stringono le misure della griglia, poi si fa una colonna sola */
+@container (max-width: 1340px) { .mp { --lato: 10px; --cella: 2px; --unita: 4px; --g: 6px; --kcal: 20px; --pc: 9px; font-size: 13px; } .mp-g { width: 54px; } .mp-q { width: 47px; } .mp-k { width: 64px; } .mp-n { width: 75px; } .mp-x { width: 47px; } .mp .mp-u { margin-left: 2px; font-size: 10px; } .mp input { padding-right: calc(var(--unita) + var(--u) + 1px); } .mp-due-numeri :is(input, .mp-pct), .mp .pt-ob input { font-size: 12.5px; } .mp-due-numeri > :only-child input { font-size: 13px; } .mp .mt-btn { width: 20px; } .mp-capo h3 { font-size: 15.5px; } .mp-capo small { font-size: 11px; } .mp-capo td > b { font-size: 13px; } .mp-altro { font-size: 12px; } .mp-ob > :first-child button { margin-right: 3px; padding: 0 5px; gap: 1px; font-size: 11.5px; letter-spacing: -.01em; } .mp :is(.mp-ob, .mp-dif) > th, .mp-capo th b, .mp-dif small { font-size: 12.5px; } .mp .mp-alt td:first-child { padding-left: 48px; } }
+@container (min-width: 1001px) and (max-width: 1240px) { .mp-ob > :first-child button { display: flex; height: 21px; margin: 2px 0 0; padding: 0 8px; gap: 3px; } .mp .fi { width: 22px; height: 22px; margin-right: 6px; } .mp .mp-alt td:first-child { padding-left: 38px; } }
+@container (max-width: 1180px) { .mp .fn > :first-child:not(:last-child) { display: none; } .mp .mp-alt td:first-child { padding-left: 20px; } }
+@container (min-width: 1001px) and (max-width: 1140px) { .mp-capo h3 { font-size: 14px; letter-spacing: -.01em; } .mp-capo th > div { gap: 5px; } .mp-capo .mp-quota { gap: 3px; font-size: 12px; } .mp-quota .pt-ob { width: 45px; } .mp-capo th b { font-size: 12px; } }
+@container (max-width: 1000px) { .mp-g { width: 64px; } .mp-q { width: 50px; } .mp-k { width: 76px; } .mp-n { width: 88px; } .mp-x { width: 56px; } .mp-due { grid-template-columns: minmax(0, 1fr); } }
+
+/* Vetro: nella dieta un colore solo, pieno. Lo sfondo di vetro resta */
+html[data-look='vetro'] body:has(.dg-menu) { --accent: var(--ink); }
+html[data-look='vetro'] body:has(.dg-menu) .vw-next.vw-next.vw-next:not(:disabled) { background: var(--ink) !important; border-color: var(--ink) !important; box-shadow: none !important; }
+
+/* la tabella del look «Nuovo» */
+.nv-ob > * { font-weight: 400; } .nv-ob .pt-ob input { width: 100% !important; min-width: 0; height: 22px !important; padding: 0 10px 0 0 !important; font-size: 13px; } .nv-ob .pt-ob.is-pct input { padding-right: 12px !important; } .nv-ob .pt-ob input + .mp-u { right: 3px; line-height: 23px; font-size: 9.5px; } .nv-ob .pt-ob { position: relative; display: inline-block; width: 52px; } .nv-ob .mp-due-numeri { grid-template-columns: 1fr; width: 56px; margin-left: auto; } .nv-ob td .pt-ob { width: 100%; } .nv-ob input { width: 100%; border: 1px solid var(--line); border-radius: 7px; background: #fff; text-align: right; } .nv-ob .mp-u { position: absolute; top: 0; font-style: normal; color: var(--muted); pointer-events: none; } .nv-ob td:nth-child(5) .pt-ob input { padding-right: 25px !important; }

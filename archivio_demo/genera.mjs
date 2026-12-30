@@ -215,9 +215,9 @@ const allenamento = {
     attiva: 'sch-2',
     massimali: { 'panca piana bilanciere': { name: 'Panca piana bilanciere', kg: 95, date: '2026-09-20', method: 'Epley' }, squat: { name: 'Squat', kg: 120, date: '2026-09-20', method: 'Epley' }, 'stacco da terra': { name: 'Stacco da terra', kg: 140, date: '2026-09-20', method: 'Epley' } },
     schede: [
-        { id: 'sch-2', titolo: 'Mesociclo 2 - Forza e ricomposizione', cliente: 'Pino Citosi', obiettivo: 'Ricomposizione corporea', tipo: 'Palestra', livello: 'Intermedio', extraMin: 10, data: '2026-10-06',
+        { id: 'sch-2', titolo: 'Mesociclo 2 - Forza e ricomposizione', cliente: 'Pino Citosi', obiettivo: 'Ricomposizione corporea', tipo: 'ipertrofia', livello: 'intermedio', stato: 'active', extraMin: 10, data: '2026-10-06',
           weeks: [week('Settimana 1', 1, 0), week('Settimana 2', 2, 2.5), week('Settimana 3', 3, 5), week('Settimana 4 (scarico)', 4, 0, 'deload')] },
-        { id: 'sch-1', titolo: 'Mesociclo 1 - Ripresa', cliente: 'Pino Citosi', obiettivo: "Dimagrimento e ripresa dell'attività", tipo: 'Palestra', livello: 'Principiante', extraMin: 10, data: '2026-02-10',
+        { id: 'sch-1', titolo: 'Mesociclo 1 - Ripresa', cliente: 'Pino Citosi', obiettivo: "Dimagrimento e ripresa dell'attività", tipo: 'ipertrofia', livello: 'principiante', stato: 'delivery', extraMin: 10, data: '2026-02-10',
           weeks: [week('Settimana 1', 1, -15), week('Settimana 2', 2, -12.5)] },
     ],
 };

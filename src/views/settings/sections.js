@@ -44,7 +44,7 @@ export const GROUPS = [
         label: 'URBIOS',
         items: [
             { id: 'cita', label: 'Come citarci', sub: 'Per tesi e pubblicazioni', icon: 'quote', Component: CiteTab },
-            { id: 'info', label: 'Info', sub: 'Versione, team e manifesto', icon: 'info', Component: InfoTab },
+            { id: 'info', label: 'Info', sub: 'Versione e team', icon: 'info', Component: InfoTab },
         ],
     },
 ];

@@ -20,6 +20,7 @@ import { GeneralSection } from './sections/GeneralSection';
 import { ClinicalAnamnesis } from '../../components/patient/info/ClinicalAnamnesis';
 import { buildSections, modeFor, carryOver } from './data/visitSections';
 import { VisitLog } from './layout/VisitLog';
+import { setAttiva, setStatoScheda } from '../../components/patient/training/logic/trainingModel';
 import { isIndependent, makeIndependentVisit } from '../../components/patient/diet/guided/guidedLogic';
 import { VisitStart } from './layout/VisitStart';
 import { PlansWorkspace } from './layout/PlansWorkspace';
@@ -34,7 +35,7 @@ import { measureLabel } from '../../components/patient/measureLabels';
 import { ask, avvisa } from '../../components/ui/ask';
 import { SexMissing } from '../../components/ui/SexMissing';
 
-export const NewVisitView = ({ patient, visitDraft, updateDraft, handleFinalizeVisit, updatePatientInfo, configA, setConfigA, configB, setConfigB, db, onUpdateDb, onDone, initialMode, initialVisitId, updateDraftMany, onAi }) => {
+export const NewVisitView = ({ patient, visitDraft, updateDraft, handleFinalizeVisit, updatePatientInfo, configA, setConfigA, configB, setConfigB, db, onUpdateDb, onDone, initialMode, initialVisitId, updateDraftMany, onAi, versoSospesi }) => {
     const telefono = useCompact(639);
     const printCenter = usePrintCenter();
     const [showAnalisi, setShowAnalisi] = useState(false);
@@ -290,6 +291,7 @@ export const NewVisitView = ({ patient, visitDraft, updateDraft, handleFinalizeV
                 onAi={onAi}
                 log={
                     <VisitLog
+                        inVista={versoSospesi}
                         visits={patient.visite}
                         draftAt={patient.bozzaAt}
                         onResumeDiet={(id) => {
@@ -300,6 +302,15 @@ export const NewVisitView = ({ patient, visitDraft, updateDraft, handleFinalizeV
                             setInPlans(true);
                         }}
                         onDropDiet={(id) => onUpdateDb((prev) => ({ ...prev, pazienti: prev.pazienti.map((p) => (p.id !== patient.id ? p : { ...p, visite: p.visite.map((v) => (v.id === id ? { ...v, dietStatus: 'todo' } : v)) })) }))}
+                        schede={patient.allenamento?.schede}
+                        onResumeTraining={(id) => {
+                            onUpdateDb((prev) => setAttiva(prev, patient.id, id));
+                            const m = modeFor('training', patient);
+                            setPath({ mode: m, rilievi: m.rilievi, plans: m.plans });
+                            setPlan('training');
+                            setInPlans(true);
+                        }}
+                        onDropTraining={(id) => onUpdateDb((prev) => setStatoScheda(prev, patient.id, id, 'todo'))}
                         draft={visitDraft}
                         onDiscard={() => updateDraftMany(Object.fromEntries(Object.keys(visitDraft).map((k) => [k, ''])))}
                         onResume={() => {

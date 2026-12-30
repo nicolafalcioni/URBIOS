@@ -1,15 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Icon, Firma, Sheet } from './bits.jsx';
+import { Icon } from './bits.jsx';
 import { Titolo } from './mondo/pezzi.jsx';
 import { Palco, useMondo } from './mondo/Mondo.jsx';
 import { liquido, sferaGiorno, LIME, LIMA2 } from './mondo/forme.js';
 import { LATTE } from './mondo/figure/base.js';
 import { tazza, ciotola, mela, luna, inApp } from './mondo/figure/index.js';
 import { tipoPasto } from './Disegni.jsx';
-import { arr, mealKey, ymd, dietDayToday, toolsOf, pastiDelGiorno, vociPasto, vociBase, togliPasto, kcalVoce } from './logic.js';
+import { arr, mealKey, ymd, dietDayToday, toolsOf, pastiDelGiorno, vociPasto, vociBase, togliPasto, kcalVoce, presenti } from './logic.js';
 import { shopItems, Qualita } from './Tools.jsx';
 import { Giorni, Indicazioni, haIndicazioni } from './Nutrition.jsx';
+import { Marchio, ScegliGiorno, Testata } from './Testata.jsx';
 import './analisi.css';
 import './pasti.css';
 
@@ -35,7 +36,7 @@ export const Pasti = ({ rt, onMeal, onExtra, onTutta, onSpesa, onRicevi }) => {
     const di = Math.max(0, Math.min(giorni.length - 1, meta ? dietDayToday(log, id, giorni, date) : 0)), pasti = arr(giorni[di] && giorni[di].pasti);
     const segni = pastiDelGiorno(log, id, giorni, di, date), finita = segni.length > 0 && segni.every(Boolean);
     const daFare = (s) => { const k = s.findIndex((x) => !x); return k < 0 ? null : k; };   // null = tutto fatto
-    const [scelto, setScelto] = useState(() => daFare(segni)), [foglio, setFoglio] = useState('');   // foglio: 'giorno' | 'registrati' | 'indicazioni' | 'qualita'
+    const [scelto, setScelto] = useState(() => daFare(segni)), [foglio, setFoglio] = useState('');   // foglio: 'registrati' | 'indicazioni' | 'qualita'
     const [avviso, setAvviso] = useState(null);   // { testo, via }: cosa è appena successo, con «Annulla»
     const [festa, setFesta] = useState(0);   // il finale: 0 = no, 1 = scoppia l'ultima figura, poi le altre una per volta
     const mondo = useMondo(), ora = useRef(null), parte = useRef(null), ultima = useRef(null);
@@ -75,21 +76,12 @@ export const Pasti = ({ rt, onMeal, onExtra, onTutta, onSpesa, onRicevi }) => {
     const qualita = <button type="button" aria-haspopup="dialog" onClick={() => setFoglio('qualita')}>Qualità</button>;
     const cambiaGiorno = (n) => { setFoglio(''); setFesta(0); setAvviso(null); setScelto(daFare(pastiDelGiorno(log, id, giorni, n, date))); rt.log.update((l) => { toolsOf(l).dietDay = { date: ymd(), docId: id, d: n }; }); };
     const tondo = (icona, nome, quale) => <button type="button" className="ps-tondo" aria-label={nome} aria-haspopup="dialog" onClick={() => setFoglio(quale)}><Icon name={icona} size={22} /></button>;
-    // sotto al titolo: a sinistra i giorni registrati, in mezzo il giorno che si segue, a destra le indicazioni
-    const pillola = meta && <div className="ps-giorno">
-        {tondo('calendar', 'I tuoi giorni', 'registrati')}
-        {giorni.length > 1 ? <button type="button" className="mo-pillola" aria-haspopup="dialog" aria-label={'Giorno di dieta: ' + giorni[di].titolo + '. Tocca per cambiare'} onClick={() => setFoglio('giorno')}><span>{giorni[di].titolo}</span><Icon name="chev" size={16} /></button> : null}
-        {haIndicazioni(doc.body) ? tondo('info', 'Indicazioni', 'indicazioni') : giorni.length > 1 ? <span className="ps-tondo" aria-hidden="true" /> : null}
-    </div>;
-    const fogli = foglio === 'registrati' ? <Giorni rt={rt} cur={id} di={di} onMeal={onMeal} onClose={() => setFoglio('')} /> : foglio === 'indicazioni' ? <Indicazioni body={doc.body} onClose={() => setFoglio('')} /> : foglio === 'qualita' ? createPortal(<Qualita onClose={() => setFoglio('')} />, document.body) : foglio === 'giorno' && createPortal(
-        <Sheet title="Che giorno segui oggi?" onClose={() => setFoglio('')}>
-            <div className="ana-scegli ps-giorni">{giorni.map((g, k) => <button key={k} type="button" aria-pressed={k === di} onClick={() => cambiaGiorno(k)}><span>{g.titolo}</span>{k === di ? <Icon name="check" size={22} /> : null}</button>)}</div>
-        </Sheet>, document.body);
+    const testata = <Testata prima={<Marchio nome={giorni.length < 2} />} dopo={meta ? <>{tondo('calendar', 'I tuoi giorni', 'registrati')}{haIndicazioni(doc.body) ? tondo('info', 'Indicazioni', 'indicazioni') : null}</> : null}><ScegliGiorno giorni={giorni} di={di} onScegli={cambiaGiorno} /></Testata>;
+    const fogli = foglio === 'registrati' ? <Giorni rt={rt} cur={id} di={di} onMeal={onMeal} onClose={() => setFoglio('')} /> : foglio === 'indicazioni' ? <Indicazioni body={doc.body} onClose={() => setFoglio('')} /> : foglio === 'qualita' ? createPortal(<Qualita onClose={() => setFoglio('')} />, document.body) : null;
     if (!pasti.length) return (
         <div className="mo mo-pasti">
-            <Firma />
+            {testata}
             <Titolo t="Pasti" sotto={meta ? 'Nessun pasto oggi' : 'In attesa della dieta'} />
-            {pillola}
             <Palco {...MELA} />
             <div className="mo-basso">{meta ? <div className="vp-voci"><button type="button" onClick={onTutta}>Dieta</button>{spesa}{qualita}</div> : onRicevi && <button type="button" className="ag-cta" onClick={onRicevi}>Ricevi il tuo piano</button>}</div>
             {fogli}
@@ -97,7 +89,7 @@ export const Pasti = ({ rt, onMeal, onExtra, onTutta, onSpesa, onRicevi }) => {
     );
 
     const meal = pasti[i], segno = segni[i], suo = segno && arr(giorni[segno.d].pasti)[segno.m];
-    const piatto = segno ? (arr(segno.rec.list).length ? segno.rec.list : vociBase(suo, tl)) : vociPasto(log, mealKey(id, di, i, date), meal);
+    const piatto = presenti(segno ? (arr(segno.rec.list).length ? segno.rec.list : vociBase(suo, tl)) : vociPasto(log, mealKey(id, di, i, date), meal));
     const forma = festa === 1 ? ultima.current : festa ? figure[festa - 2] : fine ? PIENA : segno ? fatta(formaDi(meal)) : formaDi(meal);
     const estremo = pasti.length - (finita ? 0 : 1);
     const scegli = (k) => { setFesta(0); setScelto(k >= pasti.length ? null : k); };
@@ -113,13 +105,12 @@ export const Pasti = ({ rt, onMeal, onExtra, onTutta, onSpesa, onRicevi }) => {
     };
     return (
         <div className="mo mo-pasti" {...lato}>
-            <Firma />
+            {testata}
             <div className="vp-sett">
                 {pasti.length > 1 ? freccia(-1, 'Pasto prima') : null}
                 <Titolo t={fine ? 'Tutto fatto' : meal.nome} sotto={fine ? 'A domani' : quanto} />
                 {pasti.length > 1 ? freccia(1, 'Pasto dopo') : null}
             </div>
-            {pillola}
             <div className="ps-scena"><Palco {...forma} etichetta={fine ? PIENA.etichetta : meal.nome} /></div>
             <div className="vp-basso">
                 {pasti.length > 1 ? <div className="ps-punti" role="img" aria-label={`Pasto ${Math.min(qui + 1, pasti.length)} di ${pasti.length}, ${segni.filter(Boolean).length} fatti`}>{pasti.map((_, k) => <i key={k} className={(k === qui ? 'on ' : '') + (segni[k] ? 'fatto' : '')} />)}</div> : null}

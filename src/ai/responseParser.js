@@ -76,25 +76,27 @@ const coerce = (f, raw) => {
     return t ? { value: t } : { skip: true };
 };
 
+// Il blocco JSON di una risposta incollata → { obj } oppure { errore }
+export const leggiJson = (raw) => {
+    const jsonText = extractJson(raw);
+    if (!jsonText) return { errore: 'Non trovo nessun JSON nel testo incollato. Copia la risposta intera dell’AI, dal primo all’ultimo carattere.' };
+    try {
+        const obj = parseLoose(jsonText);
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) return { obj };
+        return { errore: 'La risposta non ha il formato URBIOS AI.' };
+    } catch {
+        return { errore: 'Il JSON è incompleto o malformato (spesso la risposta è stata tagliata). Chiedi all’AI di ripeterla per intero e incolla di nuovo.' };
+    }
+};
+
 // Ritorna { ok, fatal, changes, notes, aiNotes, ignored }
 //  changes: [{ id, scope, key, label, group, unit, old, new, kind:'new'|'update'|'same', warn, selected }]
 export const parseAiResponse = (raw, { patient, visitDraft, db, requestId, foodDB, exerciseDB }) => {
     const res = { ok: false, fatal: null, changes: [], notes: [], aiNotes: [], ignored: [], diet: null, training: null, recipe: null };
 
-    const jsonText = extractJson(raw);
-    if (!jsonText) {
-        res.fatal = 'Non trovo nessun JSON nel testo incollato. Copia la risposta intera dell’AI, dal primo all’ultimo carattere.';
-        return res;
-    }
-    let obj;
-    try {
-        obj = parseLoose(jsonText);
-    } catch {
-        res.fatal = 'Il JSON è incompleto o malformato (spesso la risposta è stata tagliata). Chiedi all’AI di ripeterla per intero e incolla di nuovo.';
-        return res;
-    }
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-        res.fatal = 'La risposta non ha il formato URBIOS AI.';
+    const { obj, errore } = leggiJson(raw);
+    if (errore) {
+        res.fatal = errore;
         return res;
     }
     if (obj.format !== FORMAT_NAME) {

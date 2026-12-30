@@ -1,8 +1,10 @@
 // Pasti e dieta: segnare, annullare, cambiare giorno di dieta, i cambi non segnati, quanto è piena la sfera, gli allergeni.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { riepilogo, mealKey, pastoSegnato, pastiDelGiorno, vociPasto, metti, bozza, togliPasto, grammiAlPosto, pienezza, nextMeal, toolsOf, dietDayToday } from '../ui/logic.js';
+import { riepilogo, mealKey, pastoSegnato, pastiDelGiorno, vociPasto, metti, bozza, togliPasto, grammiAlPosto, pienezza, nextMeal, toolsOf, dietDayToday, tolta, presenti, notaTolta, esceDa, nomeGiorno, ritoccata, kcalVoce } from '../ui/logic.js';
 import { allergeni, punteggi } from '../foodlookup.js';
+import { raccogli, applica } from '../diario.js';
+import { perPasto } from '../../connect/scambio/letture.js';
 
 const OGGI = '2026-12-25', v = (n, g, kcal) => ({ n, g, kcal });
 const giorni = [
@@ -89,4 +91,40 @@ test('il giorno di dieta di oggi si sceglie da solo dal nome', () => {
     assert.equal(di(['Giorno allenamento', 'Giorno riposo'], MER), 0);
     assert.equal(di(Array.from({ length: 7 }, (_, i) => 'Giorno ' + (i + 1)), MER), 2);
     assert.equal(di(['Marmellata', 'Riposo'], '2026-11-10'), 0);
+});
+
+test('un alimento tolto resta nel piano a zero: non conta, si rimette, e il pasto si riapre com\'era', () => {
+    const l = diario(), k = mealKey('d1', 0, 0, OGGI), pasto = giorni[0].pasti[0], lista = vociPasto(l, k, pasto).map((e, i) => (i ? e : { ...e, g: 0 }));
+    assert.deepEqual(lista.map(tolta), [true, false]);
+    assert.deepEqual(presenti(lista).map((e) => e.n), ['Noci']);
+    assert.equal(lista.reduce((t, e) => t + kcalVoce(e), 0), 130);
+    assert.ok(ritoccata(lista));
+    bozza(l, k, lista); assert.deepEqual(vociPasto(l, k, pasto), lista, 'chiuso senza confermare, il cambio resta');
+    metti(l, k, lista); assert.equal(l.meals[k].kcal, 130); assert.equal(l.meals[k].list.length, 2, 'le voci restano abbinate al piano');
+    togliPasto(l, k); assert.ok(tolta(vociPasto(l, k, pasto)[0]));
+    assert.equal(tolta({ n: 'Gelato', g: 0, p: null, kcal: 0 }), false, 'un\'aggiunta non è una voce del piano');
+    assert.equal(tolta({ n: 'X', g: 0, p: 0 }), false);
+});
+test('il motivo diventa una nota sul pasto; senza motivo nessuna nota; mai troppo lunga', () => {
+    assert.deepEqual(notaTolta('Colazione', 'Noci', '  mi  danno\nfastidio '), { tipo: 'pasto', su: 'Colazione', testo: 'Ho tolto Noci: mi danno fastidio' });
+    ['', '   ', null, undefined].forEach((x) => assert.equal(notaTolta('Colazione', 'Noci', x), null));
+    assert.equal(notaTolta('Cena', 'N'.repeat(200), 'x'.repeat(900)).testo.length, 300);
+});
+test('quello che parte per il professionista dice cosa è stato tolto, e torna uguale su un altro telefono', () => {
+    const l = diario(), k = mealKey('d1', 0, 0, OGGI); metti(l, k, vociPasto(l, k, giorni[0].pasti[0]).map((e, i) => (i ? e : { ...e, g: 0 })));
+    toolsOf(l).notePiano = [{ id: 'n1', il: Date.parse(OGGI + 'T12:00'), ...notaTolta('Colazione', 'Pancake', 'è troppo') }];
+    const d = raccogli({ log: l, documento: () => ({ body: { giorni } }), cosa: { pasti: true, note: true } });
+    assert.deepEqual([d.pasti[0].voci[0].g, d.pasti[0].voci[0].p, d.pasti[0].voci[1].p], [0, 120, undefined]);
+    assert.equal(d.note[0].testo, 'Ho tolto Pancake: è troppo');
+    const visto = [...perPasto({ pasti: d.pasti, note: d.note }).values()].find((x) => x.nome === 'Colazione');
+    assert.deepEqual(visto.sostituzioni, [{ da: 'Pancake', a: 'tolto', data: OGGI }]);
+    const altro = diario(); applica(altro, { allenamenti: [], extra: [], pesi: [], note: [], ...d });
+    assert.ok(tolta(altro.meals[k].list[0])); assert.equal(altro.meals[k].kcal, 130);
+});
+test('strisciare: serve un terzo della riga o un colpo deciso, e solo verso sinistra', () => {
+    assert.ok(esceDa(-130, 340)); assert.ok(esceDa(-50, 340, -0.8));
+    [[-60, 340], [-20, 340, -2], [200, 340, 3], [0, 340], [-60, 340, 0.9]].forEach((x) => assert.equal(esceDa(...x), false));
+});
+test('nomi dei giorni in cima', () => {
+    assert.deepEqual(['Giorno riposo', 'Lunedì', 'Giorno 3', ' giorno Allenamento gambe', '', undefined].map(nomeGiorno), ['Riposo', 'Lunedì', 'Giorno 3', 'Allenamento gambe', '', undefined]);
 });

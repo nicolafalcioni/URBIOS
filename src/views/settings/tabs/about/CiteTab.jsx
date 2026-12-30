@@ -1,17 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { Page, Group, Btn } from '../../ui/kit';
 import { copyText, selectNode } from '../../ui/clipboard';
+import { CITAZIONE } from '../../../../brand/chiSiamo';
 
 // "Come citarci": URBIOS è gratuito; a chi lo usa per tesi e pubblicazioni chiediamo di citarlo (APA 7 e BibTeX)
-const TITLE = "URBIOS: Software per la gestione clinico-nutrizionale e la prescrizione dell'esercizio fisico";
-const APA = `Falcioni, N., Berardi, I., & Bellanova, N. (2026). ${TITLE} (Versione 1.0) [Computer software].`;
-const BIB = `@software{urbios2026,
-  author  = {Falcioni, Nicola and Berardi, Ilaria and Bellanova, Nicole},
-  title   = {${TITLE}},
-  year    = {2026},
-  version = {1.0},
-  note    = {Computer software}
-}`;
+const [prima, opera, dopo] = CITAZIONE.apa;
 
 const Citation = ({ label, children, text, k, state, onCopy, mono }) => {
     const ref = useRef(null);
@@ -47,14 +40,14 @@ export const CiteTab = () => {
             title="Come citare URBIOS"
             intro="URBIOS è gratuito e lo resterà. Se lo usi per una tesi, una pubblicazione, un poster o un lavoro di ricerca, citalo: è il modo più semplice per sostenere il progetto e permetterci di continuare a migliorarlo."
         >
-            <Citation label="APA 7" k="apa" text={APA} state={state} onCopy={onCopy}>
-                Falcioni, N., Berardi, I., &amp; Bellanova, N. (2026). <i>{TITLE}</i> (Versione 1.0) [Computer software].
+            <Citation label="APA 7" k="apa" text={prima + opera + dopo} state={state} onCopy={onCopy}>
+                {prima}<i>{opera}</i>{dopo}
             </Citation>
-            <Citation label="BibTeX · LaTeX, Zotero, Mendeley" k="bib" text={BIB} state={state} onCopy={onCopy} mono>
-                {BIB}
+            <Citation label="BibTeX · LaTeX, Zotero, Mendeley" k="bib" text={CITAZIONE.bibtex} state={state} onCopy={onCopy} mono>
+                {CITAZIONE.bibtex}
             </Citation>
             <p className="st-hint mt-5">
-                Nel testo puoi scrivere, per esempio: «I dati sono stati raccolti ed elaborati con URBIOS (Falcioni, Berardi &amp; Bellanova, 2026)». Grazie!
+                Nel testo puoi scrivere, per esempio: «I dati sono stati raccolti ed elaborati con URBIOS {CITAZIONE.nelTesto}». Grazie!
             </p>
         </Page>
     );

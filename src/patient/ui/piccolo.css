@@ -1,0 +1,38 @@
+/* ===== Telefoni piccoli (classe `piccolo`, messa da ../piccolo.js): righe basse, tasti misurati, una riga sola in cima. ===== */
+html.piccolo { --pa-dock: 78px; }
+html.piccolo body .pt-dock.pt-dock { bottom: 10px; height: 58px; } html.piccolo body .pt-dock.pt-dock button { width: 42px; height: 42px; }
+/* la firma resta in Oggi: nelle altre schermate il posto serve al contenuto */
+.piccolo .mo:is(.vp, .sp, .sc, .ana) > .mo-firma { display: none; }
+.piccolo .mo.sc > .pf-firma:first-child + :is(.sc-h, .sch-h) { margin-top: calc(var(--sat) + 6px); }
+.piccolo .mo-h h1 { font-size: 28px; } .piccolo .mo-h p { font-size: 14.5px; } .piccolo .sc-h { min-height: 46px; } .piccolo .sc-h h1 { font-size: 21px; } .piccolo .mo button.sc-indietro { width: 40px; height: 40px; }
+.piccolo body .mo .ag-cta.ag-cta { min-height: 52px; font-size: 18px; } .piccolo .mo .un-tasto.un-tasto { min-height: 0; height: 52px; font-size: 14px; } .piccolo .mo .vp-voci button { min-height: 40px; font-size: 15.5px; }
+
+/* Pasti: la riga in cima e la figura */
+.piccolo .tt { min-height: 40px; } .piccolo .mo button.tt-giorno { height: 40px; font-size: 16px; } .piccolo .mo .ps-tondo { width: 40px; height: 40px; } .piccolo .ps-punti { margin-bottom: 9px; } .piccolo .ps-giorni button { min-height: 44px; }
+
+/* Dieta: i pasti in una riga bassa, poi l'elenco */
+.piccolo .mo.dt .sc-scelte { padding: 2px 14px 4px; } .piccolo .mo.dt .sc-scelte button { min-height: 36px; padding: 0 14px; font-size: 14.5px; }
+.piccolo .dt .dt-bolle { padding-top: 6px; } .piccolo .dt .dt-bolle i { width: 38px; height: 38px; } .piccolo .dt .dt-bolle svg { width: 22px; height: 22px; } .piccolo .dt .dt-bolle b { font-size: 12.5px; } .piccolo .dt .dt-piatto { padding-top: 8px; }
+html.piccolo:not([data-look='retro']) body .dt .dt-cibo li { min-height: 42px; padding: 3px 0; } .piccolo .dt .dt-cibo { padding: 0 20px; } .piccolo .dt .dt-cibo .ci { width: 30px; height: 30px; }
+.piccolo .dt .dt-cibo span { display: block; font-size: 15.5px; line-height: 1.25; } .piccolo .dt .dt-cibo b { font-size: 17px; } .piccolo .mo.dt button.dt-i { width: 34px; height: 36px; }
+/* le alternative di seguito, non una per riga */
+.piccolo .dt .dt-cibo small, .piccolo .ps-voce small { font-size: 13px; font-weight: 500; line-height: 1.3; } .piccolo .dt .dt-cibo small { display: inline; } .piccolo .dt .dt-cibo small:first-of-type::before { content: ""; display: block; } .piccolo .dt .dt-cibo small + small::before { content: "\00a0· "; }
+
+/* il pasto aperto: una riga per alimento */
+html.piccolo:not([data-kb]) body .pt-dsheet.ps-foglio.ps-foglio { max-height: calc(100dvh - max(20px, var(--sat) + 12px)); } html.piccolo body .pt-dsheet.ps-foglio.ps-foglio.ps-foglio { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+html.piccolo body .ps-foglio.ps-foglio.ps-foglio > header { padding-bottom: 6px; } html.piccolo body .ps-foglio.ps-foglio.ps-foglio > header b { font-size: 20px; } .piccolo .ps-sotto { margin: -8px 0 4px; font-size: 14px; }
+.piccolo .ps-foglio .ps-voce { min-height: 46px; padding: 5px 0; } .piccolo .ps-voce .ci { width: 30px; height: 30px; } .piccolo .ps-voce > span { display: block; } .piccolo .ps-voce b { display: block; font-size: 15.5px; } .piccolo .ps-voce > span small { display: inline; } .piccolo .ps-voce > span small:not(:last-of-type)::after { content: " · "; }
+.piccolo .ps-foglio .ps-voce > span button { display: inline; min-height: 0; margin: 0; padding: 4px 8px 4px 0; font-size: 13.5px; }
+.piccolo .ps-foglio .ps-gr { width: 108px; height: 38px; } .piccolo .ps-foglio .ps-gr button, .piccolo .ps-gr > i { width: 32px; height: 38px; } .piccolo .ps-foglio .ps-gr b { font-size: 16px; } .piccolo .ps-foglio .ps-voce .ps-i { width: 32px; height: 38px; }
+.piccolo .ps-foglio :is(.ps-cta, .ps-fine .ps-notina) { min-height: 50px; font-size: 16px; } .piccolo .ps-foglio .ps-fine .ps-cta { font-size: 17.5px; } .piccolo .ps-foglio .ps-fine .ps-piu { width: 50px; height: 50px; }
+.piccolo .ps-foglio .ps-esiti button { min-height: 46px; padding: 5px 2px; } .piccolo .ps-foglio .ps-esiti b { font-size: 15.5px; }
+
+/* Spesa */
+.piccolo .mo.sp .sp-riga { min-height: 0; } .piccolo .mo.sp .sp-riga :is(button, .sp-presa) { min-height: 42px; padding-block: 3px; } .piccolo .mo.sp .sp-riga b { font-size: 15.5px; } .piccolo .mo.sp .sp-riga small { font-size: 13px; } .piccolo .mo.sp .sp-riga .ci { width: 28px; height: 28px; }
+.piccolo body .mo.sp .sp-reparto { margin-top: 10px; } .piccolo .mo.sp .sp-altro { min-height: 46px; } html.piccolo body .mo.sp .sp-altro input { height: 42px; font-size: 16px; }
+
+/* scheda: gli esercizi del giorno insieme */
+.piccolo .mo .sch-es button.sch-r { padding: 5px 0; gap: 10px; } .piccolo .sch-volte strong { font-size: 21px; } .piccolo .sch-volte small { font-size: 14px; }
+.piccolo .pt-dock .pt-dock-t.pt-dock-t { top: 50%; margin-top: -24px; }
+/* la scritta è bassa, il punto da toccare no */
+.piccolo .ps-foglio .ps-voce > span button { position: relative; } .piccolo .ps-foglio .ps-voce > span button::after { content: ""; position: absolute; inset: -8px -10px; }

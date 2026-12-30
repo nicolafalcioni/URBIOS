@@ -10,18 +10,24 @@ import { createPortal } from 'react-dom';
 import { useCompact } from '../../../../hooks/useCompact';
 import { ActionSheet } from '../../../mobile/MobileChrome';
 import { MenuTable } from './MenuTable';
-import { PuntoPasto, SegnoPasto } from '../../shared/Segni';
+import { NotaPasto, PuntoPasto } from '../../shared/Segni';
+import { chiave } from '../../shared/datiPaziente';
 import { FoodPicker } from './FoodPicker';
 import { PortionAmount } from './PortionAmount';
 import { SubsModal } from './SubsModal';
 import { DayCharts, DayTop } from './DayCharts';
 import { GrammiSheet } from './GrammiSheet';
+import { FormuleSheet } from './FormuleSheet';
+import { Anello, Barra, COLORE, EsitoTotali, RigaTotali, CampoObiettivo, quantoManca, stato } from './PastoTotali';
+import { fuoriObiettivo, grammiPer, partiDelPasto, percentualiMacro, scriviTotale } from '../logic/macroPasto';
+import { daMostrare, macroOvunque, obiettiviPasti, oltreIlGiorno, scriviObiettivo, togliMacro } from '../logic/obiettiviPasti';
+import { ripartizioneDi, ripartizioneOvunque, salvaRipartizione } from '../logic/ripartizione';
 import { SaveMealModal } from './SaveMealModal';
-import { dayTarget, dayTypeOf, distFor, addFood, addItems, removeMeal, swapSub, dayStatus, dayTotals, duplicateDay, macroGrams, mealKcal, newDay, removeItem, setGrams, withGrams } from './guidedLogic';
+import { dayTarget, dayTypeOf, addFood, addItems, removeMeal, swapSub, dayStatus, dayTotals, duplicateDay, macroGrams, mealKcal, newDay, dayLaf, removeItem, setGrams, withGrams } from './guidedLogic';
 
 // Passo 2 — Menù: giorni, pasti e alimenti si modificano sul posto. In alto, sempre visibile, l'andamento rispetto all'obiettivo.
 
-const Bar = ({ label, value, target, unit, color }) => {
+const Bar = ({ label, value, target, unit, color, pct: quota, goal }) => {
     const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0;
     const over = target > 0 && value > target * 1.08;
     return (
@@ -36,6 +42,7 @@ const Bar = ({ label, value, target, unit, color }) => {
             <div className="dg-bar">
                 <i style={{ width: `${pct}%`, background: over ? '#C2413A' : color }}></i>
             </div>
+            {quota >= 0 && <small className="block mt-1 text-[11.5px] text-[color:var(--muted)]">{quota}%{goal > 0 && ` su ${Math.round(goal)}%`}</small>}
         </div>
     );
 };
@@ -67,7 +74,7 @@ export const FoodSearch = ({ index, onPick, onClose }) => {
 };
 
 
-export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mealLibrary, setMealLibrary, onLaf, onFoods, onAnalysis, onActiveDay, onRecipe, onGoals, onNext }) => {
+export const MenuStep = ({ calcData, setCalcData, targets, dietDays, setDietDays, foodDB, mealLibrary, setMealLibrary, onLaf, onFoods, onAnalysis, onActiveDay, onRecipe, onGoals, onNext, barra }) => {
     const index = useMemo(() => buildIndex(foodDB), [foodDB]);
     const [dayIdx, setDayIdx] = useState(0);
     const [searching, setSearching] = useState(null); // id del pasto con la ricerca aperta
@@ -76,8 +83,10 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
     const [overId, setOverId] = useState(null);
     const [savedMeal, setSavedMeal] = useState(null);
     const riepilogo = useRef(null); // il riquadro dei totali: quando esce scorrendo i totali passano nella fascia in alto
+    const [formule, setFormule] = useState(false); // la finestra con le equazioni
     const [grammi, setGrammi] = useState(false); // il foglio «Sistema i grammi»
-    const [primaDi, setPrimaDi] = useState(null); // { id, pesi, fatti }: i grammi di prima, finché il giorno non cambia ancora
+    const [primaDi, setPrimaDi] = useState(null); // { id, pesi | obiettivi, fatti }: i grammi o gli obiettivi di prima, finché il giorno non cambia ancora
+    const [scritti, setScritti] = useState({}); // id del pasto → i totali scritti a mano, che restano mentre se ne scrivono altri
     const [saving, setSaving] = useState(null); // pasto di cui si sta scegliendo il nome per salvarlo
     const compact = useCompact(639);
     const nuovo = !!useContext(NavSlot);
@@ -103,13 +112,6 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
         return () => clearTimeout(t);
     }, [mealSheet, copying]);
     useEffect(() => free, []);
-    const [view, setView] = useState(() => localStorage.getItem('urbios_menu_view') || 'tabella');
-    const chooseView = (v) => {
-        setView(v);
-        localStorage.setItem('urbios_menu_view', v);
-    };
-    const table = (nuovo || view === 'tabella') && !compact; // in Nuovo c'è solo la tabella // sul telefono la tabella non ci sta
-
     const day = dietDays[Math.min(dayIdx, dietDays.length - 1)];
     // ogni giorno ha il suo obiettivo se gli è stato dato un tipo (riposo, lavoro...), altrimenti vale quello del piano
     const targetOf = (d) => dayTarget(d, targets);
@@ -164,29 +166,94 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
         );
     }
 
-    const tot = dayTotals(day);
+    const tot = dayTotals(day), ora = percentualiMacro(tot);
     const st = dayStatus(day, targetOf(day));
-    const budgetFor = (meal) => {
-        const d = distFor(calcData, day.type && day.targets ? day.type : undefined).find((x) => String(x.name).toLowerCase() === String(meal.title).toLowerCase());
-        return d && tdee ? Math.round((tdee * (Number(d.value) || 0)) / 100) : 0;
-    };
+    // gli obiettivi di tutti i pasti si ricavano insieme: cambiarne uno sposta gli altri
+    // la quota di ogni pasto è quella degli Obiettivi per questa giornata: scriverla qui o là è la stessa cosa
+    const ripartizione = ripartizioneDi(calcData, day);
+    const delGiorno = { meals: day.meals, kcal: tdee, macro: tg, dist: ripartizione };
+    const obiettivi = new Map(daMostrare(obiettiviPasti(delGiorno)).map((o) => [o.id, o]));
+    const attesoDi = (meal) => obiettivi.get(meal.id);
+    const budgetFor = (meal) => attesoDi(meal).kcal;
+    const suoiDi = (meal) => { const o = attesoDi(meal); return tdee && (o.suaQuota || o.suoiMacro) ? o : null; }; // solo se scritti a mano
     const update = (fn) => setDietDays((days) => fn(days));
     // «Sistema i grammi»: si propone quando il giorno è fuori obiettivo; dopo averlo usato, lo stesso posto rimette i grammi di prima
-    const pesiDi = (d) => JSON.stringify(d.meals.map((m) => m.items.map((i) => [i.id, String(i.weight)])));
+    const firma = (d, dist = ripartizione) => JSON.stringify([dist.map((x) => [x.name, x.value]), d.meals.map((m) => [m.macro || null, m.items.map((i) => [i.id, String(i.weight)])])]);
     const conGrammi = (pesi) => update((days) => days.map((d) => (d.id !== day.id ? d : { ...d, meals: d.meals.map((m) => ({ ...m, items: m.items.map((i) => (i.id in pesi && String(pesi[i.id]) !== String(i.weight) ? withGrams(i, pesi[i.id]) : i)) })) })));
-    const usaGrammi = (pesi) => {
+    const usaGrammi = (pesi, pasto) => {
         const prima = Object.fromEntries(day.meals.flatMap((m) => m.items.map((i) => [i.id, i.weight])));
-        setPrimaDi({ id: day.id, pesi: prima, fatti: pesiDi({ meals: day.meals.map((m) => ({ items: m.items.map((i) => ({ id: i.id, weight: pesi[i.id] ?? i.weight })) })) }) });
+        setPrimaDi({ id: day.id, pasto, pesi: prima, fatti: firma({ meals: day.meals.map((m) => ({ ...m, items: m.items.map((i) => ({ id: i.id, weight: pesi[i.id] ?? i.weight })) })) }) });
         conGrammi(pesi);
     };
-    const tastoGrammi = (cls) => {
-        if (primaDi?.id === day.id && primaDi.fatti === pesiDi(day)) return (
-            <button className={`dg-link ${cls}`} onClick={() => { conGrammi(primaDi.pesi); setPrimaDi(null); }}>
+    // finché i grammi sono quelli appena calcolati si può tornare indietro
+    const annullabile = primaDi?.id === day.id && primaDi.fatti === firma(day);
+    const annulla = () => {
+        if (primaDi.obiettivi) {
+            const { macro, comune, quote } = primaDi.obiettivi;
+            setCalcData((c) => ({ ...c, distribution: comune }));
+            update((days) => days.map(({ dist, ...d }) => ({ ...d, ...(quote[d.id] ? { dist: quote[d.id] } : !(d.id in quote) && dist && { dist }), meals: d.meals.map((m) => (m.id in macro ? { ...togliMacro([m], m.id)[0], ...(macro[m.id] && { macro: macro[m.id] }) } : m)) })));
+        } else conGrammi(primaDi.pesi);
+        setPrimaDi(null);
+    };
+    // Un numero dell'obiettivo: si ricalcolano tutti gli altri, di questo pasto e degli altri pasti. valore null: torna a seguire il giorno
+    const cambiaObiettivi = ({ calc = calcData, days }, pasto) => {
+        const obiettivi = { comune: calcData.distribution, quote: Object.fromEntries(dietDays.map((d) => [d.id, d.dist])), macro: Object.fromEntries(dietDays.flatMap((d) => d.meals.map((m) => [m.id, m.macro]))) };
+        setPrimaDi({ id: day.id, pasto, obiettivi, fatti: firma(days.find((d) => d.id === day.id), ripartizioneDi(calc, days.find((d) => d.id === day.id))) });
+        if (calc !== calcData) setCalcData((c) => ({ ...c, distribution: calc.distribution }));
+        setDietDays(days);
+    };
+    const scriviNellObiettivo = (meal, voce, valore) => {
+        const r = valore === null ? { meals: togliMacro(day.meals, meal.id), dist: ripartizione, limite: null } : scriviObiettivo({ ...delGiorno, id: meal.id, voce, valore });
+        if (!r) return undefined;
+        const cambiaQuote = r.dist !== ripartizione, conMacro = dietDays.map((d) => (d.id === day.id ? { ...d, meals: r.meals } : d));
+        const nuovi = cambiaQuote ? salvaRipartizione({ calc: calcData, days: conMacro, dayId: day.id, dist: r.dist }) : { days: conMacro };
+        const ora = { ...delGiorno, meals: r.meals, dist: r.dist };
+        const nome = { c: 'di carboidrati', p: 'di proteine', f: 'di grassi' }, oltre = oltreIlGiorno(ora)[0];
+        const testo = r.limite !== null
+            ? (nome[voce] ? `Con ${budgetFor(meal)} kcal si arriva al massimo a ${r.limite} g ${nome[voce]}: per averne di più alza le calorie.` : voce === 'kcal' ? `Il giorno è di ${r.limite} kcal: di più non si può.` : 'Il massimo è 100%.')
+            : oltre ? `Sommando i pasti si arriva a ${oltre.chiesti} g ${nome[oltre.k]}, il giorno ne prevede ${oltre.giorno}.`
+            : valore === null ? `${meal.title} segue di nuovo i macro del giorno.`
+            : cambiaQuote ? `Fatto, anche negli Obiettivi${single ? '' : ` di ${day.title}`}. Gli altri pasti si adattano.` : `Fatto. Gli altri pasti si adattano: il giorno resta di ${Math.round(tdee)} kcal.`;
+        const pasto = { id: meal.id, ok: r.limite === null && !oltre, testo };
+        // un numero impossibile non cambia niente: può essere un errore di battitura
+        if (r.limite !== null) return setPrimaDi({ id: day.id, pasto: { ...pasto, fermo: true }, pesi: {}, fatti: firma(day) });
+        return cambiaObiettivi(nuovi, { ...pasto, ...(!single && { giorni: { quote: cambiaQuote, macro: r.meals !== day.meals } }) });
+    };
+    const scriviNelPasto = (meal, k, valore) => {
+        const r = scriviTotale({ meal, k, valore, fissi: scritti[meal.id] });
+        const nome = { kcal: 'kcal', c: 'g di carboidrati', p: 'g di proteine', f: 'g di grassi' }[k];
+        const arriva = Math.round(r ? r.dopo[k] : dayTotals({ meals: [meal] })[k]);
+        // lontano dal numero scritto non si tocca niente: porzioni assurde non servono a nessuno
+        const cambia = r && Math.abs(r.dopo[k] - valore) <= valore * 0.06 && meal.items.some((i) => r.grammi[i.id] !== parseFloat(i.weight));
+        const testo = cambia ? (r.centrato ? 'Grammi ricalcolati.' : `Grammi ricalcolati: più vicino di ${arriva} ${nome} non si va.`) : `Questi alimenti non arrivano a ${Math.round(valore)} ${nome}${r ? `, al ${arriva < valore ? 'massimo' : 'minimo'} ${arriva}` : ''}. ${arriva < valore ? 'Aggiungine uno' : 'Togline uno'} o cambialo.`;
+        if (cambia) {
+            setScritti((s) => ({ ...s, [meal.id]: r.fissi }));
+            usaGrammi(r.grammi, { id: meal.id, ok: r.centrato, testo });
+        } else setPrimaDi({ id: day.id, pasto: { id: meal.id, ok: false, testo, fermo: true }, pesi: {}, fatti: firma(day) });
+    };
+    // lo stesso per un alimento solo: si scrive il suo valore e cambiano i suoi grammi
+    const scriviNelCibo = (meal, it, k, valore) => {
+        const r = grammiPer(it, k, valore);
+        if (!r) return;
+        if (r.troppi) setPrimaDi({ id: day.id, pasto: { id: meal.id, ok: false, testo: `Per arrivarci servirebbero ${r.grammi} g di ${it.name}: meglio un altro alimento.`, fermo: true }, pesi: {}, fatti: firma(day) });
+        else usaGrammi({ [it.id]: r.grammi }, { id: meal.id, ok: true, testo: `${it.name}: ora ${r.grammi} g.` });
+    };
+    const inTutti = ({ quote, macro }, meal) => {
+        const x = quote ? ripartizioneOvunque({ calc: calcData, days: dietDays, dayId: day.id }) : { days: dietDays };
+        cambiaObiettivi({ ...x, days: macro ? macroOvunque(x.days, day.id) : x.days }, { id: meal.id, ok: true, testo: `${quote ? 'Le stesse quote' : 'Gli stessi macro'} in tutti i giorni.` });
+    };
+    const esitoDi = (meal) => (annullabile && primaDi.pasto?.id === meal.id ? { ...primaDi.pasto, ovunque: primaDi.pasto.giorni && (() => inTutti(primaDi.pasto.giorni, meal)) } : null);
+    const onAnnulla = primaDi?.pasto?.fermo ? undefined : annulla;
+    const tastoGrammi = (cls = 'dg-link') => {
+        if (annullabile && !primaDi.pasto) return (
+            <button className={cls} onClick={annulla}>
                 <i className="ph ph-arrow-counter-clockwise"></i> Rimetti i grammi di prima
             </button>
         );
-        return st.id === 'off' && tot.kcal > 0 ? (
-            <button className={`dg-link ${cls}`} onClick={() => setGrammi(true)}>
+        // anche quando il giorno torna, se un pasto con un obiettivo scritto a mano non lo raggiunge
+        const pastoFuori = day.meals.some((m) => suoiDi(m) && m.items.length && fuoriObiettivo(dayTotals({ meals: [m] }), suoiDi(m)).length);
+        return (st.id === 'off' || pastoFuori) && tot.kcal > 0 ? (
+            <button className={cls} onClick={() => setGrammi(true)}>
                 <i className="ph ph-sliders-horizontal"></i> Sistema i grammi
             </button>
         ) : null;
@@ -194,18 +261,29 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
     // Analisi c'è sempre, «Sistema i grammi» solo quando serve
     const tastiGiorno = (cls = '') => (
         <div className={`flex flex-wrap items-center gap-x-5 gap-y-2 ${cls}`}>
-            {tastoGrammi('')}
+            {tastoGrammi()}
             <button className="dg-link" onClick={onAnalysis}><i className="ph ph-stethoscope"></i> Analisi nutrienti</button>
+            <button className="dg-link" onClick={() => setFormule(true)} aria-label="Formule" title="Le formule dei calcoli"><i className="ph ph-info"></i></button>
         </div>
     );
 
     return (
-        <div className={`max-w-3xl mx-auto dg-in dg-menu ${table ? 'is-table' : ''}`}>
+        <div className={`max-w-3xl mx-auto dg-in dg-menu ${compact ? '' : 'is-table'}`}>
+
+            {/* i comandi del menù stanno accanto a Salva e Versioni, in una riga sola */}
+            {barra && !compact && !nuovo && createPortal(
+                <>
+                    {tastoGrammi('')}
+                    <button type="button" onClick={onAnalysis}><i className="ph ph-stethoscope"></i>Analisi nutrienti</button>
+                    <button type="button" className="dg-formule" onClick={() => setFormule(true)} aria-label="Formule" title="Le formule dei calcoli"><i className="ph ph-info"></i></button>
+                </>,
+                barra
+            )}
 
             {/* Giorni (si riordinano trascinando o con le frecce) */}
             {/* sul telefono, con una giornata sola, la riga dei giorni non serve */}
-            <div className={compact && single ? 'hidden' : 'flex items-center gap-2 mt-4'}>
-                <div className={compact ? 'flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1 min-w-0 t-fade' : 'mt-view gd-tabs'}>
+            <div className={(compact || !nuovo) && single ? 'hidden' : 'flex items-center gap-2 mt-4'}>
+                <div className={compact ? 'flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-1 min-w-0 t-fade' : nuovo ? 'mt-view gd-tabs' : 'gd-tabs gd-grafico'}>
                     {dietDays.map((d, i) => {
                         const sd = dayStatus(d, targetOf(d));
                         return (
@@ -227,27 +305,21 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
                                     setDragId(null);
                                     setOverId(null);
                                 }}
+                                aria-pressed={i === dayIdx}
                                 className={compact ? `dg-chip row ${i === dayIdx ? 'on' : ''}` : i === dayIdx ? 'on' : ''}
                                 title={`${d.title}, ${Math.round(tdeeOf(d))} kcal`}
                                 style={{ opacity: dragId === d.id ? 0.4 : 1, outline: overId === d.id && dragId && dragId !== d.id ? '2px dashed var(--ink)' : 'none', outlineOffset: 2 }}
                                 onClick={() => setDayIdx(i)}
                             >
-                                <span className={`inline-block flex-none w-2 h-2 rounded-full ${compact ? 'mr-2' : ''}`} style={{ background: i === dayIdx ? '#fff' : sd.color }}></span>
+                                {(compact || nuovo) && <span className={`inline-block flex-none w-2 h-2 rounded-full ${compact ? 'mr-2' : ''}`} style={{ background: i === dayIdx ? '#fff' : sd.color }}></span>}
                                 {compact ? d.title : <span className="truncate">{d.title}</span>}
+                                {/* computer: ogni giorno mostra quanto è pieno, così i sette si confrontano a colpo d'occhio */}
+                                {!compact && !nuovo && <Barra valore={dayTotals(d).kcal} atteso={tdeeOf(d)} />}
                                 {compact && dayTypeOf(d) && d.targets && <em className="dg-badge-type">{dayTypeOf(d).short || dayTypeOf(d).label}</em>}
                             </button>
                         );
                     })}
                 </div>
-                {!compact && !nuovo && (
-                    <div className="mt-view" role="group" aria-label="Visualizzazione">
-                        {[['tabella', 'ph-table', 'Tabella'], ['schede', 'ph-cards', 'Schede']].map(([id, icon, label]) => (
-                            <button key={id} aria-pressed={view === id} className={view === id ? 'on' : ''} onClick={() => chooseView(id)}>
-                                <i className={`ph ${icon}`}></i> {label}
-                            </button>
-                        ))}
-                    </div>
-                )}
                 {compact && (
                     !single && <button className="dg-ghost dg-more" aria-label="Opzioni del giorno" onClick={() => setSheet('day')}>
                         <i className="ph-bold ph-dots-three"></i>
@@ -259,13 +331,15 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
                 <div className="mn-copy"><button onClick={(e) => { anchor(e); setCopying(true); }}>Copia in {day.title} da un altro giorno</button></div>
             )}
 
-            {grammi && <GrammiSheet day={day} target={tg} budget={budgetFor} onApply={usaGrammi} onClose={() => setGrammi(false)} />}
+            {formule && <FormuleSheet calcData={calcData} day={day} kcal={tdee} macro={tg} laf={day.targets && calcData.guided?.dayMode !== 'same' ? dayLaf(day) : 0} onClose={() => setFormule(false)} />}
+            {grammi && <GrammiSheet day={day} target={tg} budget={budgetFor} suoi={suoiDi} onApply={usaGrammi} onClose={() => setGrammi(false)} />}
+
 
             {/* Riepilogo sticky */}
             {!compact && (
                 <div className={`dg-sticky ${nuovo ? '' : 'dc-card'}`} ref={riepilogo}>
-                    <DayCharts tot={tot} tdee={Math.round(tdee)} gT={gT} meals={day.meals.map((m) => ({ id: m.id, title: m.title, kcal: mealKcal(m), target: budgetFor(m) }))}>
-                        {tastiGiorno()}
+                    <DayCharts tot={tot} tdee={Math.round(tdee)} gT={gT} macro={tg} day={day} foodDB={foodDB} calcData={calcData} targets={targets} onAnalysis={onAnalysis} pasti={day.meals.map((m) => ({ id: m.id, nome: m.title, kcal: mealKcal(m), atteso: budgetFor(m), quota: attesoDi(m).quota }))}>
+                        {nuovo && tastiGiorno()}
                     </DayCharts>
                     {nuovo && <MicroPanel day={day} calcData={calcData} targets={targets} foodDB={foodDB} />}
                 </div>
@@ -286,10 +360,11 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
                         </span>
                     )}
                 </div>
+                {tdee > 0 && <div className="mt-2"><Barra valore={tot.kcal} atteso={tdee} /></div>}
                 <div className="flex gap-4 flex-wrap mt-3">
-                    <Bar label="Carboidrati" value={tot.c} target={gT.c} unit="g" color="#121317" />
-                    <Bar label="Proteine" value={tot.p} target={gT.p} unit="g" color="#1F8A5B" />
-                    <Bar label="Grassi" value={tot.f} target={gT.f} unit="g" color="#8A8780" />
+                    <Bar label="Carboidrati" pct={ora?.c} goal={tdee && tg.c} value={tot.c} target={gT.c} unit="g" color="var(--ink)" />
+                    <Bar label="Proteine" pct={ora?.p} goal={tdee && tg.p} value={tot.p} target={gT.p} unit="g" color="var(--ink)" />
+                    <Bar label="Grassi" pct={ora?.f} goal={tdee && tg.f} value={tot.f} target={gT.f} unit="g" color="var(--ink)" />
                 </div>
                 {tastiGiorno('mt-3')}
             </div>}
@@ -297,112 +372,59 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
             {!nuovo && <DayTop key={compact ? 'tel' : 'pc'} card={riepilogo} tot={tot} tdee={tdee} gT={gT} />}
 
             {/* Pasti */}
-            {table && <MenuTable day={day} index={index} update={update} budgetFor={budgetFor} onMealMenu={(id, e) => { anchor(e); setMealSheet({ id, kind: 'menu' }); }} onRecipe={onRecipe} onSearch={setSearching} openSubs={openSubs} setOpenSubs={setOpenSubs} single={single} />}
+            {!compact && <MenuTable onTotale={scriviNelPasto} onObiettivo={scriviNellObiettivo} onValore={scriviNelCibo} attesoDi={attesoDi} kcalGiorno={tdee} esitoDi={esitoDi} onAnnulla={onAnnulla} day={day} update={update} budgetFor={budgetFor} onMealMenu={(id, e) => { anchor(e); setMealSheet({ id, kind: 'menu' }); }} onRecipe={onRecipe} onSearch={setSearching} setOpenSubs={setOpenSubs} />}
             {/* telefono: i pasti in griglia, sotto solo quello scelto */}
             {compact && day.meals.length > 1 && (
                 <div className="ph-meals" role="tablist" aria-label="Pasti">
                     {day.meals.map((m) => {
                         const on = m.id === (day.meals.find((x) => x.id === pasto) || day.meals[0]).id;
                         return (
-                            <button key={m.id} type="button" role="tab" aria-selected={on} className={`${on ? 'on' : ''} ${m.items.length ? 'pieno' : ''}`} onClick={() => setPasto(m.id)}>
-                                <b>{m.title || 'Pasto'} <PuntoPasto nome={m.title} /></b>
-                                <small>{Math.round(mealKcal(m))}{budgetFor(m) ? ` / ${budgetFor(m)}` : ''} kcal</small>
+                            <button key={m.id} type="button" role="tab" data-pasto={chiave(m.title)} aria-selected={on} className={`${on ? 'on' : ''} ${m.items.length ? 'pieno' : ''}`} onClick={() => setPasto(m.id)}>
+                                <b>{m.title || 'Pasto'}</b>
+                                <small style={on ? undefined : { color: COLORE[stato(mealKcal(m), budgetFor(m))] }}><PuntoPasto nome={m.title} />{Math.round(mealKcal(m))}{budgetFor(m) ? ` / ${budgetFor(m)}` : ''} kcal</small>
                             </button>
                         );
                     })}
                 </div>
             )}
-            {!table && (compact ? day.meals.filter((m) => m.id === (day.meals.find((x) => x.id === pasto) || day.meals[0]).id) : day.meals).map((meal) => {
-                const mk = mealKcal(meal);
-                const budget = budgetFor(meal);
+            {compact && day.meals.filter((m) => m.id === (day.meals.find((x) => x.id === pasto) || day.meals[0]).id).map((meal) => {
+                const atteso = attesoDi(meal), sub = dayTotals({ meals: [meal] }), parti = partiDelPasto(meal);
                 return (
                     <section key={meal.id} className="dg-card">
-                        <div className="flex items-baseline justify-between gap-3">
-                            <h3 className="text-[17px] font-semibold flex-1 min-w-0">{meal.title}</h3>
-                            <span className="text-[13px] text-[color:var(--muted)]">
-                                {Math.round(mk)} kcal{budget ? ` · obiettivo ${budget}` : ''}
-                            </span>
-                            {savedMeal === meal.id && <span className="text-[12px] font-semibold" style={{ color: 'var(--ok)' }}>Salvato</span>}
-                            <button className="dg-ghost" aria-label={`Opzioni di ${meal.title}`} onClick={(e) => { anchor(e); setMealSheet({ id: meal.id, kind: 'menu' }); }}>
-                                <i className="ph-bold ph-dots-three"></i>
-                            </button>
-                        </div>
-                        <SegnoPasto nome={meal.title} inline={compact} />
-                        {budget > 0 && (
-                            <div className="dg-bar mt-2">
-                                <i style={{ width: `${Math.min(100, (mk / budget) * 100)}%`, background: mk > budget * 1.15 ? '#C2413A' : '#121317' }}></i>
-                            </div>
-                        )}
+                        {tdee > 0 && <p className="pt-quota"><span><CampoObiettivo meal={meal} atteso={atteso} voce="quota" onObiettivo={scriviNellObiettivo} /> della giornata</span><b style={{ color: COLORE[stato(sub.kcal, atteso.kcal)] }}>{quantoManca(sub.kcal, atteso.kcal)}</b></p>}
+                        <RigaTotali meal={meal} tot={sub} atteso={atteso} ha={tdee > 0} onScrivi={scriviNelPasto} onObiettivo={scriviNellObiettivo}><Anello valore={sub.kcal} atteso={atteso.kcal} size={58} stroke={7} /></RigaTotali>
+                        <NotaPasto nome={meal.title} />
+                        {esitoDi(meal) && <EsitoTotali esito={esitoDi(meal)} onAnnulla={onAnnulla} />}
 
                         <div className="mt-3">
                             {meal.items.length === 0 && <p className="text-[13.5px] text-[color:var(--muted)] py-2">Ancora vuoto.</p>}
                             {meal.items.map((it) => {
                                 const k = ((parseFloat(it.kcal) || 0) * (parseFloat(it.weight) || 0)) / 100;
-                                // telefono: una riga per alimento, il resto si apre toccandola
-                                if (compact) return (
+                                const di = (x, y) => Math.round(((parseFloat(x[y]) || 0) * (parseFloat(x.weight) || 0)) / 100);
+                                // una riga per alimento, il resto si apre toccandola
+                                return (
                                     <button key={it.id} type="button" className="ph-food" onClick={() => setVoce(it.id)}>
                                         <FoodIcon name={it.name} />
                                         <span>
                                             <b>{it.name || 'Alimento senza nome'}</b>
-                                            <small>{Math.round(k)} kcal{(it.subs || []).length ? ` · ${it.subs.length} ${it.subs.length === 1 ? 'alternativa' : 'alternative'}` : ''}</small>
+                                            <small>{Math.round(k)} kcal{parti[it.id] > 0 && `, ${parti[it.id]}% del pasto`}</small><small>C {di(it, 'c')} P {di(it, 'p')} G {di(it, 'f')}</small>
+                                            {(it.subs || []).map((x) => <small key={x.id}>oppure {x.name}, {x.weight} g: {di(x, 'kcal')} kcal, C {di(x, 'c')} P {di(x, 'p')} G {di(x, 'f')}</small>)}
                                         </span>
                                         <em>{it.weight || 0} g</em>
                                         <i className="ph ph-caret-right" aria-hidden="true"></i>
                                     </button>
-                                );
-                                return (
-                                    <div key={it.id}>
-                                    <div className="dg-row">
-                                        <FoodIcon name={it.name} />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-[14.5px] font-medium break-words">{it.name || 'Alimento senza nome'}</p>
-                                            <p className="text-[12px] text-[color:var(--muted)]">
-                                                {Math.round(k)} kcal, P {Math.round(((parseFloat(it.p) || 0) * (parseFloat(it.weight) || 0)) / 100)}, C {Math.round(((parseFloat(it.c) || 0) * (parseFloat(it.weight) || 0)) / 100)}, G {Math.round(((parseFloat(it.f) || 0) * (parseFloat(it.weight) || 0)) / 100)}
-                                            </p>
-                                        </div>
-                                        <div className="dg-stepper">
-                                            <button aria-label="Meno" onClick={() => update((d) => setGrams(d, day.id, meal.id, it.id, Math.max(0, (parseFloat(it.weight) || 0) - 10)))}>
-                                                <i className="ph ph-minus"></i>
-                                            </button>
-                                            <input inputMode="decimal" value={it.weight} onChange={(e) => update((d) => setGrams(d, day.id, meal.id, it.id, e.target.value))} aria-label="Grammi" />
-                                            <span>g</span>
-                                            <button aria-label="Più" onClick={() => update((d) => setGrams(d, day.id, meal.id, it.id, (parseFloat(it.weight) || 0) + 10))}>
-                                                <i className="ph ph-plus"></i>
-                                            </button>
-                                        </div>
-                                        <button className={`dg-ghost ${(it.subs || []).length ? 'has' : ''}`} title="Alternative" aria-label="Alternative" onClick={() => setOpenSubs(it.id)}>
-                                            <i className="ph ph-arrows-left-right"></i>
-                                            {single && !compact && <span className="ml-1 text-[12.5px]">Sostituti</span>}
-                                            {(it.subs || []).length > 0 && <em>{it.subs.length}</em>}
-                                        </button>
-                                        <button className="dg-ghost" aria-label="Rimuovi" onClick={() => ask(`Eliminare ${it.name || 'questo alimento'}?`).then((ok) => ok && update((d) => removeItem(d, day.id, meal.id, it.id)))}>
-                                            <i className="ph ph-trash"></i>
-                                        </button>
-                                    </div>
-                                    {(it.subs || []).map((alt) => (
-                                        <div key={alt.id} className="dg-alt">
-                                            <span>
-                                                oppure {alt.name}, {alt.weight} g
-                                                <small>{Math.round(((parseFloat(alt.kcal) || 0) * (parseFloat(alt.weight) || 0)) / 100)} kcal</small>
-                                            </span>
-                                                <button onClick={() => update((d) => swapSub(d, day.id, meal.id, it.id, alt.id))} aria-label={`Scambia ${alt.name} con ${it.name}`}>
-                                                    <i className="ph ph-arrows-down-up"></i>
-                                                </button>
-                                        </div>
-                                    ))}
-                                    
-                                    </div>
                                 );
                             })}
                         </div>
 
                         <div className="flex gap-2">
                             <button className="dg-add" onClick={() => setSearching(meal.id)}>
-                                <i className="ph ph-plus-circle"></i> {compact ? 'Alimento' : 'Aggiungi alimento'}
+                                <i className="ph ph-plus-circle"></i> Alimento
                             </button>
                             <button className="dg-add" onClick={() => onRecipe(day.id, meal.id)}>
                                 <i className="ph ph-cooking-pot"></i> Ricetta
                             </button>
+                            <button className="dg-add" aria-label={`Altro per ${meal.title}`} onClick={() => setMealSheet({ id: meal.id, kind: 'menu' })}>{savedMeal === meal.id ? 'Salvato' : 'Altro'}</button>
                         </div>
                     </section>
                 );
@@ -437,7 +459,7 @@ export const MenuStep = ({ calcData, targets, dietDays, setDietDays, foodDB, mea
                 const m = mealSheet && day.meals.find((x) => x.id === mealSheet.id);
                 if (!m) return null;
                 // i pasti si cambiano negli Obiettivi; qui si può eliminare solo un pasto rimasto fuori dalla ripartizione
-                const extra = !budgetFor(m);
+                const extra = !ripartizione.some((x) => Number(x.value) > 0 && String(x.name).toLowerCase() === String(m.title).toLowerCase());
                 // lo stesso pasto del giorno prima o del giorno dopo
                 const here = dietDays.indexOf(day);
                 const near = [['prima', dietDays[here - 1]], ['dopo', dietDays[here + 1]]]

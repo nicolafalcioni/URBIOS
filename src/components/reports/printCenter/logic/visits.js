@@ -1,5 +1,5 @@
-import { stimaBiva } from '../../../../logic/biva';
-import { getComposition } from '../../../../views/analisi/logic/composition';
+import { stimaBiva } from '../../../../logic/biva.js';
+import { getComposition } from '../../../../views/analisi/logic/composition.js';
 
 // Visite del paziente nel formato che serve ai documenti: { id, date, label, data } con data = misure + risultati.
 // 'draft' è la visita in corso (Nuova visita), se ha almeno qualche misura.

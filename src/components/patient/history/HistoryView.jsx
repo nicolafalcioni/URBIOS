@@ -5,6 +5,8 @@ import { VisitDetailModal } from './modals/VisitDetailModal';
 import { usePrintCenter } from '../../reports/printCenter/PrintCenterProvider';
 import { Analisi } from '../../../views/analisi/Analisi';
 import { DietPreviewModal } from './modals/DietPreviewModal';
+import { SchedaPreviewModal } from './modals/SchedaPreviewModal';
+import { removeScheda } from '../training/logic/trainingModel';
 import { HistoryStatsCards } from './sections/HistoryStatsCards';
 import { versoPeso } from '../../../logic/peso';
 import { sessoNoto } from '../../../logic/sesso';
@@ -27,6 +29,7 @@ export const HistoryView = ({ patient, events = [], recipes = {}, onOpenChef, on
     const printCenter = usePrintCenter();
     const [analisiVisit, setAnalisiVisit] = useState(null); // visita di cui si apre l'analisi avanzata
     const [dietVisit, setDietVisit] = useState(null); // visita di cui si guarda l'anteprima della dieta
+    const [scheda, setScheda] = useState(null); // scheda di allenamento di cui si guarda l'anteprima
     const [swap, setSwap] = useState(null); // 'fwd' | 'back' mentre si passa da dettaglio a piano (e ritorno): niente lampo, scorre solo il contenuto
     const [dietFromDetail, setDietFromDetail] = useState(false); // l'anteprima è stata aperta dal dettaglio della visita: la freccia indietro ci torna
     const [invoiceFor, setInvoiceFor] = useState(null); // { visit, invoice } mentre si emette o modifica una fattura
@@ -106,6 +109,15 @@ export const HistoryView = ({ patient, events = [], recipes = {}, onOpenChef, on
         }));
     };
 
+    const eliminaScheda = async (s) => {
+        if (!(await ask(`Eliminare la scheda «${s.titolo || 'senza nome'}»? Non si può annullare.`))) return;
+        onUpdateDb((prev) => {
+            const altre = (prev.pazienti.find((p) => p.id === patient.id)?.allenamento?.schede || []).filter((x) => x.id !== s.id);
+            const attiva = patient.allenamento?.attiva === s.id ? altre[altre.length - 1]?.id : patient.allenamento?.attiva;
+            return removeScheda(prev, patient.id, s.id, attiva);
+        });
+    };
+
     // ── Filtered visits ───────────────────────────────────────────────────────
     const filteredVisits = sortedVisits.filter((v) => String(v.data).includes(searchTerm) || v.note?.toLowerCase().includes(searchTerm.toLowerCase()));
 
@@ -161,6 +173,8 @@ export const HistoryView = ({ patient, events = [], recipes = {}, onOpenChef, on
                     onPrintInvoice={printCenter ? (inv) => printCenter.open([{ type: 'fattura', invoiceId: inv.id }]) : null}
                     getDietBadge={getDietBadge}
                     onOpenTraining={onOpenTraining}
+                    onPreviewScheda={setScheda}
+                    onDeleteScheda={eliminaScheda}
                     searchTerm={searchTerm}
                     trainingLabel={(scheda) => statusById(scheda.stato).label}
                     getWeightDelta={getWeightDelta}
@@ -231,6 +245,12 @@ export const HistoryView = ({ patient, events = [], recipes = {}, onOpenChef, on
                 />
             )}
 
+            <SchedaPreviewModal
+                scheda={scheda}
+                onClose={() => setScheda(null)}
+                onEdit={(s) => { setScheda(null); onOpenTraining?.(s.id); }}
+                onPrint={printCenter ? (s) => { setScheda(null); printCenter.open([{ type: 'training', schedaId: s.id }]); } : null}
+            />
             <DietPreviewModal
                 swap={swap}
                 visit={dietVisit}

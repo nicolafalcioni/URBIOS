@@ -13,7 +13,7 @@ import { usePatientVisitActions } from './hooks/usePatientVisitActions';
 import { PrintCenterProvider, usePrintCenter } from '../../components/reports/printCenter/PrintCenterProvider';
 import { useCompact } from '../../hooks/useCompact';
 import { MobileTabBar } from '../../components/mobile/MobileChrome';
-import { hasDraftData } from '../newVisit/layout/VisitLog';
+import { hasDraftData } from '../newVisit/data/sospesi';
 import { docsSummary } from '../../components/patient/info/documentsLogic';
 import { PatientNav, PatientSummary, NavSlot, PlanHome } from '../../stile/PatientNav';
 import { DietHome, TrainingHome, newDiet, newScheda } from '../../stile/PlanHome';
@@ -35,6 +35,7 @@ export const PatientDetail = ({ patient, onBack, onUpdateDb, db, readOnly = fals
     const [visitStartId, setVisitStartId] = useState(null);
     // cambia solo quando un percorso comincia o finisce: nel frattempo Nuova visita resta com'e' anche se si guarda altro
     const [visitKey, setVisitKey] = useState(0);
+    const [sospesiKey, setSospesiKey] = useState(null); // da URBIOS AI: Nuova visita si apre su «Da finire»
     const [aiOpen, setAiOpen] = useState(false);
     const [aiPage, setAiPage] = useState(false);
     const [aiImport, setAiImport] = useState(false); // vecchie misure da file qualsiasi
@@ -364,6 +365,7 @@ export const PatientDetail = ({ patient, onBack, onUpdateDb, db, readOnly = fals
                     setView('history');
                 }}
                 visitKey={visitKey}
+                versoSospesi={sospesiKey === visitKey}
                 onUpdateDb={onUpdateDb}
                 onOpenDiet={(visitId) => goTab('diet', visitId)}
                 onOpenTraining={(schedaId) => {
@@ -425,9 +427,9 @@ export const PatientDetail = ({ patient, onBack, onUpdateDb, db, readOnly = fals
                     onClose={() => setAiOpen(false)}
                     onApplyPatient={updatePatientMany}
                     onApplyDraft={updateDraftMany}
-                    onGoVisit={() => setView('visit')}
+                    onGoVisit={() => { setVisitStart(null); setVisitStartId(null); setVisitKey(visitKey + 1); setSospesiKey(visitKey + 1); goTab('visit'); }}
                     onGoTraining={() => goTab('Allenamento')}
-                    onGoDiet={() => goTab('diet')}
+                    onGoDiet={(visitId) => goTab('diet', visitId)}
                 />
             )}
         </div>

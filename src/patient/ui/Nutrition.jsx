@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
-import { Icon, Lst, Count, Firma } from './bits.jsx';
+import { Icon, Lst, Count } from './bits.jsx';
 import { UrbiosLogo } from '../../brand/UrbiosLogo.jsx';
 import { KcalWeek, MealsWeek } from './Progress.jsx';
 import { useRetro } from '../aspetto.js';
 import { Nutrienti } from './MealSheet.jsx';
 import { IconaPasto } from './Disegni.jsx';
 import { Cibo } from './Cibo.jsx';
+import { Marchio, ScegliGiorno, Testata } from './Testata.jsx';
 import { Scena, Scelte } from './mondo/pezzi.jsx';
 import { sferaGiorno } from './mondo/forme.js';
-import { arr, mealKcal, ymd, dietDayToday, toolsOf, dayMacros, vociBase, pastiDelGiorno, riepilogo } from './logic.js';
+import { arr, mealKcal, ymd, dietDayToday, toolsOf, dayMacros, vociBase, pastiDelGiorno, riepilogo, nomeGiorno } from './logic.js';
 
 
 const lastDays = (n) => Array.from({ length: n }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return ymd(d.getTime()); });
 const dayLabel = (dt) => { const s = new Date(dt + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }); return s.charAt(0).toUpperCase() + s.slice(1); };
-const dayName = (t) => { const x = String(t || '').replace(/^giorno\s+/i, '').trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : t; };
 const dayKcal = (log, dt) => Object.entries(log.meals).filter(([k]) => k.endsWith('|' + dt)).reduce((s, [, r]) => s + (r.kcal || 0), 0) + arr(log.extras[dt]).reduce((s, x) => s + (x.kcal || 0), 0);
 // Calendario del mese: sotto ai giorni registrati c'è una lineetta (intera = tutti i pasti, corta = una parte); toccando un giorno si apre per correggerlo.
 // Con l'aspetto retrò (`riga` spento) restano i cerchi pieni
@@ -109,7 +109,7 @@ export const Giorni = ({ rt, cur, di, onMeal, onClose }) => {
                             {!hd && <Cal log={log} off={cm} setOff={setCm} fatti={fatti} riga={!retro} onPick={(dt) => { setHd(dt); setHdi(diDi(dt)); }} />}
                             {hd && !retro && !penna && <Fatto log={log} cur={cur} days={days} di={Math.max(0, diDi(hd))} date={hd} obiettivo={(days[Math.max(0, diDi(hd))] || {}).obiettivo || body.obiettivo} />}
                             {hd && (retro || penna) && <>
-                                {days.length > 1 && !retro && <Scelte etichetta="Giorno della dieta" i={hdi} onScegli={setHdi} voci={days.map((x) => ({ t: dayName(x.titolo) }))} />}
+                                {days.length > 1 && !retro && <Scelte etichetta="Giorno della dieta" i={hdi} onScegli={setHdi} voci={days.map((x) => ({ t: nomeGiorno(x.titolo) }))} />}
                                 {days.length > 1 && retro && <div className="pt-seg3 is-l">{days.map((x, i) => <button key={i} type="button" className={i === hdi ? 'is-on' : ''} onClick={() => setHdi(i)}>{x.titolo}</button>)}</div>}
                                 {pastiDelGiorno(log, cur, days, Math.min(hdi, days.length - 1), hd).map((s, i) => { const m = days[Math.min(hdi, days.length - 1)].pasti[i], rec = s && s.rec; return (
                                     <button key={i} type="button" className="pt-lst-r" onClick={() => onMeal({ docId: cur, d: hdi, m: i, date: hd })}>
@@ -155,14 +155,10 @@ export const Nutrition = ({ rt, id, onMeal, onExtra, onBack }) => {
         const micro = new Map(arr(doc.body.micro).map((x) => [x.n, x.v])), macro = new Map(days.flatMap((x) => arr(x.pasti)).flatMap((x) => [...arr(x.voci), ...arr(x.alternative)]).filter((x) => x.mm).map((x) => [x.n, x.mm]));
         return (
             <div className="mo sc dt">
-                <Firma />
-                <header className="sc-h">
-                    {onBack && <button type="button" className="sc-indietro" aria-label="Indietro" onClick={onBack}><Icon name="back" /></button>}
-                    <h1>La tua dieta</h1>
-                </header>
+                <Testata prima={onBack && <button type="button" className="ps-tondo" aria-label="Indietro" onClick={onBack}><Icon name="back" size={22} /></button>} dopo={<Marchio />}>
+                    {days.length > 1 ? <ScegliGiorno giorni={days} di={Math.min(di, days.length - 1)} onScegli={(i) => { setSel(null); scegliGiorno(i); }} /> : <h1>La tua dieta</h1>}
+                </Testata>
                 {docs.length > 1 && <Scelte etichetta="Dieta" i={docs.findIndex((x) => x.docId === cur)} onScegli={(i) => { setCur(docs[i].docId); setDi(null); setSel(null); }} voci={docs.map((x, i) => ({ t: 'Dieta ' + (i + 1) }))} />}
-                {days.length > 1 && <p className="dt-quale">Oggi segui</p>}
-                {days.length > 1 && <Scelte etichetta="Giorno della dieta" i={Math.min(di, days.length - 1)} onScegli={(i) => { setSel(null); scegliGiorno(i); }} voci={days.map((x) => ({ t: dayName(x.titolo) }))} />}
                 <nav className="dt-bolle" aria-label="Pasti del giorno">{meals.map((x, i) => (
                     <button key={i} type="button" className={(i === mi ? 'on ' : '') + (segnati[i] ? 'fatto' : '')} aria-pressed={i === mi} aria-label={x.nome + (segnati[i] ? ', segnato' : '')} onClick={() => setSel(i)}>
                         <i>{segnati[i] ? <Icon name="check" size={22} /> : <IconaPasto nome={x.nome} size={28} />}</i><b>{x.nome}</b>
@@ -193,7 +189,7 @@ export const Nutrition = ({ rt, id, onMeal, onExtra, onBack }) => {
             </div>
             <div className="pt-sp-bot pt-td-bot"><svg className="pt-td-wave" viewBox="0 0 400 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30V15C40 -3 90 -3 135 13S230 31 275 14 360 -2 400 12V30Z" fill="#fff" /></svg><div className="pt-sp-scroll">
                 {docs.length > 1 && <div className="pt-seg3">{docs.map((x, i) => <button key={x.docId} type="button" className={x.docId === cur ? 'is-on' : ''} onClick={() => { setCur(x.docId); setDi(null); }}>Dieta {i + 1}</button>)}</div>}
-                {days.length > 1 && <div className="pt-seg3">{days.map((x, i) => <button key={i} type="button" className={i === di ? 'is-on' : ''} onClick={() => { setDi(i); rt.log.update((l) => { toolsOf(l).dietDay = { date: ymd(), docId: cur, d: i }; }); }}>{dayName(x.titolo)}</button>)}</div>}
+                {days.length > 1 && <div className="pt-seg3">{days.map((x, i) => <button key={i} type="button" className={i === di ? 'is-on' : ''} onClick={() => { setDi(i); rt.log.update((l) => { toolsOf(l).dietDay = { date: ymd(), docId: cur, d: i }; }); }}>{nomeGiorno(x.titolo)}</button>)}</div>}
                 {dm.n > 0 && <div className="pt-mm" aria-label="Macro dei prodotti di oggi"><span><b>{Math.round(dm.p)}</b> g proteine</span><span><b>{Math.round(dm.c)}</b> g carboidrati</span><span><b>{Math.round(dm.f)}</b> g grassi</span></div>}
                 <div className="pt-mls" data-win="pasti.lst">
                 {meals.map((m, i) => {

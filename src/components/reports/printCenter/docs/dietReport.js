@@ -1,5 +1,6 @@
 import { dayTarget, planDateInfo, planName } from '../../../patient/diet/guided/guidedLogic';
 import { defaultFoodDB } from '../../../patient/diet/data/defaultFoodDB';
+import { REPARTI, repartoDi } from '../../../patient/diet/logic/reparti.js';
 import { esc, fmt, fmtDate, num } from '../logic/visits';
 import { mastheadHtml, signHtml, titleHtml } from './visitReport';
 
@@ -35,7 +36,6 @@ export const DIET_VIEWS = [
     { id: 'giorni', label: 'Giorno per giorno', desc: 'Ogni pasto con grammi e valori', icon: 'ph-rows' },
     { id: 'settimana', label: 'Settimana in tabella', desc: 'Tutti i giorni in un colpo d\u2019occhio', icon: 'ph-table' },
     { id: 'schede', label: 'Schede dei giorni', desc: 'Un riquadro per giorno, affiancati', icon: 'ph-squares-four' },
-    { id: 'elenco', label: 'Elenco essenziale', desc: 'Solo testo, il più breve possibile', icon: 'ph-list-dashes' },
 ];
 
 const dayTitle = (day, i) => day.title || `Giorno ${i + 1}`;
@@ -72,12 +72,6 @@ const dayCardsHtml = (days, part, brk) =>
         )
         .join('')}</div></div>`;
 
-// elenco essenziale: una riga per pasto, niente valori
-const plainListHtml = (days, brk) =>
-    `<div class="d-block${brk}"><h2 class="d-h">Cosa mangiare</h2>${days
-        .map((day, i) => `<div class="d-ls"><h3 class="d-ls-day">${esc(dayTitle(day, i))}</h3>${mealsOf(day).map((m) => `<p><b>${esc(m.title)}</b> ${m.items.map((it) => `${foodLine(it)}${subsText(it)}`).join(', ')}</p>`).join('')}</div>`)
-        .join('')}</div>`;
-
 // ---- lista della spesa della settimana ----
 // quante volte ogni giornata tipo capita in 7 giorni: con 7 giorni (o più) ciascuno vale una volta,
 // altrimenti i 7 giorni si dividono tra le giornate tipo (2 → 4 + 3) e il professionista può cambiarlo
@@ -92,16 +86,6 @@ export const weekDaysOf = (n, saved) => {
         return Number.isFinite(x) && x >= 0 ? x : d;
     });
 };
-// reparti del supermercato, dalle categorie del database alimenti
-const AISLES = [
-    ['Frutta e verdura', ['Verdure e ortaggi', 'Frutta']],
-    ['Pane, pasta e cereali', ['Cereali e derivati']],
-    ['Carne e pesce', ['Carni fresche', 'Carni trasformate e conservate', 'Frattaglie', 'Prodotti della pesca', 'Fast-food a base di carne']],
-    ['Latte, latticini e uova', ['Latte e yogurt', 'Formaggi e latticini', 'Uova']],
-    ['Legumi, frutta secca e semi', ['Legumi', 'Frutta secca a guscio e semi oleaginosi']],
-    ['Dispensa', ['Oli e grassi', 'Prodotti vari', 'Dolci', 'Ricette Italiane', 'Alimenti Etnici', 'Bevande alcoliche']],
-];
-const aisleOf = (cat) => (AISLES.find(([, cats]) => cats.includes(cat)) || ['Altro'])[0];
 // quantità comode da comprare: per eccesso, ai 5 o 10 g, in kg sopra il chilo
 const qty = (g) => {
     if (g >= 1000) return `${(Math.ceil(g / 100) / 10).toLocaleString('it-IT')} kg`;
@@ -123,8 +107,8 @@ const weeklyShoppingHtml = (days, saved, foods) => {
         ),
     );
     if (!list.size) return '';
-    const groups = [...AISLES.map(([a]) => a), 'Altro']
-        .map((a) => [a, [...list].filter(([n]) => aisleOf(cat.get(n)) === a).sort((x, y) => x[0].localeCompare(y[0], 'it'))])
+    const groups = REPARTI
+        .map((a) => [a, [...list].filter(([n]) => repartoDi(n, cat.get(n)) === a).sort((x, y) => x[0].localeCompare(y[0], 'it'))])
         .filter(([, rows]) => rows.length);
     const how =
         days.length === 7
@@ -177,7 +161,6 @@ export const buildDietHtml = ({ patient: p, prof, visit: v, opts = {}, foods = d
         const brk = ''; // le viste compatte continuano sulla stessa pagina: lo scopo è stare in meno fogli
         if (view === 'settimana') out.push(weekTableHtml(days, part, brk));
         else if (view === 'schede') out.push(dayCardsHtml(days, part, brk));
-        else if (view === 'elenco') out.push(plainListHtml(days, brk));
         else
             days.forEach((day, i) => {
                 const tot = sumDay(day);

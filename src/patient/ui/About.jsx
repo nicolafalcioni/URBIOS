@@ -1,18 +1,12 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon, Sheet } from './bits.jsx';
+import { TEAM as SQUADRA, conTitolo } from '../../brand/chiSiamo.js';
 import { LICENZE } from '../../esercizi3d/licenze.js';
 import { UrbiosLogo } from '../../brand/UrbiosLogo.jsx';
 
-// Team come in «Impostazioni → Informazioni» del programma del medico (src/views/settings/tabs/about/InfoTab.jsx): tenerlo allineato.
-export const TEAM = [
-    ['Dott. Nicola Falcioni', 'Founder & Chief Executive Officer'],
-    ['Dott.ssa Ilaria Berardi', 'Science Team'],
-    ['Dott.ssa Nicole Bellanova', 'Science Team'],
-    ['Dott. Lorenzo Frattini', 'Science Team'],
-    ['Dott. Riccardo Giardini', 'Science Team'],
-    ['Dott.ssa Silvia Planchenstainer', 'Science Team'],
-];
+// Nomi e ruoli vengono da src/brand/chiSiamo.js, come nel programma e nel sito
+export const TEAM = SQUADRA.map((p) => [conTitolo(p), p.ruolo]);
 const initials = (n) => n.replace(/^Dott\.(ssa)?\s/, '').split(' ').map((w) => w[0]).join('');
 
 export const Team = () => <div className="pt-ab-team">{TEAM.map(([n, r]) => <div key={n}><i>{initials(n)}</i><span><b>{n}</b><small>{r}</small></span></div>)}</div>;

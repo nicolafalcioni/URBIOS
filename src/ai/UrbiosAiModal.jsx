@@ -9,9 +9,11 @@ import { DietReview } from './DietReview';
 import { dietContext } from './dietSection';
 import { TrainingReview } from './TrainingReview';
 import { trainingContext } from './trainingSection';
-import { mergeAnswers, prefillAnswers } from './prefill';
-import { makeIndependentVisit, todayIso } from '../components/patient/diet/guided/guidedLogic';
-import { defaultDB as defaultExerciseDB } from '../components/patient/training/data/defaultExerciseDB';
+import { prefillAnswers } from './prefill';
+import { scriviRisposta } from './applica';
+import { archivioEsercizi } from '../components/patient/training/logic/archivio';
+import { RefertoPdf } from '../views/newVisit/sections/bloodTests/RefertoPdf';
+import { DEFAULT_RANGE_EMATO } from '../logic/db_defaults';
 import { defaultFoodDB } from '../components/patient/diet/data/defaultFoodDB';
 
 // URBIOS AI — workflow guidato: intervista → misure → prompt → risposta → anteprima → fatto.
@@ -66,11 +68,11 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
     // risposte già note (scheda, ultima visita, sessioni AI precedenti): l'intervista parte già compilata, basta confermare
     const prefill = useMemo(() => prefillAnswers(patient), [patient?.id]); // eslint-disable-line react-hooks/exhaustive-deps
     const [answers, setAnswers] = useState({ ...prefill.answers, ...(saved.answers || {}) });
-    const [skipFilled, setSkipFilled] = useState(!!saved.skipFilled);
+    const [skipFilled, setSkipFilled] = useState(saved.skipFilled ?? true) /* ciò che si sa già non si richiede */;
     const [qi, setQi] = useState(saved.qi || 0);
     const [sections, setSections] = useState(saved.sections || ['anagrafica', 'visita']);
     const [measures, setMeasures] = useState(() => Object.fromEntries(MEASURES.map((m) => [m.key, visitDraft[m.key] ?? ''])));
-    const [dietOpts, setDietOpts] = useState(saved.dietOpts || { days: 3, supplements: true, includeFoodList: true, target: 'visit', date: todayIso(), noDate: false });
+    const [dietOpts, setDietOpts] = useState(saved.dietOpts || { days: 3, supplements: true, includeFoodList: true });
     const [dietPayload, setDietPayload] = useState(null);
     const [trainingOpts, setTrainingOpts] = useState(saved.trainingOpts || { weeks: 4, deload: true, includeExerciseList: true });
     const [trainingPayload, setTrainingPayload] = useState(null);
@@ -82,9 +84,10 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
     const [result, setResult] = useState(null);
     const [selected, setSelected] = useState({});
     const [applied, setApplied] = useState(null);
+    const [letti, setLetti] = useState({}); // esami presi dal PDF
 
     const foodDB = useMemo(() => (db?.diet_food_db?.length ? db.diet_food_db : defaultFoodDB), [db?.diet_food_db]);
-    const exerciseDB = useMemo(() => (db?.training_exercise_db?.length ? db.training_exercise_db : defaultExerciseDB), [db?.training_exercise_db]);
+    const exerciseDB = archivioEsercizi(db);
     const questions = useMemo(() => activeQuestions(answers, patient, sections), [answers, patient, sections]);
     const isPrefilled = (id) => !!prefill.answers[id] && answers[id] === prefill.answers[id];
     const askQs = skipFilled ? questions.filter((x) => !isPrefilled(x.id)) : questions;
@@ -116,6 +119,8 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
         setAnswer(id, next.join(', '));
     };
 
+    // l'ultima misura già registrata: si vede in grigio, non entra nella visita se non la si scrive
+    const ultima = (k) => { const di = (x) => x?.[k] || x?.dettagli?.[k], v = di([...(patient.visite || [])].filter((x) => parseFloat(di(x)) > 0).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0]); return v ? `prima ${String(v).replace('.', ',')}` : ''; };
     const goMeasures = () => setPhase('misure');
     const saveMeasures = () => {
         const clean = Object.fromEntries(Object.entries(measures).filter(([, v]) => String(v).trim()).map(([k, v]) => [k, String(v).replace(',', '.')]));
@@ -135,21 +140,11 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
 
     const apply = () => {
         const chosen = (result?.changes || []).filter((c) => selected[c.id]);
-        const pat = Object.fromEntries(chosen.filter((c) => c.scope === 'anagrafica').map((c) => [c.key, c.new]));
-        const vis = Object.fromEntries(chosen.filter((c) => c.scope === 'visita').map((c) => [c.key, c.new]));
-        if (result?.training && trainingPayload) pat.allenamento = trainingPayload.allenamento;
-        if (result?.diet && dietPayload && dietOpts.target === 'independent') {
-            // piano alimentare indipendente: non entra nella bozza della visita, ma in un proprio contenitore
-            const v = makeIndependentVisit({ calcData: dietPayload.payload.diet_calc_data || { weight: visitDraft.peso }, dateIso: dietOpts.date, noDate: dietOpts.noDate, targets: dietPayload.payload.diet_targets, dietDays: dietPayload.payload.diet_plan_data, savedReports: [] });
-            v.dettagli = { ...v.dettagli, diet_supplements: dietPayload.payload.diet_supplements, diet_notes: dietPayload.payload.diet_notes };
-            pat.visite = [v, ...(patient.visite || [])];
-        } else if (result?.diet && dietPayload) Object.assign(vis, dietPayload.payload);
-        const mem = mergeAnswers(patient, answers);
-        if (mem) pat.ai_answers = mem;
-        if (Object.keys(pat).length) onApplyPatient(pat);
-        if (Object.keys(vis).length) onApplyDraft(vis);
+        const { paziente, bozza, creati } = scriviRisposta({ patient, visitDraft, chosen, misure: MEASURES.map((m) => m.key).filter((k) => String(measures[k] ?? '').trim()), dieta: result?.diet && dietPayload, scheda: result?.training && trainingPayload, answers });
+        if (Object.keys(paziente).length) onApplyPatient(paziente);
+        if (Object.keys(bozza).length) onApplyDraft(bozza);
         store(key, undefined);
-        setApplied(chosen);
+        setApplied({ ...creati, anagrafica: chosen.filter((c) => c.scope === 'anagrafica').length });
     };
 
     const restart = () => {
@@ -164,21 +159,19 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
     };
 
     const dietItems = result?.diet && dietPayload ? dietPayload.payload.diet_plan_data.reduce((n, d) => n + d.meals.reduce((k, ml) => k + ml.items.length, 0), 0) : 0;
-    const draftHasData = !!applied?.some((c) => c.scope === 'visita') || (!!(result?.diet && dietPayload) && dietOpts.target !== 'independent');
-    const goDest = draftHasData
-        ? { go: onGoVisit, label: 'Vai alla visita' }
-        : result?.diet && dietPayload
-          ? { go: onGoDiet || onGoVisit, label: 'Vai alla dieta' }
-          : result?.training && trainingPayload
-            ? { go: onGoTraining, label: 'Vai all’allenamento' }
-            : { go: onGoVisit, label: 'Vai alla visita' };
     const trainItems = result?.training && trainingPayload ? trainingPayload.exercisesCount : 0;
     const trainCtx = useMemo(() => trainingContext(patient), [patient]);
     const selCount = Object.values(selected).filter(Boolean).length + (dietItems ? 1 : 0) + (trainItems ? 1 : 0);
     const dietCtx = useMemo(() => dietContext(patient, visitDraft), [patient, visitDraft]);
     const groups = result ? [...new Set(result.changes.map((c) => c.group))] : [];
 
-    const byGroup = applied ? [...new Set(applied.map((c) => c.group))] : [];
+    // cosa è nato e dove si riprende: le tre voci restano anche in «Da finire»
+    const vai = (fn) => () => { fn(); onClose(); };
+    const nati = applied ? [
+        applied.visita && ['ph-stethoscope', 'Visita', conta(applied.visita.campi, 'campo compilato', 'campi compilati'), onGoVisit],
+        applied.dieta && ['ph-fork-knife', 'Piano alimentare', [applied.dieta.kcal ? `${applied.dieta.kcal.toLocaleString('it-IT')} kcal` : 'kcal da completare', conta(applied.dieta.pasti, 'pasto', 'pasti'), conta(applied.dieta.giorni, 'giorno', 'giorni')].join(', '), () => onGoDiet(applied.dieta.id)],
+        applied.scheda && ['ph-barbell', 'Scheda di allenamento', [conta(applied.scheda.settimane, 'settimana', 'settimane'), conta(applied.scheda.sedute, 'seduta', 'sedute')].join(', '), onGoTraining],
+    ].filter(Boolean) : [];
     const i = ordine.indexOf(phase);
     const avanti = () => setPhase(ordine[i + 1]);
     const domanda = (n) => { setVerso(n < qi ? 'indietro' : 'avanti'); setQi(n); };
@@ -210,10 +203,10 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
     } else if (phase === 'risposta') {
         main = ['Leggi la risposta', readResponse, !pasted.trim()];
     } else if (phase === 'anteprima') {
-        main = [`Applica ${conta(selCount, 'campo', 'campi')}`, () => { apply(); setPhase('fatto'); }, !selCount];
+        main = ['Applica', () => { apply(); setPhase('fatto'); }, !selCount];
     } else if (phase === 'fatto') {
         left = { icona: 'ph-arrow-counter-clockwise', nome: 'Nuova sessione', fn: restart };
-        main = [goDest.label, () => { goDest.go(); onClose(); }];
+        main = nati.length ? ['Vai a «Da finire»', vai(onGoVisit)] : ['Chiudi', onClose];
     }
 
     return (
@@ -230,8 +223,8 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
                 {/* ---------- SCELTA ---------- */}
                 {phase === 'scelta' && (
                     <div className="flex flex-col">
-                        <h2 >Cosa vuoi che l’AI prepari?</h2>
-                        <p className="text-[14.5px] text-[color:var(--muted)] mt-1">In base alla scelta ti farò le domande giuste. Puoi sceglierne più di una.</p>
+                        <h2>Cosa vuoi che l’AI prepari?</h2>
+                        <p className="text-[14.5px] text-[color:var(--muted)] mt-1">Anche più di una cosa: ti faccio solo le domande che servono.</p>
                         <div className="mt-6 grid gap-2.5">
                             {SECTIONS.map((s) => {
                                 const on = sections.includes(s.id);
@@ -265,24 +258,6 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
                                     <input type="checkbox" className="w-4 h-4" checked={dietOpts.supplements} onChange={(e) => setDietOpts({ ...dietOpts, supplements: e.target.checked })} />
                                     Chiedi all’AI di consigliare anche gli integratori
                                 </label>
-                                <p className="text-[12.5px] text-[color:var(--muted)] mt-4 mb-2">Dove salvare il piano alimentare?</p>
-                                <div className="flex flex-wrap gap-2">
-                                    <button className={`uai-chip ${dietOpts.target !== 'independent' ? 'on' : ''}`} onClick={() => setDietOpts({ ...dietOpts, target: 'visit' })}>
-                                        Nella visita in corso
-                                    </button>
-                                    <button className={`uai-chip ${dietOpts.target === 'independent' ? 'on' : ''}`} onClick={() => setDietOpts({ ...dietOpts, target: 'independent' })}>
-                                        Piano indipendente
-                                    </button>
-                                </div>
-                                {dietOpts.target === 'independent' && (
-                                    <div className="flex items-center gap-3 flex-wrap mt-3">
-                                        <input type="date" className="fld !w-auto" disabled={dietOpts.noDate} value={dietOpts.date || ''} onChange={(e) => setDietOpts({ ...dietOpts, date: e.target.value })} aria-label="Data del piano" />
-                                        <label className="flex items-center gap-2 text-[14px] cursor-pointer">
-                                            <input type="checkbox" className="w-4 h-4" checked={!!dietOpts.noDate} onChange={(e) => setDietOpts({ ...dietOpts, noDate: e.target.checked })} />
-                                            Senza data
-                                        </label>
-                                    </div>
-                                )}
                             </div>
                         )}
                         {sections.includes('training') && (
@@ -307,10 +282,10 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
                         )}
                         {filledCount > 0 && (
                             <label className="flex items-start gap-2.5 mt-5 p-4 rounded-2xl border border-[color:var(--line)] bg-white cursor-pointer">
-                                <input type="checkbox" className="mt-1 w-4 h-4" checked={skipFilled} onChange={(e) => { setSkipFilled(e.target.checked); setQi(0); }} />
+                                <input type="checkbox" className="mt-1 w-4 h-4" checked={!skipFilled} onChange={(e) => { setSkipFilled(!e.target.checked); setQi(0); }} />
                                 <span className="text-[14px]">
-                                    <b>Salta le {filledCount} domande già compilate</b>
-                                    <span className="block text-[12.5px] text-[color:var(--muted)]">Ho già le risposte dalla scheda, dall’ultima visita e dalle sessioni precedenti. Se non spunti, te le mostro già compilate da confermare.</span>
+                                    <b>{filledCount === 1 ? 'Rivedi anche la risposta che ho già' : `Rivedi anche le ${filledCount} risposte che ho già`}</b>
+                                    <span className="block text-[12.5px] text-[color:var(--muted)]">Dalla scheda e dalle visite: le mando comunque all’AI, senza richiederle.</span>
                                 </span>
                             </label>
                         )}
@@ -345,6 +320,12 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
                                 ))}
                             </div>
                         )}
+                        {q.id === 'esami' && (
+                            <div className="mt-4">
+                                <RefertoPdf patient={patient} visitDraft={visitDraft} configDi={(k) => db?.rangeEmato?.[k] || DEFAULT_RANGE_EMATO[k]} onValori={(v) => { onApplyDraft(v); setLetti((l) => ({ ...l, ...v })); }} />
+                                {Object.keys(letti).length > 0 && <p className="text-[14px]" role="status"><i className="ph ph-check" style={{ color: 'var(--ok)' }}></i> {conta(Object.keys(letti).length, 'valore inserito', 'valori inseriti')} nella visita. L’AI li riceve con il resto.</p>}
+                            </div>
+                        )}
                         <AiTextTools value={answers[q.id] || ''} onChange={(v) => setAnswer(q.id, v)} getEl={() => document.getElementById('uai-answer')} />
                         <textarea
                             id="uai-answer"
@@ -376,7 +357,7 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
                                     <label className="fld-label">
                                         {m.label} <span className="opacity-60">({m.unit})</span>
                                     </label>
-                                    <input className="fld" inputMode="decimal" value={measures[m.key]} onChange={(e) => setMeasures({ ...measures, [m.key]: e.target.value })} />
+                                    <input className="fld" inputMode="decimal" placeholder={ultima(m.key)} value={measures[m.key]} onChange={(e) => setMeasures({ ...measures, [m.key]: e.target.value })} />
                                 </div>
                             ))}
                         </div>
@@ -473,12 +454,14 @@ export const UrbiosAiModal = ({ patient, visitDraft, db, avvisato, onClose, onAp
                 )}
 
             {phase === 'fatto' && applied && (
-                <Fatto titolo="Tutto compilato" sotto={`${conta(applied.length, 'campo scritto', 'campi scritti')} in ${conta(byGroup.length, 'sezione', 'sezioni')}${dietItems ? `, un piano alimentare${dietOpts.target === 'independent' ? ' indipendente' : ''} di ${dietPayload.payload.diet_plan_data.length} giorni` : ''}${trainItems ? ` e una scheda di allenamento (${trainItems} esercizi)` : ''}. ${applied.some((c) => c.scope === 'visita') || (dietItems && dietOpts.target !== 'independent') ? 'La visita è in bozza: controllala e salvala quando vuoi.' : ''}`}>
+                <Fatto titolo={nati.length ? 'Pronto da rivedere' : 'Tutto compilato'} sotto={nati.length ? 'Trovi tutto in Nuova visita, sotto «Da finire». Da lì controlli e completi quando vuoi.' : `${conta(applied.anagrafica, 'campo scritto', 'campi scritti')} nell’anagrafica.`}>
                     <ul className="iv-visite w-full text-left">
-                        {byGroup.map((gr) => <li key={gr}><div className="iv-voce"><span><i className={`ph ${GROUP_ICON[gr] || 'ph-check'} mr-2`}></i>{gr}</span><b>{conta(applied.filter((c) => c.group === gr).length, 'campo', 'campi')}</b></div></li>)}
+                        {nati.map(([icona, nome, cosa, fn]) => (
+                            <li key={nome}><button type="button" onClick={vai(fn)}><i className={`ph ${icona} text-[22px]`}></i><span><b className="block font-semibold">{nome}</b><small>{cosa}</small></span><i className="ph ph-caret-right"></i></button></li>
+                        ))}
                     </ul>
+                    {nati.length > 0 && applied.anagrafica > 0 && <p className="iv-sotto">Ho aggiornato anche {conta(applied.anagrafica, 'campo', 'campi')} dell’anagrafica.</p>}
                     {result?.aiNotes?.length > 0 && <Note notes={result.aiNotes} />}
-                    <button type="button" className="iv-link" onClick={onClose}>Chiudi</button>
                 </Fatto>
             )}
         </AiScreen>

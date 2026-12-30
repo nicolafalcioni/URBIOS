@@ -7,7 +7,8 @@ import objF from '../../../assets/body_f.obj?raw';
 // Come si plasma:
 //  1. ogni vertice appartiene a tronco, gambe e braccia con pesi sfumati sulla pelle (niente scalini tra le parti);
 //  2. ogni parte si allarga attorno al proprio asse con un rapporto che scorre liscio da una misura all'altra;
-//  3. i rapporti si tarano col metro: si misura il corpo ottenuto e si corregge, finché il giro disegnato è quello scritto.
+//  3. i rapporti si tarano col metro: si misura il corpo ottenuto e si corregge, finché il giro disegnato è quello voluto;
+//  4. il giro voluto è quello scritto fino a circa +16% sul corpo di base; oltre si attenua (vedi `attenua`), così la figura resta un corpo credibile.
 
 const smooth = (a, b, x) => {
     const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -77,8 +78,8 @@ const read = (t, x) => {
 
 // quote delle misure e punti di divisione tra le parti, diversi nei due corpi
 const ANATOMY = {
-    M: { armpit: 0.104, crotch: 0.485, collo: 0.868, torace: 0.72, vita: 0.615, fianchi: 0.505, coscia: 0.41, polpaccio: 0.225 },
-    F: { armpit: 0.098, crotch: 0.465, collo: 0.862, torace: 0.72, vita: 0.645, fianchi: 0.49, coscia: 0.41, polpaccio: 0.2 },
+    M: { armpit: 0.104, crotch: 0.485, collo: 0.857, torace: 0.72, vita: 0.615, fianchi: 0.505, coscia: 0.41, polpaccio: 0.225 },
+    F: { armpit: 0.098, crotch: 0.465, collo: 0.854, torace: 0.72, vita: 0.645, fianchi: 0.49, coscia: 0.41, polpaccio: 0.2 },
 };
 // Correzioni alla mesh, che nasce un po' eroica: spalle e fianchi più larghi del vero, braccia e piedi corti (soprattutto nella donna).
 // Tarate sulle medie misurate in ANSUR II (Gordon 2014): larghezze di spalle e fianchi, arto superiore, piede, testa.
@@ -173,6 +174,7 @@ const prepare = (sex, raw) => {
         } else wLeg[i] = 1 - smooth(A.crotch - 0.075, A.crotch, u); // sopra l'inguine è già tronco
     }
     const wArm = diffuse(armRaw, 36);
+    const u0 = Float32Array.from({ length: n }, (_, i) => P[i * 3 + 1]);
 
     // braccio (lato x > 0): asse per i centri di fette successive da x0 a x1, dalla spalla alla mano, e posizione di ogni vertice rispetto all'asse
     const armFrame = (x0, x1) => {
@@ -225,6 +227,18 @@ const prepare = (sex, raw) => {
         }
         return { axis, path, onAxis, armS, armO };
     };
+    // manichino, non ritratto: via i lineamenti del viso, le punte del petto e l'incavo del pube. Il volume resta.
+    if (!raw) {
+        [0, 1, 2].forEach((c) => {
+            const col = Float32Array.from({ length: n }, (_, i) => P[i * 3 + c]);
+            const [viso, busto] = [diffuse(col, 160, 1.01), diffuse(col, 30, 1.01)];
+            for (let i = 0; i < n; i++) {
+                const u = u0[i];
+                const free = 1 - wArm[i];
+                P[i * 3 + c] += (viso[i] - col[i]) * smooth(0.85, 0.885, u) + (busto[i] - col[i]) * free * (smooth(0.44, 0.47, u) * (1 - smooth(0.76, 0.8, u)));
+            }
+        });
+    }
     let frame = armFrame(A.armpit + 0.024, xMax * 0.93);
     if (!raw) {
         const k = FIX[sex];
@@ -273,7 +287,7 @@ const prepare = (sex, raw) => {
         const s = diffuse(Float32Array.from({ length: n }, (_, i) => P[i * 3 + c]), 80, 1.02);
         for (let i = 0; i < n; i++) {
             const u = P[i * 3 + 1];
-            const keep = (1 - wArm[i]) ** 2 * smooth(A.fianchi, 0.57, u) * (1 - smooth(0.74, 0.82, u));
+            const keep = (1 - wArm[i]) ** 2 * smooth(A.crotch - 0.03, A.fianchi, u) * (1 - smooth(0.74, 0.82, u));
             b.soft[i * 3 + c] += (s[i] - P[i * 3 + c]) * keep;
         }
     });
@@ -338,7 +352,7 @@ const fields = (b, r) => {
         side: dir(side),
         front: dir(front),
         back: dir(back),
-        leg: table(curve([[0.03, 1 + (r.polpaccio - 1) * 0.12], [0.08, 1 + (r.polpaccio - 1) * 0.4], [A.polpaccio - 0.03, r.polpaccio], [A.polpaccio + 0.02, r.polpaccio], [0.29, 1 + (lerp(r.polpaccio, r.coscia, 0.5) - 1) * 0.9], [A.coscia - 0.03, r.coscia], [A.coscia + 0.01, r.coscia], [A.crotch + 0.02, lerp(r.coscia, r.fianchi, 0.7)]])),
+        leg: table(curve([[0.045, 1], [0.085, 1 + (r.polpaccio - 1) * 0.4], [A.polpaccio - 0.03, r.polpaccio], [A.polpaccio + 0.02, r.polpaccio], [0.29, 1 + (lerp(r.polpaccio, r.coscia, 0.5) - 1) * 0.9], [A.coscia - 0.03, r.coscia], [A.coscia + 0.01, r.coscia], [A.crotch + 0.02, lerp(r.coscia, r.fianchi, 0.7)]])),
         shift: table(curve([[0.05, shift * 0.6], [0.3, shift * 0.85], [0.41, shift]])),
         arm: table(curve([[0, 1 + (r.braccio - 1) * 0.75], [0.06, r.braccio], [0.11, r.braccio], [0.19, 1 + (r.braccio - 1) * 0.65], [0.29, 1 + (r.braccio - 1) * 0.25], [0.33, 1]])),
         armOut: 0.03 * (r.braccio - 1) * 0.4,
@@ -379,9 +393,12 @@ const move = (b, f, i, out, k) => {
         dy += wa * b.armO[i * 3 + 1] * s;
         dz += wa * (b.armO[i * 3 + 2] * s + (sz - cz) * (read(f.front, sy) - 1));
     }
-    out[k] = x + dx;
-    out[k + 1] = u + dy;
-    out[k + 2] = z + dz;
+    // la testa resta la sua: la deformazione sfuma sul collo lungo la linea della mandibola (bassa davanti, alta dietro)
+    const jaw = lerp(lerp(0.895, 0.868, smooth(0, 0.045, P[i * 3 + 2])), 0.856, smooth(0.055, 0.075, P[i * 3 + 2]));
+    const free = 1 - smooth(jaw - 0.012, jaw + 0.002, u);
+    out[k] = x + dx * free;
+    out[k + 1] = u + dy * free;
+    out[k + 2] = z + dz * free;
 };
 
 const ringPoints = (b, f, edges) => edges.map(([i, j, t]) => {
@@ -398,6 +415,17 @@ const BASE_BMI = 22;
 // altezza in metri; un numero ancora a metà («1», «17») non conta
 export const bodyHeight = (m) => (m.altezza >= 50 && m.altezza <= 250 ? m.altezza : 175) / 100;
 
+// Oltre una certa taglia la figura non segue il metro alla lettera: verrebbe un corpo sproporzionato, con testa, mani e piedi piccoli.
+// Le differenze grandi si attenuano e ogni giro si avvicina al resto del corpo. I centimetri veri restano scritti accanto.
+const LIBERO = 0.16, IN_PIU = 0.24; // fino a +16% identico, poi si avvicina senza superarlo a +40%
+export const attenua = (r) => { const x = r - 1; return x <= LIBERO ? r : 1 + LIBERO + IN_PIU * (1 - Math.exp(-(x - LIBERO) / IN_PIU / 1.6)); };
+const armonizza = (want) => {
+    const livello = KEYS.reduce((t, k) => t + (want[k] - 1) / PER_BMI[k], 0) / KEYS.length;
+    const quanto = 0.45 * smooth(8, 20, livello); // chi è vicino al normopeso resta com'è
+    KEYS.forEach((k) => { want[k] = attenua(lerp(want[k], 1 + PER_BMI[k] * livello, quanto)); });
+    return want;
+};
+
 // rapporti tra i giri voluti e quelli della mesh. Un valore lontanissimo dal possibile è una cifra ancora da finire: si ignora.
 const targets = (b, m) => {
     const H = bodyHeight(m);
@@ -413,7 +441,7 @@ const targets = (b, m) => {
     if (known.length) signs.push(known.reduce((t, k) => t + (want[k] - 1) / PER_BMI[k], 0) / known.length);
     const level = signs.length ? signs.reduce((t, v) => t + v, 0) / signs.length : 0;
     KEYS.forEach((k) => { want[k] ??= Math.max(0.7, 1 + PER_BMI[k] * level); });
-    return want;
+    return armonizza(want);
 };
 
 // m = { sesso, altezza(cm), peso(kg), collo, torace, vita, fianchi, braccio, coscia, polpaccio (cm) }

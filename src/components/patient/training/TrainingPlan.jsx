@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { Movimento } from './guided/Movimento';
 import { EserciziCtx } from './contesto';
 import { MuscoliEsercizio } from './guided/MuscoliEsercizio';
-import { defaultDB } from './data/defaultExerciseDB';
+import { archivioEsercizi } from './logic/archivio';
 import { ExerciseDatabaseModal } from './modals/ExerciseDatabaseModal';
 import { ExercisePhotosModal } from './modals/ExercisePhotosModal';
 import { trainingCss } from './trainingStyles';
@@ -35,7 +35,7 @@ export const TrainingPlan = ({ patient, db, onUpdateDb }) => {
     const [visto, setVisto] = useState(''); // nome dell'esercizio aperto in 3D
 
     // Il database esercizi vive nell'archivio dell'utente (db.training_exercise_db)
-    const [exerciseDB, setExerciseDB] = useState(() => (db?.training_exercise_db?.length ? db.training_exercise_db : defaultDB));
+    const [exerciseDB, setExerciseDB] = useState(() => archivioEsercizi(db));
     const [dbSearch, setDbSearch] = useState('');
     const [newEx, setNewEx] = useState({ name: '', group: '', type: '' });
     const [suggestions, setSuggestions] = useState({});
@@ -43,7 +43,7 @@ export const TrainingPlan = ({ patient, db, onUpdateDb }) => {
 
     useEffect(() => {
         if (db?.training_exercise_db === exerciseDB) return;
-        if (!db?.training_exercise_db && exerciseDB === defaultDB) return; // nessuna modifica: non toccare l'archivio
+        if (exerciseDB === archivioEsercizi(db)) return; // nessuna modifica: non toccare l'archivio
         onUpdateDb?.((prev) => ({ ...prev, training_exercise_db: exerciseDB }));
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [exerciseDB]);
@@ -58,7 +58,7 @@ export const TrainingPlan = ({ patient, db, onUpdateDb }) => {
     }, [book]);
 
     const editing = useTrainingEditing({ exerciseDB, setSuggestions, setWeeks });
-    const { addExerciseToDB, updateDbEx, deleteExDB, exportJSON, importJSON, resetDatabase, addCatalog, setExercisePhotos, setExerciseDetails } = useExerciseDatabase({ exerciseDB, newEx, setExerciseDB, setNewEx });
+    const { addExerciseToDB, updateDbEx, deleteExDB, exportJSON, importJSON, resetDatabase, setExercisePhotos, setExerciseDetails } = useExerciseDatabase({ exerciseDB, newEx, setExerciseDB, setNewEx });
 
     const updateSetFieldValue = (weekId, dayId, exId, setId, field, value) => {
         setWeeks((prev) =>
@@ -138,7 +138,6 @@ export const TrainingPlan = ({ patient, db, onUpdateDb }) => {
             {photosFor && <ExercisePhotosModal exercise={photosFor} exerciseDB={exerciseDB} onSave={setExercisePhotos} onClose={() => setPhotosFor(null)} />}
 
             <ExerciseDatabaseModal
-                addCatalog={addCatalog}
                 addExerciseToDB={addExerciseToDB}
                 dbSearch={dbSearch}
                 deleteExDB={deleteExDB}

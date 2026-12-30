@@ -7,6 +7,8 @@ import { usePrintCenter } from '../../components/reports/printCenter/PrintCenter
 import { somatotipoCompleto, somatotipoDi } from './logic/somatotype';
 import { buildBodyModel } from './logic/bodyModel';
 import { Body3D } from './sections/Body3D';
+import { TabellaMisure } from './sections/TabellaMisure';
+import { figuraAffidabile } from './logic/fiduciaCorpo';
 import { SomatotipoTab } from './sections/SomatotipoTab';
 import { BodyCompositionCharts } from './sections/BodyCompositionCharts';
 import { SexMissing } from '../../components/ui/SexMissing';
@@ -65,6 +67,7 @@ export const Analisi = ({ onClose, patient, visitData, updateDraft, report, sess
     };
 
     const model = buildBodyModel(visitData, report, sesso);
+    const figura = figuraAffidabile(model).ok;
     // senza circonferenze il modello parte dalle pliche, così non resta senza misure
     const [layerScelto, setLayer3d] = useState(null);
     const layer3d = layerScelto || (!['collo', 'torace', 'vita', 'fianchi', 'braccio', 'coscia', 'polpaccio'].some((k) => model[k] > 0) && Object.values(model.pl || {}).some((v) => v > 0) ? 'pliche' : 'circ');
@@ -100,26 +103,26 @@ export const Analisi = ({ onClose, patient, visitData, updateDraft, report, sess
                                         {model.altezza ? `${model.altezza} cm` : '-- cm'} · {model.peso ? `${String(model.peso).replace('.', ',')} kg` : '-- kg'}
                                     </div>
                                 </div>
-                                <div className="flex p-0.5 rounded-full bg-zinc-100 flex-none">
+                                {figura && <div className="flex p-0.5 rounded-full bg-zinc-100 flex-none">
                                     {[['circ', 'Circonferenze'], ['pliche', 'Pliche']].map(([id, l]) => (
                                         <button key={id} onClick={() => setLayer3d(id)} className={`px-3 h-7 rounded-full text-[12px] font-semibold transition-colors ${layer3d === id ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-900'}`}>
                                             {l}
                                         </button>
                                     ))}
-                                </div>
+                                </div>}
                             </div>
                             <div className="flex-1 min-h-0">
-                                <Body3D model={model} showRings={layer3d === 'circ'} showPliche={layer3d === 'pliche'} />
+                                {figura ? <Body3D model={model} showRings={layer3d === 'circ'} showPliche={layer3d === 'pliche'} /> : <TabellaMisure model={model} patient={patient} date={visitData?.data} sesso={sesso} style={{ height: '100%', overflowY: 'auto', padding: '12px 16px' }} />}
                             </div>
-                            <div className="px-4 py-2.5 border-t border-zinc-100 text-[12px] text-zinc-500 leading-snug flex gap-2">
+                            {figura && <div className="px-4 py-2.5 border-t border-zinc-100 text-[12px] text-zinc-500 leading-snug flex gap-2">
                                 <i className="ph ph-hand-grabbing text-[14px] mt-px flex-none"></i>
                                 <span>
                                     {layer3d === 'circ'
-                                        ? 'Il corpo prende la forma delle misure. La vita è verde, gialla o rossa in base al rapporto vita/altezza.'
+                                        ? 'Il corpo segue le misure, attenuate sulle taglie grandi. La vita è verde, gialla o rossa in base al rapporto vita/altezza.'
                                         : 'Ogni sfera è un punto di plica: più è grande, più la plica è spessa.'}{' '}
                                     Trascina per ruotare.
                                 </span>
-                            </div>
+                            </div>}
                         </aside>}
 
                         {/* Colonna destra: schede */}

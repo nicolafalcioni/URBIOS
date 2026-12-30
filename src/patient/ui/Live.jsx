@@ -385,7 +385,7 @@ export const Live = ({ rt, id, w, d, saluto = true, rifai = false, onExit }) => 
                     {foglio !== 'appunti' && dalPro.map(([di, x]) => <div key={di} className="lv-detto"><h3>{di}</h3><p>{x}</p></div>)}
                     {foglio !== 'appunti' && !dalPro.length && (foglio === 'scheda' || (!mie && !vecchie.length)) && <p className="lv-vecchia">Ancora nessuna nota</p>}
                     {foglio !== 'scheda' && vecchie.map((n, i) => <div key={'v' + i} className="lv-detto"><h3>Tua nota, {fmtDay(n.date)}</h3><p>{n.t}</p></div>)}
-                    {foglio !== 'scheda' && <NotaPiano rt={rt} tipo="esercizio" su={suNota.name} />}
+                    {foglio !== 'scheda' && <NotaPiano rt={rt} tipo="esercizio" su={suNota.name} piano={id} />}
                 </>}
                 {foglio === 'ritmo' && <>
                     <p className="lv-di">Segui la pallina: si muove come il peso</p>

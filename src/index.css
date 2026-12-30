@@ -696,6 +696,15 @@ body .ag-sheet { max-height: calc(100dvh - var(--kb, 0px) - 32px); }
 .hs-step::before { content: ""; position: absolute; left: 29.5px; top: 0; bottom: -10px; width: 1px; background: var(--line); }
 .hs-step:first-child::before { top: 50%; }
 .hs-step:last-child::before { bottom: 50%; }
+.hs-card.is-riga { grid-template-columns: minmax(0, 330px) minmax(0, 1fr) 118px; grid-template-areas: "first status actions"; }
+.hs-card.is-riga .hs-when-type { display: inline; }
+.is-riga .hs-first .hs-l1 { height: 16px; line-height: 16px; } .is-riga .hs-first .hs-l2 { height: 25px; line-height: 25px; } .is-riga .hs-first .hs-kg { top: 0; line-height: 25px; } .is-riga .hs-first .hs-l3 { height: 16px; line-height: 16px; }
+.sp-lista { margin: 0; padding: 0; list-style: none; }
+.sp-lista li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.sp-lista li:last-child { border-bottom: 0; }
+.sp-lista b { display: block; font-weight: 600; color: var(--ink); }
+.sp-lista small { display: block; margin-top: 1px; font-size: 12.5px; color: var(--muted); }
+.sp-serie { flex: none; max-width: 46%; text-align: right; font-variant-numeric: tabular-nums; }
 .hs-tile-date { position: relative; z-index: 1; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60px; padding: 6px 0; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); line-height: 1.1; }
 .hs-tile-date b { font-size: 20px; font-weight: 600; letter-spacing: -.03em; color: var(--ink); }
 .hs-tile-date span { font-size: 11px; font-weight: 500; color: var(--muted); }
@@ -774,6 +783,7 @@ body .ag-sheet { max-height: calc(100dvh - var(--kb, 0px) - 32px); }
     .hs-when-day { display: none; }
     .hs-tile-date b { font-size: 17px; }
     .hs-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "first actions" "status status"; row-gap: 10px; padding: 11px 8px 11px 14px; }
+    .hs-card.is-riga { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "first actions"; } .hs-card.is-riga .hs-status-cell { display: none; } .hs-step.is-segue { margin-top: -4px; }
     .hs-status-cell { padding-top: 10px; border-top: 1px solid var(--line); margin-right: 6px; }
     .hs-type-cell { display: none; }
     .hs-when-type { display: inline; }
@@ -1189,6 +1199,7 @@ body .ag-sheet { max-height: calc(100dvh - var(--kb, 0px) - 32px); }
 .st-plan:not(:disabled):hover { transform: translateY(-2px); border-color: #D2CFC7; box-shadow: 0 10px 22px -14px rgba(18, 19, 23, .25); }
 .st-plan:not(:disabled):active { transform: scale(.985); }
 .st-plan:disabled { opacity: .55; cursor: not-allowed; }
+.st-plan-ico { flex: none; font-size: 21px; color: var(--ink); }
 .st-plan b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
 .st-plan small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
 .st-plan > i { flex: none; font-size: 16px; color: var(--muted); transition: transform .25s var(--ease), color .2s; }
@@ -1371,6 +1382,11 @@ html[data-look] body span.m-pill.bad:not(.save) { background: color-mix(in srgb,
 .st-no { margin-top: 8px; padding: 8px; font-size: 14px; color: rgba(255, 255, 255, .55); }
 .st-no:hover { color: #fff; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .st-testata img { animation: none; } }
+@media (max-height: 700px) {
+    .st-testata { padding-top: 22px; } .st-testata img { width: 64px; height: 64px; border-radius: 17px; } .st-proposta h2 { margin-top: 14px; font-size: 25px; }
+    .st-proposta ul { margin-top: 12px; } .st-proposta li { padding: 9px 2px; font-size: 14.5px; line-height: 1.3; } .st-proposta li i { font-size: 20px; }
+    .st-proposta { padding-bottom: 10px; } .st-si { min-height: 50px; margin-top: 10px; } .st-no { margin-top: 2px; min-height: 40px; }
+}
 
 /* cartella URBIOS: avvisi e promemoria */
 .fn-velo { position: fixed; inset: 0; z-index: 30000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(18, 19, 23, .6); }

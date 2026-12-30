@@ -4,36 +4,27 @@ import { NavSlot } from '../../../../stile/PatientNav';
 import React, { useContext, useState } from 'react';
 import { mealKcal, dayTotals, removeItem, setGrams, removeSub, swapSub } from './guidedLogic';
 import { ask } from '../../../ui/ask';
-import { SegnoPasto } from '../../shared/Segni';
+import { NotaPasto, useHaNota } from '../../shared/Segni';
+import { chiave } from '../../shared/datiPaziente';
+import { Barra, Campo, CampoObiettivo, CampoTotale, Differenza, EsitoTotali, TOTALI, TornaAlGiorno } from './PastoTotali';
+import { partiDelPasto, percentualiMacro } from '../logic/macroPasto';
 
-// Menù a tabella: tutti i pasti insieme, una riga per alimento, con i totali per pasto e del giorno.
+// Menù: tutta la giornata in una schermata, su due colonne, un riquadro per pasto. In testa (fondo tinto) nome e quota del pasto con tre righe:
+// Totale, Obiettivo, Differenza. Accanto ai grammi dei macro c'è sempre la loro %. Sotto gli alimenti con i loro sostituti; la colonna «del pasto» dice quante calorie del pasto vengono da ognuno: insieme fanno 100%.
+// Ogni numero in una casella si scrive: sugli alimenti e sul totale si ricalcolano i grammi, sull'obiettivo tutti gli altri obiettivi (logic/obiettiviPasti.js).
 
 const of = (item, key) => ((parseFloat(item[key]) || 0) * (parseFloat(item.weight) || 0)) / 100;
-const KEYS = ['c', 'p', 'f'];
 
-// Si scrive quanto se ne vuole di un nutriente e i grammi si ricalcolano (si applica uscendo dalla casella o con Invio)
-const Target = ({ item, k, label, onGrams }) => {
-    const per100 = parseFloat(item[k]) || 0;
-    const value = Math.round(of(item, k));
-    if (!per100) return value;
-    return (
-        <input key={value} inputMode="decimal" defaultValue={value} aria-label={`${label} di ${item.name}`} title="Scrivi il valore che vuoi: ricalcolo i grammi"
-            onFocus={(e) => e.target.select()}
-            onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { e.target.value = value; e.target.blur(); } }}
-            onBlur={(e) => {
-                const n = parseFloat(e.target.value.replace(',', '.'));
-                if (n >= 0 && n !== value) onGrams(Math.round((n * 100) / per100));
-                else e.target.value = value;
-            }} />
-    );
-};
-
-export const MenuTable = ({ day, update, budgetFor, onMealMenu, onRecipe, onSearch, setOpenSubs, single }) => {
+export const MenuTable = ({ onTotale, onObiettivo, onValore, esitoDi, onAnnulla, day, update, budgetFor, attesoDi, kcalGiorno, onMealMenu, onRecipe, onSearch, setOpenSubs }) => {
     const [toDelete, setToDelete] = useState(null);
-    const [openAlt, setOpenAlt] = useState(null); // nella vista Nuovo le alternative compaiono solo al clic
-    const tot = dayTotals(day);
+    const [openAlt, setOpenAlt] = useState(null); // le alternative si aprono al clic, una alla volta
+    const valore = (meal, it, k, nome) => (parseFloat(it[k]) > 0 ? <Campo valore={of(it, k)} etichetta={`${nome} di ${it.name}`} onScrivi={(n) => onValore(meal, it, k, n)} /> : 0);
+    const unita = (k) => <i className={`mp-u ${k === 'kcal' ? 'is-kcal' : ''}`}>{k === 'kcal' ? 'kcal' : 'g'}</i>;
     const nuovo = !!useContext(NavSlot);
+    const haNota = useHaNota();
     const num = (n) => Math.round(n);
+    const campo = (meal, sub) => ([k, nome]) => <td key={k}><CampoTotale valore={sub[k]} nome={nome} pasto={meal.title} disabled={!meal.items.length} onScrivi={(n) => onTotale(meal, k, n)} /></td>;
+    const obiettivo = (meal, atteso, k) => <span className="mp-due-numeri"><CampoObiettivo meal={meal} atteso={atteso} voce={k} onObiettivo={onObiettivo} />{k !== 'kcal' && <CampoObiettivo meal={meal} atteso={atteso} voce={`pct.${k}`} onObiettivo={onObiettivo} />}</span>;
 
     if (nuovo) return (
         <div className="nv-box">
@@ -46,16 +37,21 @@ export const MenuTable = ({ day, update, budgetFor, onMealMenu, onRecipe, onSear
                     const sub = dayTotals({ meals: [meal] });
                     const kcal = mealKcal(meal);
                     return (
-                        <tbody key={meal.id}>
+                        <tbody key={meal.id} data-pasto={chiave(meal.title)}>
                             <tr className="nv-meal">
-                                <th scope="rowgroup" colSpan={2}>{meal.title}<SegnoPasto nome={meal.title} /></th>
-                                <td>{num(sub.p)}</td><td>{num(sub.c)}</td><td>{num(sub.f)}</td>
-                                <td style={budget > 0 && kcal > budget * 1.15 ? { color: 'var(--bad)' } : undefined}>{num(kcal)}{budget > 0 && <small> / {budget}</small>}</td>
+                                <th scope="rowgroup" colSpan={2}>{meal.title}<NotaPasto nome={meal.title} riga /></th>
+                                {[TOTALI[2], TOTALI[1], TOTALI[3]].map(campo(meal, sub))}
+                                <td style={budget > 0 && kcal > budget * 1.15 ? { color: 'var(--bad)' } : undefined}><CampoTotale valore={kcal} nome="Calorie" pasto={meal.title} disabled={!meal.items.length} onScrivi={(n) => onTotale(meal, 'kcal', n)} />{budget > 0 && <small> / {budget}</small>}</td>
                                 <td>
                                     <button className="mt-btn" onClick={() => onRecipe(day.id, meal.id)} aria-label={`Ricetta per ${meal.title}`} title="Ricetta"><i className="ph ph-cooking-pot"></i></button>
                                     <button className="mt-btn" onClick={(e) => onMealMenu(meal.id, e)} aria-label={`Opzioni di ${meal.title}`} title="Opzioni del pasto"><i className="ph-bold ph-dots-three"></i></button>
                                 </td>
                             </tr>
+                            {kcalGiorno > 0 && <tr className="nv-ob">
+                                <th scope="row" colSpan={2}>Obiettivo, <CampoObiettivo meal={meal} atteso={attesoDi(meal)} voce="quota" onObiettivo={onObiettivo} /> del giorno</th>
+                                {['p', 'c', 'f', 'kcal'].map((k) => <td key={k}>{obiettivo(meal, attesoDi(meal), k)}</td>)}
+                                <td><TornaAlGiorno meal={meal} atteso={attesoDi(meal)} onObiettivo={onObiettivo} /></td>
+                            </tr>}
                             {meal.items.map((it) => (
                                 <React.Fragment key={it.id}>
                                     <tr>
@@ -66,7 +62,7 @@ export const MenuTable = ({ day, update, budgetFor, onMealMenu, onRecipe, onSear
                                         </td>
                                         <td><input inputMode="decimal" value={it.weight} onChange={(e) => update((d) => setGrams(d, day.id, meal.id, it.id, e.target.value))} aria-label={`Grammi di ${it.name}`} /></td>
                                         {[['p', 'Proteine'], ['c', 'Carboidrati'], ['f', 'Grassi'], ['kcal', 'Calorie']].map(([k, label]) => (
-                                            <td key={k}><Target item={it} k={k} label={label} onGrams={(g) => update((d) => setGrams(d, day.id, meal.id, it.id, g))} /></td>
+                                            <td key={k}>{valore(meal, it, k, label)}</td>
                                         ))}
                                         <td>
                                             {toDelete === it.id ? (
@@ -88,7 +84,7 @@ export const MenuTable = ({ day, update, budgetFor, onMealMenu, onRecipe, onSear
                                     ))}
                                 </React.Fragment>
                             ))}
-                            <tr><td colSpan={7}><button className="nv-add" onClick={() => onSearch(meal.id)}>+ Aggiungi alimento</button></td></tr>
+                            <tr><td colSpan={7}><button className="nv-add" onClick={() => onSearch(meal.id)}>+ Aggiungi alimento</button>{esitoDi(meal) && <EsitoTotali esito={esitoDi(meal)} onAnnulla={onAnnulla} />}</td></tr>
                             <MealSupplements meal={meal.title} />
                         </tbody>
                     );
@@ -98,125 +94,72 @@ export const MenuTable = ({ day, update, budgetFor, onMealMenu, onRecipe, onSear
         </div>
     );
 
-    return (
-        <div className="mt-box">
-            <table className="mt">
+    // tutta la giornata in una schermata: due colonne con lo stesso peso, i pasti restano in ordine
+    const righe = (m) => 3.4 + m.items.reduce((n, i) => n + 1 + 0.85 * (i.subs || []).length, 0);
+    const peso = (l) => l.reduce((n, m) => n + righe(m), 0);
+    const taglio = day.meals.reduce((meglio, _, k) => { const alto = (n) => Math.max(peso(day.meals.slice(0, n)), peso(day.meals.slice(n))); return alto(k + 1) < alto(meglio) ? k + 1 : meglio; }, day.meals.length);
+    const tabella = (meal) => {
+        const sub = dayTotals({ meals: [meal] }), atteso = attesoDi(meal), esito = esitoDi(meal), ha = kcalGiorno > 0;
+        const parti = partiDelPasto(meal), pct = percentualiMacro(sub);
+        return (
+            <table key={meal.id} className="mp" data-pasto={chiave(meal.title)}>
+                <colgroup><col /><col className="mp-g" /><col className="mp-q" />{TOTALI.map(([k]) => <col key={k} className={k === 'kcal' ? 'mp-k' : 'mp-n'} />)}<col className="mp-x" /></colgroup>
                 <thead>
-                    <tr>
-                        <th>Pasto</th>
-                        <th>Alimento</th>
-                        <th>Grammi</th>
-                        <th>kcal</th>
-                        <th>Carbo</th>
-                        <th>Proteine</th>
-                        <th>Grassi</th>
-                        <th aria-label="Azioni"></th>
+                    <tr className="mp-capo">
+                        <th scope="col" colSpan={2}><div><h3>{meal.title}</h3></div><div>{ha && <span className="mp-quota"><CampoObiettivo meal={meal} atteso={atteso} voce="quota" onObiettivo={onObiettivo} /> del giorno</span>}<b>Totale</b></div></th>
+                        <td>{sub.kcal > 0 && <><small>del pasto</small><b>100%</b></>}</td>
+                        {TOTALI.map(([k, nome, corto]) => <td key={k}><small>{k === 'kcal' ? 'calorie' : corto.toLowerCase()}</small><span className="mp-due-numeri"><span className="mp-cella"><CampoTotale valore={sub[k]} nome={nome} pasto={meal.title} disabled={!meal.items.length} onScrivi={(n) => onTotale(meal, k, n)} />{unita(k)}</span>{k !== 'kcal' && <span className="mp-pct">{pct ? pct[k] : 0}<i className="mp-u is-pc">%</i></span>}</span></td>)}
+                        <td><button className="mp-altro" onClick={(e) => onMealMenu(meal.id, e)} aria-label={`Altro per ${meal.title}`}>Altro</button></td>
                     </tr>
+                    <tr className="mp-ob">
+                        <td rowSpan={ha ? 2 : 1}><button onClick={() => onSearch(meal.id)}><i className="ph ph-plus"></i>Alimento</button><button onClick={() => onRecipe(day.id, meal.id)}><i className="ph ph-plus"></i>Ricetta</button></td>
+                        {ha ? <><th scope="row"><span>Obiettivo</span></th><td></td>{TOTALI.map(([k]) => <td key={k}>{obiettivo(meal, atteso, k)}</td>)}<td><TornaAlGiorno meal={meal} atteso={atteso} onObiettivo={onObiettivo} /></td></> : <td colSpan={7}></td>}
+                    </tr>
+                    {ha && <tr className="mp-dif">
+                        <th scope="row"><span>Differenza</span></th><td></td>
+                        {TOTALI.map(([k]) => <td key={k}><Differenza valore={sub[k]} atteso={atteso[k]} unita={unita(k)} /><Barra valore={sub[k]} atteso={atteso[k]} /></td>)}<td></td>
+                    </tr>}
+                    {haNota(meal.title) && <tr className="mp-nota no-print"><td colSpan={8}><NotaPasto nome={meal.title} riga /></td></tr>}
                 </thead>
-                {day.meals.map((meal) => {
-                    const budget = budgetFor(meal);
-                    const sub = dayTotals({ meals: [meal] });
-                    const kcal = mealKcal(meal);
-                    const rows = meal.items.length + 1 + meal.items.reduce((n, x) => n + (x.subs || []).length, 0);
-                    // il nome del pasto occupa tutta l'altezza del suo blocco, nella prima riga
-                    const side = (
-                        <th scope="rowgroup" rowSpan={rows} className="mt-side">
-                            <b>{meal.title}</b>
-                            {budget > 0 && <small style={kcal > budget * 1.15 ? { color: 'var(--bad)' } : undefined}>{Math.round(kcal)} di {budget} kcal</small>}
-                            <SegnoPasto nome={meal.title} />
-                            <span>
-                                <button className="mt-btn" onClick={() => onSearch(meal.id)} aria-label={`Aggiungi un alimento a ${meal.title}`} title="Aggiungi alimento">
-                                    <i className="ph ph-plus"></i>
-                                </button>
-                                <button className="mt-btn" onClick={() => onRecipe(day.id, meal.id)} aria-label={`Ricetta per ${meal.title}`} title="Ricetta">
-                                    <i className="ph ph-cooking-pot"></i>
-                                </button>
-                                <button className="mt-btn" onClick={(e) => onMealMenu(meal.id, e)} aria-label={`Opzioni di ${meal.title}`} title="Opzioni del pasto">
-                                    <i className="ph-bold ph-dots-three"></i>
-                                </button>
-                            </span>
-                        </th>
-                    );
-                    return (
-                        <tbody key={meal.id}>
-                            {meal.items.map((it, i) => (
-                                <React.Fragment key={it.id}>
-                                <tr>
-                                    {i === 0 && side}
-                                    <td className="mt-name"><FoodName name={it.name}>{it.name || 'Alimento senza nome'}</FoodName></td>
+                <tbody>
+                    {meal.items.map((it) => (
+                        <React.Fragment key={it.id}>
+                            <tr>
+                                <td><FoodName name={it.name}>{it.name || 'Alimento senza nome'}</FoodName></td>
+                                <td><span className="mp-cella"><input inputMode="decimal" value={it.weight} onChange={(e) => update((d) => setGrams(d, day.id, meal.id, it.id, e.target.value))} aria-label={`Grammi di ${it.name}`} /><i className="mp-u">g</i></span></td>
+                                <td className="mp-parte" title={`${it.name} dà il ${parti[it.id]}% delle calorie di ${meal.title}`}>{parti[it.id]}%<span aria-hidden="true"><i style={{ width: `${parti[it.id]}%` }}></i></span></td>
+                                {TOTALI.map(([k, nome]) => <td key={k}><span className="mp-cella">{valore(meal, it, k, nome)}{unita(k)}</span></td>)}
+                                <td>
+                                    {toDelete === it.id ? (
+                                        <button className="mt-yes" autoFocus onBlur={() => setToDelete(null)} onClick={() => update((d) => removeItem(d, day.id, meal.id, it.id))}>Elimina?</button>
+                                    ) : <>
+                                        <button className="mt-btn" onClick={() => setOpenSubs(it.id)} aria-label={`Aggiungi un sostituto di ${it.name}`} title="Aggiungi un sostituto"><i className="ph ph-arrows-left-right"></i></button>
+                                        <button className="mt-btn" onClick={() => setToDelete(it.id)} aria-label={`Elimina ${it.name}`} title="Elimina"><i className="ph ph-x"></i></button>
+                                    </>}
+                                </td>
+                            </tr>
+                            {/* sempre in vista, con i loro valori: non contano nei totali finché non si usano */}
+                            {(it.subs || []).map((alt) => (
+                                <tr key={alt.id} className="mp-alt">
+                                    <td><span>oppure</span> {alt.name}</td>
+                                    <td>{alt.weight}{unita('g')}</td><td></td>
+                                    {TOTALI.map(([k]) => <td key={k}>{num(of(alt, k))}{unita(k)}</td>)}
                                     <td>
-                                        <input inputMode="decimal" value={it.weight} onChange={(e) => update((d) => setGrams(d, day.id, meal.id, it.id, e.target.value))} aria-label={`Grammi di ${it.name}`} />
-                                    </td>
-                                    <td>{Math.round(of(it, 'kcal'))}</td>
-                                    {KEYS.map((k) => (
-                                        <td key={k}>{Math.round(of(it, k))}</td>
-                                    ))}
-                                    <td>
-                                        <button className={`mt-btn mt-sub ${(it.subs || []).length ? 'has' : ''}`} onClick={() => setOpenSubs(it.id)} aria-label={`Sostituti di ${it.name}`} title="Sostituti">
-                                            <i className="ph ph-arrows-left-right"></i>
-                                            {single && <span>Sostituti</span>}
-                                            {(it.subs || []).length > 0 && <em>{it.subs.length}</em>}
-                                        </button>
-                                        {toDelete === it.id ? (
-                                            <button className="mt-yes" autoFocus onBlur={() => setToDelete(null)} onClick={() => update((d) => removeItem(d, day.id, meal.id, it.id))}>
-                                                Elimina?
-                                            </button>
-                                        ) : (
-                                            <button className="mt-btn" onClick={() => setToDelete(it.id)} aria-label={`Elimina ${it.name}`}>
-                                                <i className="ph ph-x"></i>
-                                            </button>
-                                        )}
+                                        <button className="mt-btn" onClick={() => update((d) => swapSub(d, day.id, meal.id, it.id, alt.id))} aria-label={`Usa ${alt.name} al posto di ${it.name}`} title="Usa questo"><i className="ph ph-arrow-up"></i></button>
+                                        <button className="mt-btn" onClick={() => ask(`Togliere ${alt.name} dai sostituti?`).then((ok) => ok && update((d) => removeSub(d, day.id, meal.id, it.id, alt.id)))} aria-label={`Togli ${alt.name}`} title="Togli"><i className="ph ph-x"></i></button>
                                     </td>
                                 </tr>
-                                {/* sostituti: sotto l'alimento principale, non contano nei totali finché non si scambiano */}
-                                {(it.subs || []).map((alt) => (
-                                    <tr key={alt.id} className="mt-alt">
-                                        <td className="mt-name">oppure {alt.name}</td>
-                                        <td>{alt.weight} g</td>
-                                        <td>{Math.round(of(alt, 'kcal'))}</td>
-                                        {KEYS.map((k) => (
-                                            <td key={k}>{Math.round(of(alt, k))}</td>
-                                        ))}
-                                        <td>
-                                            <button className="mt-btn mt-sub" onClick={() => update((d) => swapSub(d, day.id, meal.id, it.id, alt.id))} aria-label={`Scambia ${alt.name} con ${it.name}`} title={`Metti ${alt.name} nel piano al posto di ${it.name}`}>
-                                                <i className="ph ph-arrows-down-up"></i>
-                                            </button>
-                                            <button className="mt-btn" onClick={() => ask(`Togliere ${alt.name} dai sostituti?`).then((ok) => ok && update((d) => removeSub(d, day.id, meal.id, it.id, alt.id)))} aria-label={`Togli ${alt.name}`}>
-                                                <i className="ph ph-x"></i>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                                </React.Fragment>
                             ))}
-                            <tr className="mt-sum">
-                                {meal.items.length === 0 && side}
-                                <td className="mt-name">
-                                    <button onClick={() => onSearch(meal.id)}>
-                                        <i className="ph ph-plus"></i> Aggiungi alimento
-                                    </button>
-                                </td>
-                                <td></td>
-                                <td>{Math.round(kcal)}</td>
-                                {KEYS.map((k) => (
-                                    <td key={k}>{Math.round(sub[k])}</td>
-                                ))}
-                                <td></td>
-                            </tr>
-                        </tbody>
-                    );
-                })}
-                <tfoot>
-                    <tr>
-                        <th colSpan={3}>Totale del giorno</th>
-                        <td>{Math.round(tot.kcal)}</td>
-                        {KEYS.map((k) => (
-                            <td key={k}>{Math.round(tot[k])}</td>
-                        ))}
-                        <td></td>
-                    </tr>
-                </tfoot>
+                        </React.Fragment>
+                    ))}
+                    {esito && <tr><td colSpan={8}><EsitoTotali esito={esito} onAnnulla={onAnnulla} /></td></tr>}
+                </tbody>
             </table>
-        </div>
+        );
+    };
+    return (
+        <div className="mp-box"><div className="mp-due">
+            {[day.meals.slice(0, taglio), day.meals.slice(taglio)].filter((l) => l.length).map((pasti, c) => <div key={c}>{pasti.map(tabella)}</div>)}
+        </div></div>
     );
 };

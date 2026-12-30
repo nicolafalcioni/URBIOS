@@ -1,13 +1,13 @@
 import React, { useContext, useState } from 'react';
 import { NavSlot } from '../../../../stile/PatientNav';
 import ReactDOM from 'react-dom';
-import { InvoiceIcon } from '../../../../invoices/InvoiceIcon';
+import { ListaStorico } from './ListaStorico';
 import { fmtKg, fmtDelta } from './historyFormat';
 import { tonoPeso, versoPeso } from '../../../../logic/peso';
 
 // che cosa è stato fatto in una visita: documenti firmati quel giorno, misure, esami, piano alimentare, scheda di allenamento
 const MEASURE_KEYS = /^(peso|altezza|cm_|circ_|pl_|dm_|biva_)/;
-const LAB_KEYS = /^(bg_|bl_|br_)/;
+const LAB_KEYS = /^(bg_|bl_|br_|bt_)/;
 const doneIn = (visit, patient, hasDiet) => {
     const d = visit.dettagli || {};
     const day = String(visit.data || '').slice(0, 10);
@@ -17,7 +17,7 @@ const doneIn = (visit, patient, hasDiet) => {
     return [docs && 'documenti', filled(MEASURE_KEYS) && 'misure', Object.keys(d).some((k) => LAB_KEYS.test(k) && String(d[k] ?? '').trim() !== '') && 'esami', hasDiet && 'dieta', plan && 'scheda'].filter(Boolean);
 };
 
-export const VisitList = ({ patient, filteredVisits, events = [], recipes = {}, onPrintMenu, onOpenChef, onInvoice, onPrintInvoice, getDietBadge, getWeightDelta, handleDelete, onOpenDiet, setSearchTerm, setSelectedVisit, sortedVisits, onOpenTraining, trainingLabel, searchTerm }) => {
+export const VisitList = ({ patient, filteredVisits, events = [], recipes = {}, onPrintMenu, onOpenChef, onInvoice, onPrintInvoice, getDietBadge, getWeightDelta, handleDelete, onOpenDiet, setSearchTerm, setSelectedVisit, sortedVisits, onOpenTraining, onPreviewScheda, onDeleteScheda, trainingLabel, searchTerm }) => {
     const [menuView, setMenuView] = useState(null); // menù-evento di cui si legge la carta
     const [noteVisit, setNoteVisit] = useState(null); // visita di cui si legge la nota
     const nuovo = !!useContext(NavSlot);
@@ -173,207 +173,15 @@ export const VisitList = ({ patient, filteredVisits, events = [], recipes = {}, 
     }
 
     return (
-        <div className="hs-list stagger">
-            {rows.map((visit, index) => {
-                if (visit.ev) {
-                    const m = visit.ev;
-                    const date = new Date(visit.data);
-                    const dishes = (m.sections || []).reduce((n, x) => n + (x.dishes || []).filter((d) => (d.rid ?? d)).length, 0);
-                    return (
-                        <div key={m.id} className="hs-step">
-                            <div className="hs-tile-date is-event" aria-hidden="true">
-                                <b>{date.getDate()}</b>
-                                <span>{date.toLocaleDateString('it-IT', { month: 'short' })}</span>
-                                <span>{date.getFullYear()}</span>
-                            </div>
-                            <div className="hs-card is-event" style={{ cursor: 'default' }}>
-                                <div className="hs-first">
-                                    <div className="hs-l1"><span className="hs-when-type">Evento speciale</span></div>
-                                    <div className="hs-l2"><span className="truncate">{m.title}</span></div>
-                                    <div className="hs-l3"></div>
-                                </div>
-                                <div className="hs-status-cell">
-                                    <div className="hs-diet hs-kind">
-                                        <span className="hs-diet-ico"><i className="ph-bold ph-chef-hat"></i></span>
-                                        <span className="min-w-0">
-                                            <span className="hs-l1">Menù</span>
-                                            <span className="hs-l2"><span className="truncate">{(m.sections || []).length} portate · {dishes} piatti</span></span>
-                                            <span className="hs-l3"><span className="truncate">{m.event?.name || m.subtitle || 'non è una visita'}</span></span>
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="hs-actions" style={{ gridArea: 'actions' }}>
-                                    <button title="Vedi il menù" aria-label="Vedi il menù" onClick={stop(() => setMenuView(m))} className="hs-icon"><i className="ph ph-eye"></i></button>
-                                    {onInvoice && (() => {
-                                        const inv = (patient.fatture || []).find((f) => f.menuId === m.id);
-                                        return (
-                                            <>
-                                                {inv && onPrintInvoice && <button title="Ristampa la fattura" aria-label="Ristampa la fattura" onClick={stop(() => onPrintInvoice(inv))} className="hs-icon"><i className="ph ph-printer"></i></button>}
-                                                <button title={inv ? `Fattura ${inv.prefisso || ''}${inv.numero}/${inv.anno}` : 'Fattura del servizio menù'} aria-label={inv ? 'Apri la fattura' : 'Fattura del servizio menù'} onClick={stop(() => onInvoice(null, inv, m))} className="hs-icon"><InvoiceIcon /></button>
-                                            </>
-                                        );
-                                    })()}
-                                    {onPrintMenu && <button title="Stampa il menù" aria-label="Stampa il menù" onClick={stop(() => onPrintMenu(m))} className="hs-icon"><i className="ph ph-printer"></i></button>}
-                                    {onOpenChef && <button title="Apri in Chef" aria-label="Apri in Chef" onClick={stop(() => onOpenChef(m.id))} className="hs-icon"><i className="ph ph-chef-hat"></i></button>}
-                                </div>
-                            </div>
-                        </div>
-                    );
-                }
-                const isIndipendente = visit.note?.includes('Solo Dieta');
-                // lo stato "attivo" conta solo se la visita ha davvero una dieta con alimenti
-                const days = visit.dettagli?.diet_plan_data;
-                const hasDiet = Array.isArray(days) && days.some((d) => (d.meals || []).some((m) => (m.items || []).length > 0));
-                const dietBadge = hasDiet || visit.dietStatus === 'todo' ? getDietBadge(visit.dietStatus) : { label: 'Nessun piano', step: -1, tone: '#8E8E93', bg: '#EFEEEA', icon: 'ph-minus-circle' };
-                const delta = getWeightDelta(visit, index, sortedVisits);
-                const hasNote = visit.note && !visit.note.includes('Solo Dieta');
-                const date = new Date(visit.data);
-                const latest = sortedVisits[0]?.id === visit.id;
-                // una voce "solo piano" non è una visita: si apre il piano, non il dettaglio clinico
-                const open = () => (isIndipendente ? onOpenDiet && onOpenDiet(visit) : setSelectedVisit(visit));
-                // che cosa è stata questa voce, detto per esteso
-                // la prima visita è la più vecchia tra le visite vere (le voci "solo piano" non contano)
-                const firstVisit = [...sortedVisits].reverse().find((v) => !v.note?.includes('Solo Dieta'));
-                const done = doneIn(visit, patient, hasDiet);
-                const kind = isIndipendente
-                    ? { name: 'Solo piano alimentare', desc: String(visit.dettagli?.diet_meta?.name || '').trim() || 'senza visita', icon: 'ph-fork-knife' }
-                    : firstVisit && firstVisit.id === visit.id
-                      ? { name: 'Prima visita', desc: done.join(' · ') || 'anamnesi e misure', icon: 'ph-handshake' }
-                      : { name: 'Controllo', desc: done.join(' · ') || 'solo misure', icon: 'ph-stethoscope' };
-
-                return (
-                    <div key={visit.id} className={`hs-step ${latest ? 'is-latest' : ''}`}>
-                        <div className="hs-tile-date" aria-hidden="true">
-                            <b>{date.getDate()}</b>
-                            <span>{date.toLocaleDateString('it-IT', { month: 'short' })}</span>
-                            <span>{date.getFullYear()}</span>
-                        </div>
-
-                        <div onClick={open} className={`hs-card ${isIndipendente ? 'is-plan' : ''}`}>
-                            {/* tutta la scheda si apre: il tasto vero sta sotto agli altri, non li contiene */}
-                            <button
-                                type="button"
-                                className="hs-apri"
-                                onClick={stop(open)}
-                                title={isIndipendente ? 'Apri il piano alimentare' : 'Apri il dettaglio della visita'}
-                                aria-label={`${isIndipendente ? 'Apri il piano alimentare' : 'Apri il dettaglio della visita'} del ${date.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}`}
-                            ></button>
-                            <div className="hs-first">
-                                <div className="hs-l1">
-                                    <span className="hs-when-type">{kind.name}</span>
-                                </div>
-                                {isIndipendente ? (
-                                    <>
-                                        <div className="hs-l2">
-                                            <span className="hs-plan-m truncate">{kind.desc}</span>
-                                        </div>
-                                        <div className="hs-l3"></div>
-                                    </>
-                                ) : (
-                                    <>
-                                        <div className="hs-l2">
-                                            <span className="hs-kg">
-                                                {fmtKg(visit.peso)}
-                                                <small>kg</small>
-                                            </span>
-                                            {hasNote && (
-                                                <button type="button" title="Leggi la nota" aria-label="Leggi la nota" onClick={stop(() => setNoteVisit(visit))} className="hs-icon is-sm is-note">
-                                                    <i className="ph-fill ph-note"></i>
-                                                </button>
-                                            )}
-                                        </div>
-                                        <div className="hs-l3" style={{ color: tonoPeso(delta, verso) }}>
-                                            {delta === null ? (
-                                                'prima visita'
-                                            ) : (
-                                                <>
-                                                    <i className={`ph-bold ${delta < 0 ? 'ph-arrow-down-right' : delta > 0 ? 'ph-arrow-up-right' : 'ph-minus'}`}></i>
-                                                    <b>{fmtDelta(delta)} kg</b>
-                                                    <span className="text-[color:var(--muted)]">dalla precedente</span>
-                                                </>
-                                            )}
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-
-                            <div className="hs-status-cell">
-                                <div className="hs-diet" style={{ '--tone': dietBadge.tone, '--tone-bg': dietBadge.bg }}>
-                                    <span className="hs-diet-ico">
-                                        <i className={`ph-bold ${dietBadge.icon}`}></i>
-                                    </span>
-                                    <span className="min-w-0">
-                                        <span className="hs-l1">Piano alimentare</span>
-                                        <span className="hs-l2" style={{ color: 'var(--tone)' }}>
-                                            <span className="truncate">{dietBadge.label}</span>
-                                        </span>
-                                        <span className="hs-l3">
-                                            {dietBadge.step >= 0 ? (
-                                                <span className="hs-diet-steps" title="Bozza → pronto → consegnato">
-                                                    {[1, 2, 3].map((n) => (
-                                                        <i key={n} className={n <= dietBadge.step ? 'on' : ''}></i>
-                                                    ))}
-                                                </span>
-                                            ) : (
-                                                'nessun piano in questa visita'
-                                            )}
-                                        </span>
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="hs-type-cell">
-                                <div className="hs-diet hs-kind">
-                                    <span className="hs-diet-ico">
-                                        <i className={`ph-bold ${kind.icon}`}></i>
-                                    </span>
-                                    <span className="min-w-0">
-                                        <span className="hs-l1">Tipo</span>
-                                        <span className="hs-l2">
-                                            <span className="truncate">{kind.name}</span>
-                                        </span>
-                                        <span className="hs-l3">
-                                            <span className="truncate" title={kind.desc}>{kind.desc}</span>
-                                        </span>
-                                    </span>
-                                </div>
-                            </div>
-
-                            <div className="hs-actions">
-                                {isIndipendente ? (
-                                    <span className="hs-icon-gap" aria-hidden="true"></span>
-                                ) : (
-                                    <button title="Piano dieta" aria-label="Piano dieta" onClick={stop(() => onOpenDiet && onOpenDiet(visit))} className="hs-icon">
-                                        <i className="ph ph-leaf"></i>
-                                    </button>
-                                )}
-                                {onInvoice && (() => {
-                                    const inv = (patient.fatture || []).find((f) => String(f.visitaId) === String(visit.id));
-                                    return (
-                                        <>
-                                            {inv && onPrintInvoice && <button title="Ristampa la fattura" aria-label="Ristampa la fattura" onClick={stop(() => onPrintInvoice(inv))} className="hs-icon"><i className="ph ph-printer"></i></button>}
-                                            <button title={inv ? `Fattura ${inv.prefisso || ''}${inv.numero}/${inv.anno}` : 'Emetti fattura'} aria-label={inv ? 'Apri la fattura' : 'Emetti fattura'} onClick={stop(() => onInvoice(visit, inv, null, isIndipendente ? 'dieta' : firstVisit && firstVisit.id === visit.id ? 'prima' : 'controllo'))} className="hs-icon"><InvoiceIcon /></button>
-                                        </>
-                                    );
-                                })()}
-                                <button title="Elimina visita" aria-label="Elimina visita" onClick={stop((e) => handleDelete(e, visit))} className="hs-icon is-danger">
-                                    <i className="ph ph-trash"></i>
-                                </button>
-                                <i className="ph ph-caret-right hs-chevron" aria-hidden="true"></i>
-                            </div>
-                        </div>
-                    </div>
-                );
-            })}
-
-            {filteredVisits.length === 0 && (
-                <div className="text-center py-14">
-                    <p className="text-[15px] font-semibold text-[color:var(--ink)]">Nessuna visita in questa data</p>
-                    <button onClick={() => setSearchTerm('')} className="mt-2 text-[13px] font-medium text-[color:var(--accent)] underline underline-offset-4">
-                        Mostra tutte le visite
-                    </button>
-                </div>
-            )}
+        <>
+            <ListaStorico
+                patient={patient} filteredVisits={filteredVisits} sortedVisits={sortedVisits} events={events} searchTerm={searchTerm} setSearchTerm={setSearchTerm}
+                primaVisita={firstVisit} verso={verso} statoPiano={getDietBadge} getWeightDelta={getWeightDelta}
+                fatto={(v) => doneIn(v, patient, false).filter((x) => x !== 'scheda')}
+                handleDelete={handleDelete} onDeleteScheda={onDeleteScheda} onOpenDiet={onOpenDiet} onPreviewScheda={onPreviewScheda} setSelectedVisit={setSelectedVisit}
+                onNota={setNoteVisit} onMenu={setMenuView} onPrintMenu={onPrintMenu} onOpenChef={onOpenChef} onInvoice={onInvoice} onPrintInvoice={onPrintInvoice}
+            />
             {dialogs}
-        </div>
+        </>
     );
 };

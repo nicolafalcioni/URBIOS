@@ -1,6 +1,6 @@
-import { ask, importaDb } from '../../../ui/ask';
-import { defaultDB } from '../data/defaultExerciseDB';
-import { mergeCatalogIntoDb, normName } from '../logic/exerciseMedia';
+import { ask, avvisa, importaDb } from '../../../ui/ask';
+import { archivioEsercizi, conCatalogo, delCatalogo } from '../logic/archivio';
+import { normName } from '../logic/exerciseMedia';
 import { conDettagli } from '../logic/muscoli';
 
 // Database esercizi: aggiunta, modifica, import/export JSON
@@ -13,14 +13,6 @@ export const useExerciseDatabase = ({ exerciseDB, newEx, setExerciseDB, setNewEx
         } else {
             alert('Inserisci almeno Nome e Gruppo');
         }
-    };
-
-    // aggiunge gli esercizi del catalogo (con figure) che mancano nel database dell'utente
-    const addCatalog = () => {
-        const { list, added } = mergeCatalogIntoDb(exerciseDB);
-        if (added === 0) return alert('Il catalogo è già tutto presente nel tuo database.');
-        setExerciseDB(list);
-        alert(`Aggiunti ${added} esercizi del catalogo.`);
     };
 
     // foto del professionista per un esercizio (crea la voce nel database se non esiste)
@@ -42,12 +34,11 @@ export const useExerciseDatabase = ({ exerciseDB, newEx, setExerciseDB, setNewEx
     const setExerciseDetails = (ex, dati) => setExerciseDB((lista) => conDettagli(lista, ex, dati));
 
     const updateDbEx = (index, field, value) => {
-        const newDb = [...exerciseDB];
-        newDb[index][field] = value;
-        setExerciseDB(newDb);
+        setExerciseDB(exerciseDB.map((x, i) => (i === index ? { ...x, [field]: value } : x)));
     };
 
     const deleteExDB = async (index) => {
+        if (delCatalogo(exerciseDB[index]?.name)) return avvisa('Fa parte del catalogo di URBIOS: resta nell’elenco.');
         if (await ask(`Eliminare «${exerciseDB[index]?.name || exerciseDB[index]?.nome || 'questo esercizio'}» dal database?`)) {
             const newDb = [...exerciseDB];
             newDb.splice(index, 1);
@@ -63,11 +54,11 @@ export const useExerciseDatabase = ({ exerciseDB, newEx, setExerciseDB, setNewEx
         a.click();
     };
 
-    const importJSON = (e) => importaDb(e, exerciseDB, setExerciseDB, 'gli esercizi');
+    const importJSON = (e) => importaDb(e, exerciseDB, (lista) => setExerciseDB(conCatalogo(lista)), 'gli esercizi');
 
     const resetDatabase = () => {
-        ask('Ripristinare gli esercizi di partenza? Quelli aggiunti o modificati da te si perdono.', 'Ripristina').then((ok) => ok && setExerciseDB([...defaultDB]));
+        ask('Ripristinare gli esercizi di partenza? Quelli aggiunti o modificati da te si perdono.', 'Ripristina').then((ok) => ok && setExerciseDB(archivioEsercizi(null)));
     };
 
-    return { addExerciseToDB, updateDbEx, deleteExDB, exportJSON, importJSON, resetDatabase, addCatalog, setExercisePhotos, setExerciseDetails };
+    return { addExerciseToDB, updateDbEx, deleteExDB, exportJSON, importJSON, resetDatabase, setExercisePhotos, setExerciseDetails };
 };

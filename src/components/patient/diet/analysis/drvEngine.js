@@ -340,7 +340,7 @@ export const richFoods = (def, foodDB, limit = 4) => {
         .filter((f) => COMMON.has(normName(f.name).split(' ')[0]) && val(f) > 0 && !/aromatizzat|conserv|sott|polvere|secc|disidrat|tuorlo|concentrat|estratto|lievito|cacao|spezi|erbe/i.test(f.name))
         .sort((a, b) => val(b) - val(a))
         .slice(0, limit)
-        .map((f) => ({ name: f.name, value: val(f) }));
+        .map((f) => ({ name: f.name, value: val(f), food: f }));
 };
 
 // Compatibilità con il grafico "Smart": { chiaveAlimento: { name, target, ul, unit } } scelto per età e sesso.

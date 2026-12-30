@@ -26,7 +26,7 @@ const voce = (v) => senzaVuoti({ n: testo(v?.n), g: numero(v?.g, 0, 100000), b: 
 
 const RECORD = {
     allenamenti: (r) => ({ scheda: testo(r.scheda), giorno: testo(r.giorno), sett: numero(r.sett, 0, 200), min: numero(r.min, 0, 1000), esercizi: lista(r.esercizi, 200).map(esercizio) }),
-    pasti: (r) => ({ pasto: testo(r.pasto), giorno: testo(r.giorno), kcal: numero(r.kcal, 0, 100000), voci: lista(r.voci, 300).map(voce) }),
+    pasti: (r) => ({ pasto: testo(r.pasto), giorno: testo(r.giorno), kcal: numero(r.kcal, 0, 100000), ora: Number.isInteger(r.ora) ? numero(r.ora, 0, 1439) : null, voci: lista(r.voci, 300).map(voce) }),
     extra: (r) => ({ nome: testo(r.nome), g: numero(r.g, 0, 100000), kcal: numero(r.kcal, 0, 100000), quando: testo(r.quando, 40), il: numero(r.il, 0, 1e14), mm: macro(r.mm) }),
 };
 
@@ -46,5 +46,5 @@ export const pulisci = (d) => ({
     pasti: voci(d?.pasti, LIMITI.pasti, RECORD.pasti),
     extra: voci(d?.extra, LIMITI.extra, RECORD.extra),
     pesi: lista(d?.pesi, LIMITI.pesi).filter((p) => p && dataOk(p.data) && numero(p.kg, 1, 500) !== null).map((p) => ({ data: p.data, kg: p.kg })),
-    note: lista(d?.note, LIMITI.note).filter((n) => n && idOk(n.id) && testo(n.testo, 600)).map((n) => ({ id: n.id, il: numero(n.il, 0, 1e14) ?? 0, tipo: ['esercizio', 'pasto'].includes(n.tipo) ? n.tipo : 'generale', su: testo(n.su), testo: testo(n.testo, 600) })),
+    note: lista(d?.note, LIMITI.note).filter((n) => n && idOk(n.id) && testo(n.testo, 600)).map((n) => ({ id: n.id, il: numero(n.il, 0, 1e14) ?? 0, tipo: ['esercizio', 'pasto'].includes(n.tipo) ? n.tipo : 'generale', su: testo(n.su), testo: testo(n.testo, 600), ...(idOk(n.piano) ? { piano: n.piano } : {}) })),
 });

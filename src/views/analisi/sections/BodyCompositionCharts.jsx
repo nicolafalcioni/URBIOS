@@ -158,9 +158,10 @@ const trendSeries = (patient, visitData, report, sesso, eta, date, compact) => {
         .filter((s) => s.pts.length >= 2);
 };
 
-export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M', eta = null, only = null, compact = false, patient = null, date = null, columns }) => {
+export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M', eta = null, only = null, compact = false, patient = null, date = null, columns, togli = [] }) => {
     const sx = sesso === 'F' ? 'F' : 'M';
-    const show = (id) => !only || only.includes(id);
+    // `togli` (solo stampa): quello che un altro documento mostra già; 'indici' sono i sei numeri in testa
+    const show = (id) => (!only || only.includes(id)) && !togli.includes(id === 'stats' ? 'indici' : id);
     const k = useMemo(() => bodyIndices(visitData, report, patient ? patient.sesso : sesso, eta), [visitData, report, patient, sesso, eta]);
     const comp = k.comp;
     const biva = useMemo(() => stimaBiva(visitData, { sesso: patient ? patient.sesso : sx, eta }), [visitData, patient, sx, eta]);
@@ -314,11 +315,10 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                     <Gauge compact={compact} title="Angolo di fase" note={bandOf(k.pha, PHA_BANDS[sx]).label} value={k.pha} unit="°" min={PHA_BANDS[sx].min} bands={PHA_BANDS[sx].bands} />
                     <div className={`grid gap-1.5 text-center ${compact ? 'grid-cols-3 text-[12px]' : 'grid-cols-4 text-[13px]'}`}>
                         {[
-                            ['Rz', k.rz, 'Ω'],
-                            ['Xc', k.xc, 'Ω'],
+                            ...(togli.includes('tab-rzxc') ? [] : [['Rz', k.rz, 'Ω'], ['Xc', k.xc, 'Ω']]),
                             ['Rz/H', k.rzH, 'Ω/m'],
                             ['Xc/H', k.xcH, 'Ω/m'],
-                            ...(compact && biva?.stime ? [['Massa magra', biva.stime.ffm, 'kg', 1], ['Massa grassa', biva.stime.fm, 'kg', 1]] : []),
+                            ...(compact && biva?.stime && !togli.includes('tab-bia') ? [['Massa magra', biva.stime.ffm, 'kg', 1], ['Massa grassa', biva.stime.fm, 'kg', 1]] : []),
                         ].map(([l, v, u, d = 0]) => (
                             <div key={l} className="bg-zinc-50 rounded-lg py-1">
                                 <div className={`${compact ? 'text-zinc-600 text-[11px] font-semibold' : 'text-zinc-500 text-[12px]'}`}>{l}</div>
@@ -375,7 +375,7 @@ export const BodyCompositionCharts = ({ visitData = {}, report = {}, sesso = 'M'
                     px={12}
                 />
                 <p className={`text-zinc-500 text-[11px]`}>Differenza: {fmt(Math.abs(comp.A.fm - comp.B.fm))} punti percentuali.</p>
-                {compact && [['A', comp.A], ['B', comp.B]].map(([m, r]) => (
+                {compact && !togli.includes('tab-metodi') && [['A', comp.A], ['B', comp.B]].map(([m, r]) => (
                     <p key={m} className="text-[12px] text-zinc-600">
                         <b className="text-zinc-900">Metodo {m}</b>: grassa {fmt(r.fmKg)} kg, magra {fmt(r.ffmKg)} kg{densita(m) && `, densità ${densita(m)}`}
                     </p>

@@ -4,6 +4,7 @@
 import { calculateRMR } from '../components/patient/diet/logic/clinicalFormulas';
 import { sessoNoto } from '../logic/sesso';
 import { foodValues, matchFood, normalize } from './foodMatcher';
+import { ACTIVITY, GOALS, MACRO_PRESETS } from '../components/patient/diet/guided/guidedLogic';
 
 const genId = () => 'id-' + Math.random().toString(36).slice(2, 11);
 const num = (v) => {
@@ -66,11 +67,11 @@ export const foodListText = (foodDB) => {
 
 export const dietPromptBlock = ({ ctx, foodDB, opts }) => {
     const { rmr, calc } = ctx;
-    const fixed = opts.fixed;
+    const fixed = opts.fixed, quote = (l) => l.map((m) => `${m.name} ${m.value}%`).join(', ');
     const energy = fixed
         ? `L'OBIETTIVO È GIÀ IMPOSTATO in URBIOS e non va cambiato: fabbisogno ${fixed.kcal} kcal/die, LAF ${fixed.laf}, carboidrati ${fixed.macro.c}% / proteine ${fixed.macro.p}% / grassi ${fixed.macro.f}%. Riporta esattamente questi valori in "laf" e "macro_pct". Il menù di ogni giorno deve avvicinarsi a ${fixed.kcal} kcal.`
         : rmr
-        ? `Metabolismo basale calcolato da URBIOS (Mifflin-St Jeor): ${rmr} kcal. Il fabbisogno giornaliero sarà ${rmr} × LAF che scegli tu. Il tuo menù deve avvicinarsi a quel valore.`
+        ? `Metabolismo basale calcolato da URBIOS (Mifflin-St Jeor): ${rmr} kcal. Le kcal del piano saranno ${rmr} × LAF × (1 + variazione_pct/100), con LAF e variazione_pct scelti da te. Il tuo menù deve avvicinarsi a quel valore.`
         : 'Peso, altezza o età mancano: scegli comunque un LAF adeguato e costruisci un menù plausibile per l’adulto medio; il software calcolerà le kcal quando i dati saranno completi.';
 
     const foods = opts.includeFoodList
@@ -81,8 +82,9 @@ export const dietPromptBlock = ({ ctx, foodDB, opts }) => {
 SEZIONE "dieta" — regole specifiche:
 - ${energy}
 - "laf" è il livello di attività fisica (numero tra 1.2 e 2.4: 1.2 sedentario, 1.4 lieve, 1.55 moderato, 1.7 attivo, 1.9+ molto attivo).
+- ${fixed ? '"variazione_pct": scrivi 0.' : '"variazione_pct": quanto togliere o aggiungere al fabbisogno secondo l’obiettivo (numero intero tra -25 e 20): negativo per dimagrire, 0 per mantenere, positivo per aumentare la massa. Prudente se ci sono patologie, gravidanza o allattamento.'}
 - "macro_pct": percentuali di energia da carboidrati, proteine, grassi; devono sommare 100.
-- "pasti_distribuzione": ${fixed ? `usa ESATTAMENTE questi pasti e queste percentuali: ${fixed.meals.map((m) => `${m.name} ${m.value}%`).join(', ')}.` : "i pasti della giornata con la percentuale di energia di ciascuno; la somma deve essere 100. Rispetta le abitudini emerse nell'intervista (orari, spuntini)."}
+- "pasti_distribuzione": ${fixed ? `usa ESATTAMENTE questi pasti e queste percentuali: ${quote(fixed.meals)}.${fixed.giornate ? ` Nelle giornate la ripartizione cambia, componi i pasti di ognuna su queste percentuali: ${fixed.giornate.map((g, i) => `giornata ${i + 1}: ${quote(g)}`).join('; ')}.` : ''}` : "i pasti della giornata con la percentuale di energia di ciascuno; la somma deve essere 100. Rispetta le abitudini emerse nell'intervista (orari, spuntini)."}
 - "giorni": ESATTAMENTE ${opts.days} ${opts.days === 1 ? 'giorno tipo' : 'giorni diversi'}. In ogni giorno usa gli stessi nomi di pasto di "pasti_distribuzione".
 - Ogni alimento ha "nome" e "grammi" (peso a crudo/come acquistato, salvo che l'alimento sia solitamente pesato cotto). NON scrivere kcal né macro: li calcola URBIOS.
 - Se sei sicuro che un alimento NON sia nel database e serve, puoi aggiungere "valori_100g": {"kcal":..,"p":..,"c":..,"f":..} (per 100 g, valori realistici). Altrimenti omettili.
@@ -95,6 +97,7 @@ ${foods}`;
 
 export const dietTemplate = (opts) => ({
     laf: 1.55,
+    variazione_pct: 0,
     macro_pct: { carboidrati: 50, proteine: 20, grassi: 30 },
     pasti_distribuzione: [
         { nome: 'Colazione', pct: 20 },
@@ -128,7 +131,7 @@ const pick = (o, ...keys) => {
 };
 
 export const parseDiet = (raw, { foodIndex, ctx }) => {
-    const out = { ok: false, warnings: [], laf: 1.55, macro: { c: 50, p: 20, f: 30 }, distribution: [], days: [], supplements: [], advice: [], rmr: ctx.rmr };
+    const out = { ok: false, warnings: [], laf: 1.55, adjustPct: 0, macro: { c: 50, p: 20, f: 30 }, distribution: [], days: [], supplements: [], advice: [], rmr: ctx.rmr };
     if (!raw || typeof raw !== 'object') {
         out.warnings.push('La sezione "dieta" è vuota.');
         return out;
@@ -142,6 +145,13 @@ export const parseDiet = (raw, { foodIndex, ctx }) => {
         laf = Math.min(2.4, Math.max(1.2, laf));
     }
     out.laf = laf ?? 1.55;
+
+    // Quanto togliere o aggiungere al fabbisogno
+    const variazione = num(raw.variazione_pct);
+    if (variazione !== null) {
+        out.adjustPct = Math.round(Math.min(20, Math.max(-25, variazione)));
+        if (Math.abs(out.adjustPct - variazione) > 1) out.warnings.push(`Variazione ${variazione}% fuori scala: uso ${out.adjustPct}%.`);
+    }
 
     // Macro
     const m = raw.macro_pct || {};
@@ -240,16 +250,26 @@ export const dayKcal = (day, choices, scale = 1) =>
 
 const round5 = (g) => Math.max(5, Math.round(g / 5) * 5);
 
+const scelteDi = ({ laf, macro, adjustPct, distribution }) => ({
+    activity: ACTIVITY.find((a) => Math.abs(a.laf - laf) < 0.01)?.id || 'custom',
+    goal: (GOALS.find((g) => Math.sign(g.adj) === Math.sign(Number(adjustPct) || 0)) || {}).id || 'man',
+    macro: MACRO_PRESETS.find((m) => m.c === macro.c && m.p === macro.p && m.f === macro.f)?.id || 'custom',
+    meals: distribution.length,
+});
+
 // Costruisce ciò che va scritto nella visita.
 export const buildDietPayload = ({ parsed, choices, ctx, align }) => {
     const calc = {
         ...ctx.calc,
         laf: parsed.laf,
+        kcalAdjustPct: Number(parsed.adjustPct) || 0,
         macroTargets: parsed.macro,
         distribution: parsed.distribution,
         matrixMode: 'global',
         activeMatrixDayId: null,
         dailyConfigs: {},
+        // le scelte dell'AI risultano già fatte negli Obiettivi, da confermare o cambiare
+        guided: scelteDi(parsed),
     };
     const tdee = ctx.rmr ? Math.round(ctx.rmr * parsed.laf * (1 + (Number(parsed.adjustPct) || 0) / 100)) : 0;
     const configured = tdee > 0;
@@ -303,10 +323,9 @@ export const buildDietPayload = ({ parsed, choices, ctx, align }) => {
         diet_plan_data: days,
         diet_supplements: parsed.supplements,
         diet_notes: parsed.advice,
+        // senza peso o altezza le kcal non si calcolano, ma attività, macro e pasti proposti restano
+        diet_calc_data: calc,
+        diet_targets: { kcal: tdee, ...parsed.macro, isConfigured: configured },
     };
-    if (configured) {
-        payload.diet_calc_data = calc;
-        payload.diet_targets = { kcal: tdee, ...parsed.macro, isConfigured: true };
-    }
     return { payload, notes, tdee, configured, weights };
 };

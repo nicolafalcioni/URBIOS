@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { Icon, Lst, Sheet, Step, useHold } from './bits.jsx';
 import { Ruler } from './Ruler.jsx';
 import { WeightTrend } from './Progress.jsx';
-import { arr, mealKey, ymd, toolsOf, addProd, fmtDay, fmtKg, pastoSegnato, vociBase, vociPasto, kcalVoce, aggiunta, metti, bozza, togliPasto, grammiAlPosto, ritoccata } from './logic.js';
+import { arr, mealKey, ymd, toolsOf, addProd, fmtDay, fmtKg, pastoSegnato, vociBase, vociPasto, kcalVoce, aggiunta, metti, bozza, togliPasto, grammiAlPosto, ritoccata, tolta, notaTolta, oraDi } from './logic.js';
+import { Scorri } from './Scorri.jsx';
+import { aChi } from './studio.js';
 import { Scan } from './Tools.jsx';
 import { lookupEan } from '../foodlookup.js';
 import { findFoods, loadFoods, GENERIC, prodFoods } from './foods.js';
@@ -86,6 +88,29 @@ const PiuMeno = ({ v, onCambia }) => {
 const Grammi = ({ v, su, onApri, onCambia }) => (su ? <PiuMeno v={v} onCambia={onCambia} />
     : <button type="button" className="ps-gr" aria-label={`${v.n}, ${v.g} grammi. Cambia`} onClick={onApri}><i /><b>{v.g} g</b><i><Icon name="note" size={16} /></i></button>);
 
+// Tolto un alimento del piano si chiede perché: il motivo è facoltativo e diventa una nota per il professionista.
+const MOTIVI = ['Non mi piace', 'È troppo', 'Non ce l\'avevo', 'Mi dà fastidio'];
+const Perche = ({ nome, chi, onTogli, onClose }) => {
+    const [t, setT] = useState(''), dentro = useRef(null);
+    useEffect(() => { dentro.current?.focus({ preventScroll: true }); }, []);
+    return (
+        <div className="ps-sopra ps-perche" role="dialog" aria-modal="true" aria-label={'Perché vuoi togliere ' + nome} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
+            <div className="ps-velo" onClick={onClose} />
+            <section ref={dentro} tabIndex={-1}>
+                <h2>Perché lo vuoi togliere?</h2>
+                <p>{nome}</p>
+                <div className="ps-motivi">{MOTIVI.map((x) => <button key={x} type="button" aria-pressed={t === x} onClick={() => setT(t === x ? '' : x)}>{x}</button>)}</div>
+                <textarea className="pt-input" rows={2} maxLength={200} aria-label="Il motivo" placeholder="Scrivi una nota" value={t} onChange={(e) => setT(e.target.value)} />
+                <small>La nota arriva {aChi(chi)}</small>
+                <div><button type="button" onClick={onClose}>Annulla</button><button type="button" className="is-si" onClick={() => onTogli(t)}>Togli</button></div>
+            </section>
+        </div>
+    );
+};
+
+const inOre = (m) => (Number.isInteger(m) ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : '');
+const inMinuti = (t) => { const x = /^(\d\d):(\d\d)/.exec(t || ''); return x ? x[1] * 60 + +x[2] : null; };
+
 // Il pasto aperto: una riga per alimento: la matita accende − e +, una riga alla volta. In basso «Conferma», che lo segna; se il pasto è cambiato chiede un secondo tocco.
 // Chiudendo senza confermare i cambi restano pronti per quel pasto; se era già segnato, resta com'era.
 export const MealSheet = ({ rt, docId, d, m, date, onSalvato, onClose }) => {
@@ -95,9 +120,12 @@ export const MealSheet = ({ rt, docId, d, m, date, onSalvato, onClose }) => {
     const { key, rec } = posto, meal = arr(giorni[posto.d] && giorni[posto.d].pasti)[posto.m], prods = toolsOf(log).prods;
     const [list, setList] = useState(() => (!rec ? vociPasto(log, key, meal) : arr(rec.list).length ? rec.list : vociBase(meal, toolsOf(log)).map((e, i) => ({ ...e, g: arr(rec.items)[i] ?? e.g }))));
     const [aperta, setAperta] = useState(null), [certo, setCerto] = useState(0), [passo, setPasso] = useState(null), [scan, setScan] = useState(''), [cibo, setCibo] = useState(null);   // passo: indice da sostituire | 'add' | 'nota'
+    const [ora, setOra] = useState(() => inOre(rec ? oraDi(rec, dt) : null));   // vuota: alla conferma vale adesso
     const [sporca, setSporca] = useState(false), vivo = useRef(null), chiuso = useRef(false);
+    const [via, setVia] = useState(null), motivi = useRef({});   // via: la riga di cui si chiede il perché; motivi: le note da scrivere quando il cambio viene tenuto
     vivo.current = sporca && !rec && !chiuso.current ? list : null;
-    const tieni = () => { const l = vivo.current; vivo.current = null; if (l) rt.log.update((x) => bozza(x, key, l)); };
+    const tieni = () => { const l = vivo.current; vivo.current = null; if (l) rt.log.update((x) => { bozza(x, key, l); annota(x); }); };
+    const annota = (l) => { const n = Object.values(motivi.current).filter(Boolean), ora = Date.now(); motivi.current = {}; if (n.length) toolsOf(l).notePiano.push(...n.map((x, k) => ({ id: 'n' + (ora + k), il: ora + k, ...x, piano: docId }))); };
     useEffect(() => {
         const via = () => { if (document.hidden && vivo.current) { tieni(); setSporca(false); } };   // app in secondo piano: potrebbe non tornare
         document.addEventListener('visibilitychange', via);
@@ -112,10 +140,15 @@ export const MealSheet = ({ rt, docId, d, m, date, onSalvato, onClose }) => {
         if (!e || !v || (e.was || e.n) !== v.n) return [];
         return [...(e.was ? [{ n: v.n, g: v.g, kcal: v.kcal, mm: v.mm, orig: true }] : []), ...arr(meal.alternative).filter((a) => a.i === i && a.n !== e.n)];
     };
-    const segna = async () => { chiuso.current = true; vivo.current = null; await rt.log.update((l) => { metti(l, key, list); }); onClose(); if (onSalvato) onSalvato(); };
+    const segna = async () => { chiuso.current = true; vivo.current = null; await rt.log.update((l) => { metti(l, key, list, inMinuti(ora) ?? undefined); annota(l); }); onClose(); if (onSalvato) onSalvato(); };
     // cambiato rispetto al piano (o a com'era segnato): il primo tocco chiede, il secondo conferma; un doppio tocco per sbaglio non vale
     const cambiato = rec ? sporca : ritoccata(list);
     const conferma = () => { if (rec && !sporca) onClose(); else if (cambiato && !certo) setCerto(Date.now()); else if (!certo || Date.now() - certo > 350) segna(); };
+    const grammi = (i, g) => cambia((a) => a.map((y, j) => (j === i ? { ...y, g } : y)));
+    // un'aggiunta sua sparisce e basta; un alimento del piano va a zero e si può rimettere
+    const leva = (i) => { setAperta(null); if (aggiunta(list[i])) cambia((a) => a.filter((_, j) => j !== i)); else if (noteAttive(rt)) setVia(i); else grammi(i, 0); };
+    const levaDavvero = (t) => { motivi.current[via] = notaTolta(meal.nome, list[via].n, t); grammi(via, 0); setVia(null); };
+    const rimetti = (i) => { delete motivi.current[i]; grammi(i, list[i].b || list[i].p); };
     const togli = async () => { chiuso.current = true; vivo.current = null; await rt.log.update((l) => { togliPasto(l, key); }); onClose(); };
     const applica = (x) => {
         const e = { n: x.n, g: x.g, b: x.g, kcal: x.kcal, p: null, ...(x.mm ? { mm: x.mm } : {}), ...('i' in x ? { piano: true } : {}), ...(x.pari ? { pari: x.pari } : {}) };
@@ -128,18 +161,19 @@ export const MealSheet = ({ rt, docId, d, m, date, onSalvato, onClose }) => {
     return (<>
         <Sheet full cls="ps-foglio" title={scan ? 'Codice a barre' : passo === null ? meal.nome : passo === 'nota' ? 'Nota su ' + meal.nome : passo === 'add' ? 'Aggiungi' : 'Al posto di ' + su.n} onClose={onClose}
             onBack={scan ? () => setScan('') : passo === null ? undefined : () => setPasso(null)}>
-            {passo === 'nota' ? <div className="ps-corre ps-nota"><NotaPiano rt={rt} tipo="pasto" su={meal.nome} aperta onFatto={() => setPasso(null)} /></div>
+            {passo === 'nota' ? <div className="ps-corre ps-nota"><NotaPiano rt={rt} tipo="pasto" su={meal.nome} piano={docId} aperta onFatto={() => setPasso(null)} /></div>
                 : passo !== null ? <div className="ps-corre"><FoodForm key={passo} instant prods={prods} onProd={(pr) => rt.log.update((l) => { addProd(l, pr); })} posto={su ? { kcal: kcalVoce(su), g: su.g } : null} title={su ? 'Al posto di ' + su.n : 'Aggiungi un alimento'} alts={su ? altsOf(passo) : null} onDone={applica} scan={scan} setScan={setScan} /></div>
                     : <>
-                        <p className="ps-sotto">{rec ? 'Fatto, ' : ''}{kcal} kcal</p>
+                        <p className="ps-sotto">{rec ? 'Fatto, ' : ''}{kcal} kcal <label className="ps-ora">alle <input type="time" value={ora || (!rec && dt === ymd() ? inOre(new Date().getHours() * 60 + new Date().getMinutes()) : '')} aria-label="A che ora hai mangiato" onChange={(e) => { setOra(e.target.value); if (rec) setSporca(true); }} /></label></p>
                         <ul className="ps-corre ps-voci">{list.map((v, i) => (
-                            <li key={i} className="ps-voce">
+                            tolta(v) && aperta !== i ? <li key={i} className="ps-tolta"><span>{v.n}</span><button type="button" aria-label={'Rimetti ' + v.n} onClick={() => rimetti(i)}>Rimetti</button></li>
+                            : <Scorri key={i} ferma={via === i} onVia={() => leva(i)}>
                                 <Cibo n={v.n} />
                                 <span><b>{v.n}</b>{v.was ? <small>al posto di {v.was}</small> : altsOf(i).map((a) => <small key={a.n}>oppure {a.n} {a.g}{'\u00a0'}g</small>)}{v.pari ? <small>a pari calorie sarebbero {v.pari}{'\u00a0'}g</small> : null}
-                                    {aggiunta(v) ? <button type="button" aria-label={'Togli ' + v.n} onClick={() => { setAperta(null); cambia((a) => a.filter((_, j) => j !== i)); }}>Togli</button> : <button type="button" aria-label={'Sostituisci ' + v.n} onClick={() => setPasso(i)}>Sostituisci</button>}</span>
+                                    <span className="ps-fare">{aggiunta(v) ? null : <button type="button" aria-label={'Sostituisci ' + v.n} onClick={() => setPasso(i)}>Sostituisci</button>}<button type="button" aria-label={'Togli ' + v.n} onClick={() => leva(i)}>Togli</button></span></span>
                                 {(v.mm || micro(v.n)) && <button type="button" className="ps-i" aria-label={'Nutrienti di ' + v.n} onClick={() => setCibo({ n: v.n, g: v.g, mm: v.mm, mi: micro(v.n) })}><Icon name="info" size={20} /></button>}
-                                <Grammi v={v} su={aperta === i} onApri={() => setAperta(i)} onCambia={(x) => cambia((a) => a.map((y, j) => (j === i ? { ...y, g: x } : y)))} />
-                            </li>
+                                <Grammi v={v} su={aperta === i} onApri={() => setAperta(i)} onCambia={(x) => grammi(i, x)} />
+                            </Scorri>
                         ))}</ul>
                         <div className="ps-piede">
                             {rec && <div><button type="button" onClick={togli}>Togli il segno</button></div>}
@@ -151,6 +185,7 @@ export const MealSheet = ({ rt, docId, d, m, date, onSalvato, onClose }) => {
                         </div>
                     </>}
         </Sheet>
+        {via !== null && createPortal(<Perche nome={list[via].n} chi={rt.scambio?.stato().studio} onTogli={levaDavvero} onClose={() => setVia(null)} />, document.body)}
         {cibo && createPortal(<div className="ps-sopra"><Nutrienti cibo={cibo} onClose={() => setCibo(null)} /></div>, document.body)}
     </>);
 };

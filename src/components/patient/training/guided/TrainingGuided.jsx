@@ -67,7 +67,7 @@ export const TrainingGuided = ({
     const ai = useContext(AiPage); // Nuovo: il riquadro si apre dalla barra
     const compact = useCompact(639);
     const [menuOpen, setMenuOpen] = useState(false);
-    const dalPaziente = useStatoDalPaziente({ patient, tipo: 'allenamento', nomi: weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.name))), weeks, setWeeks });
+    const dalPaziente = useStatoDalPaziente({ patient, tipo: 'allenamento', nomi: weeks.flatMap((w) => w.days.flatMap((d) => d.exercises.map((e) => e.name))), weeks, setWeeks, scheda: { id: schedaId, data: header.data, stato: header.stato, noteScelte: header.noteScelte, onScelte: (noteScelte) => setHeader((h) => ({ ...h, noteScelte })) } });
 
     // Nuovo: le schede del paziente nel menu a sinistra, e la freccia in alto torna al passo prima
     const nuovo = !!useContext(NavSlot);

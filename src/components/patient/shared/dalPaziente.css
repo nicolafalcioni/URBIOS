@@ -4,7 +4,7 @@
 .dp-richiamo button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer; transition: border-color .2s; }
 .dp-richiamo button:hover, .dp-richiamo button.on { border-color: var(--ink); }
 .dp-richiamo button > i:first-child { font-size: 17px; }
-.dp-richiamo b { padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
+.dp-richiamo b { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; }
 .dp-richiamo small { font-weight: 400; color: var(--muted); }
 .dp-richiamo button > i:last-child { color: var(--muted); font-size: 13px; }
 
@@ -29,35 +29,57 @@ html body .sheet-back.dp-back .dp-foglio { display: flex; flex-direction: column
 .dp h3 { font-size: 17px; font-weight: 700; line-height: 1.2; }
 .dp header p { font-size: 12.5px; color: var(--muted); }
 .dp header button { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
-.dp section { margin-top: 16px; }
-.dp h4 { margin-bottom: 4px; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.dp-voce { border-bottom: 1px solid var(--line); }
-.dp-voce > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 7px 0; text-align: left; cursor: pointer; }
-.dp-voce > button > span { flex: 1; min-width: 0; }
-.dp-voce b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
-.dp-voce small { display: block; font-size: 12.5px; color: var(--muted); }
-.dp-voce > button > i { color: var(--muted); font-size: 13px; transition: transform .2s var(--ease); }
-.dp-voce.open > button > i { transform: rotate(180deg); }
-.dp-corpo { padding: 0 0 10px; }
+.dp section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.dp h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 650; }
+.dp h4 small { font-size: 12px; font-weight: 400; color: var(--muted); }
 .dp dt, .dp-dettaglio dt { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
 .dp dd, .dp-dettaglio dd { font-size: 13px; font-variant-numeric: tabular-nums; }
-.dp-note { margin-top: 6px; }
-.dp-note li { margin-top: 6px; padding-left: 9px; border-left: 2px solid var(--accent); }
-.dp-note p { font-size: 13px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
-.dp-note small { display: block; font-size: 11.5px; color: var(--muted); }
 .dp-altro { margin-top: 6px; font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .dp-vuoto { padding: 6px 0; font-size: 13px; color: var(--muted); }
-.dp-righe li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.dp-righe small { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
-.dp-corpo > .dp-usa, .dp-corpo > .dp-messo { margin-top: 8px; }
+
+/* una nota: di cosa parla e quando, poi le parole del paziente nel fumetto */
+.dn-nota + .dn-nota { margin-top: 12px; }
+.dn-nota > p { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; }
+.dn-nota > p > i { flex: none; font-size: 16px; }
+.dn-nota > p > b { min-width: 0; font-size: 13px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.dn-nota > p small { flex: none; margin-left: auto; font-size: 12px; color: var(--muted); }
+.dn-nota blockquote { width: fit-content; max-width: 100%; margin: 5px 0 0; padding: 8px 12px; border-radius: 4px 16px 16px 16px; background: rgba(18, 19, 23, .07); font-size: 14px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.dn-nota.acceso blockquote { background: var(--ink); color: #fff; }
+
+/* esercizi: a destra il carico nel tempo */
+.dn-es { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .dn-es:first-child { padding-top: 0; border-top: 0; }
+.dn-es > div { flex: 1; min-width: 0; } .dn-es b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.25; } .dn-es > div > small { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.dn-es > div > small span { white-space: nowrap; }
+.dn-es :is(.dp-usa, .dp-messo) { margin-top: 6px; }
+.dn-es.acceso > div > b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+
+.dn-linea { flex: none; } .dn-linea svg { display: block; overflow: visible; }
+.dn-linea polyline { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .dn-linea circle { fill: var(--ink); }
+.dn-linea figcaption { font-size: 12.5px; text-align: right; font-variant-numeric: tabular-nums; } .dn-linea b { font-weight: 600; }
+.dn-linea.grande svg { width: 100%; height: auto; }
+.dn-linea.grande figcaption { display: flex; justify-content: space-between; margin-top: 6px; text-align: left; font-size: 13px; } .dn-linea.grande figcaption span:last-child { text-align: right; } .dn-linea.grande small { display: block; font-size: 12px; color: var(--muted); } .dn-linea em { font-style: normal; }
+
+/* la nota accanto al pasto: una riga nella tabella, il fumetto intero sul telefono */
+.dn-segno { flex: none; font-size: 15px; line-height: 1; vertical-align: -2px; }
+html body button.dn-riga { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; min-height: 0; height: 28px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 13px; font-weight: 400; line-height: 18px; color: var(--ink); text-align: left; cursor: pointer; }
+[role=tab] .dn-segno { margin-right: 4px; }
+.dn-riga > i { flex: none; font-size: 16px; }
+.dn-riga q { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; quotes: none; } .dn-riga:hover q { text-decoration: underline; text-underline-offset: 3px; }
+.dn-riga small { flex: none; margin-left: auto; font-size: 12px; color: var(--muted); }
+/* larghezza 0 con minimo 100%: una nota lunga si accorcia, non allarga la colonna */
+html body .nv-table .nv-meal button.dn-riga { width: 0; min-width: 100%; height: 24px; padding: 0; }
+.dn-riga > i:last-child { font-size: 12px; color: var(--muted); }
+.dn-tutte { display: grid; gap: 6px; margin: 2px 12px 0; padding: 2px 0 8px; font-size: 13.5px; font-weight: 400; line-height: 19px; text-align: left; white-space: normal; } .dn-tutte > div { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: baseline; gap: 8px; } .dn-tutte dt { color: var(--muted); } .dn-tutte dd { margin: 0; padding: 5px 12px 6px; width: fit-content; max-width: 100%; border-radius: 4px 14px 14px 14px; background: var(--surface); white-space: pre-line; overflow-wrap: anywhere; }
+.dn-qui { margin: 10px 0; }
+.dn-qua { animation: dn-qua 1.6s var(--ease); }
+@keyframes dn-qua { 0%, 60% { box-shadow: 0 0 0 3px var(--ink); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .dn-qua { animation-timing-function: steps(1); } }
 
 /* segni accanto alle righe: piccoli, non allargano le tabelle. La classe ripetuta vince sugli stili dei tasti delle tabelle «Nuovo» */
 .dp-segno { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px; font-weight: 400; text-align: left; white-space: normal; }
 html body .dp-segno.dp-segno.dp-segno button.dp-ultima { display: inline-flex; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 6px; width: auto; min-width: 0; min-height: 0; height: auto; padding: 1px 0; border: 0; background: transparent; box-shadow: none; font-size: 12px; font-weight: 400; line-height: 1.35; color: inherit; opacity: .72; text-align: left; text-decoration: none; cursor: pointer; }
 html body .dp-segno.dp-segno.dp-segno button.dp-ultima:hover { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
-html body .nv-table .nv-meal .dp-segno { display: inline-flex; margin: 0 0 0 12px; vertical-align: middle; }
 html body .nv-week-table td.ex .dp-segno { padding: 0 10px 2px; }
-.dp-punto { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); transform: translateY(-1px); }
 html body .dp-usa, html body .dp-segno.dp-segno.dp-segno button.dp-usa { display: inline-flex; align-items: center; width: auto; min-width: 0; min-height: 0; height: 24px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); box-shadow: none; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; cursor: pointer; }
 html body .dp-usa:hover, html body .dp-segno.dp-segno.dp-segno button.dp-usa:hover { border-color: var(--ink); }
 .dp-messo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ok); }
@@ -65,10 +87,16 @@ html body .dp-messo button, html body .dp-segno.dp-segno.dp-segno .dp-messo butt
 .dp-dettaglio { display: block; flex-basis: 100%; margin-top: 4px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); white-space: normal; }
 .dp-dettaglio dl, .dp-dettaglio dt, .dp-dettaglio dd { display: block; }
 .dp-testo { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--muted); }
-.ph-food .dp-testo .dp-punto { width: 6px; }
-
 @media (max-width: 639px), (orientation: landscape) and (max-height: 500px) {
     .dp-richiamo { margin-bottom: 4px; justify-content: center; }
     html body .dp-usa, html body .dp-segno.dp-segno.dp-segno button.dp-usa { height: 32px; padding: 0 12px; }
     html body .dp-segno.dp-segno.dp-segno button.dp-ultima { min-height: 28px; align-items: center; }
 }
+html body .nv-table .nv-meal .dn-tutte { margin-inline: 0; }
+html[data-look='nuovo'] .dn-tutte dd { background: #EDEEF1; }
+@media (max-width: 639px) { html body .dg-riga > .dp-richiamo button > .dp-scegli { display: inline; font-size: 0; } .dg-riga > .dp-richiamo .dp-scegli::after { content: 'Note'; font-size: 13px; } }
+@media (max-width: 389px) { html body .dg-riga > .dp-richiamo button { padding: 0 7px; gap: 5px; } }
+.dp-scelta { display: grid; gap: 12px; } .dp-scelta > p { font-size: 13px; color: var(--muted); } .dp-scelta select { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
+.dp-scelta .dt-scegli { position: static; margin: 0; padding: 0; border: 0; background: none; }
+html body .dp-tieni, html body .dp-cambia { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13.5px; cursor: pointer; } html body .dp-cambia { margin-top: 12px; } html body .dp-foglio .dp-tieni { display: none; } html body .dp-tieni { background: var(--ink); border-color: var(--ink); color: #fff; } html body .dp-tieni:disabled { background: #EDEEF1; border-color: transparent; color: var(--ink); cursor: default; }
+@media (max-width: 767px) { html body .dp-tieni, html body .dp-cambia, .dp-scelta select { min-height: 46px; } }

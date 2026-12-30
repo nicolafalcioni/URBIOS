@@ -132,7 +132,7 @@ ${note}</div>`;
 ${opts.masthead === false ? '' : mastheadHtml(prof)}
 ${titleHtml({ kicker: 'Andamento nel tempo', title: 'I tuoi progressi', sub: `${p.nome || ''} ${p.cognome || ''} · ${visits.length} ${visits.length === 1 ? 'visita' : 'visite'}${visits.length > 1 ? ` dal ${fmtDate(first.date)} al ${fmtDate(last.date)}` : ''}`, dateLabel: 'Aggiornato al', date: fmtDate(last.date) })}
 ${changes ? `<h2 class="d-h">Dall'inizio del percorso</h2><div class="d-kpis">${changes}</div>` : ''}
-${ultimaBia ? `<h2 class="d-h">Bioimpedenza del ${esc(ultimaBia.nome)}</h2>${disegniBia(ultimaBia.b)}` : ''}
+${ultimaBia ? `<div data-blocco="disegni-bia"><h2 class="d-h">Bioimpedenza del ${esc(ultimaBia.nome)}</h2>${disegniBia(ultimaBia.b)}</div>` : ''}
 ${biaTempo ? `<h2 class="d-h">Bioimpedenza nel tempo</h2><div class="d-charts">${biaTempo}</div>` : ''}
 ${opts.charts !== false ? corpoHtml(storiaCorpo({ ...p, visite: (p.visite || []).filter((v) => String(v.id) !== String(last.id)) }, last.data, null, last.date), p, 'Ultima visita') : ''}
 ${charts.length ? `<h2 class="d-h">Grafici</h2><div class="d-charts">${charts.map(chartHtml).join('')}</div>` : ''}

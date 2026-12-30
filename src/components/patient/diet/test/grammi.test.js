@@ -50,10 +50,18 @@ test('le quote dei pasti contano', () => {
     assert.ok(Math.abs(kcal[0] - 500) < 200 && Math.abs(kcal[1] - 800) < 200, kcal.join());
 });
 
+test('un pasto con l’obiettivo scritto a mano si centra, e il giorno torna lo stesso', () => {
+    const quote = { Colazione: 500, Pranzo: 800, Cena: 700 }, suo = { kcal: 800, c: 80, p: 60, f: 26.7 };
+    const r = sistemaGrammi({ day: GIORNO(), target: T, budget: (m) => quote[m.title], suoi: (m) => (m.title === 'Pranzo' ? suo : null) });
+    const pranzo = GIORNO().meals[1].items;
+    ['kcal', 'c', 'p', 'f'].forEach((k) => { const v = pranzo.reduce((s, i) => s + (i[k] * (r.grammi[i.id] ?? i.weight)) / 100, 0); assert.ok(Math.abs(v - suo[k]) / suo[k] <= 0.08, `${k}: ${v} su ${suo[k]}`); });
+    assert.ok(Math.abs(r.dopo.kcal - 2000) / 2000 <= 0.08);
+});
+
 // menù a caso presi dalla banca dati vera: mai grammi assurdi, mai peggio di prima
 const piatto = fc.record({ f: fc.constantFrom(...foodDB), g: fc.oneof(fc.integer({ min: 0, max: 400 }), fc.constantFrom('', '12,5', '80', null)) });
-test('menù a caso dalla banca dati: limiti rispettati e mai peggio di prima', () => {
-    fc.assert(fc.property(
+test('menù a caso dalla banca dati: limiti rispettati e mai peggio di prima', async () => {
+    await fc.assert(fc.property(
         fc.array(fc.array(piatto, { maxLength: 7 }), { minLength: 1, maxLength: 6 }), fc.integer({ min: 1000, max: 4000 }), fc.constantFrom([50, 20, 30], [40, 30, 30], [60, 15, 25], [20, 30, 50]),
         (pasti, kcal, [c, p, f]) => {
             const day = { meals: pasti.map((x, i) => ({ title: `P${i}`, items: x.map((y) => voce(y.f, y.g)) })) };

@@ -414,12 +414,11 @@ html[data-look='vetro'] body .vd-sheet { --surface: rgba(23, 24, 27, 0.035); }
 /* «Dal paziente» aperto: due colonne ferme nello schermo, ognuna col suo scorrimento. La pagina non si muove, così le note restano lì */
 @media (min-width: 1200px) and (min-height: 501px) {
     html[data-look='vetro'] body .dg-root:has(> .dg-body > .dp-lato) { padding-top: 12px; padding-bottom: 0; }
-    html[data-look='vetro'] body .dg-body:has(> .dp-lato) { position: relative; grid-template-rows: minmax(0, 1fr); height: calc(100dvh - 170px); padding: 0; align-items: stretch; }
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato) { position: relative; grid-template-rows: auto minmax(0, 1fr); height: calc(100dvh - 170px); padding: 0; align-items: stretch; }
     /* il margine negativo lascia posto ai numeri sulle schede e alle ombre, che altrimenti verrebbero tagliati */
-    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > div { grid-row: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; --dg-sticky-top: 0px; margin: 40px 0 0 -14px; padding: 14px 4px 12px 14px; }
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > div:not(.dg-riga) { grid-row: 2; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; --dg-sticky-top: 0px; margin: 0 0 0 -14px; padding: 8px 4px 12px 14px; }
     html[data-look='vetro'] body .dg-body:has(> .dp-lato):has(.tg-largo) > div { margin-top: 0; padding-top: 0; }
-    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > .dp-richiamo { position: absolute; right: 338px; top: 4px; margin: 0; z-index: 2; }
-    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > .dp-lato { grid-row: 1; position: static; max-height: none; min-height: 0; overflow-y: auto; }
+    html[data-look='vetro'] body .dg-body:has(> .dp-lato) > .dp-lato { grid-row: 1 / span 2; position: static; max-height: none; min-height: 0; overflow-y: auto; }
 }
 /* --- Consegna: azioni e stato in alto, liste affiancate sotto, il più possibile senza scorrere --- */
 @media (min-width: 900px) {
@@ -468,8 +467,6 @@ html[data-look='vetro'] body .vd-sheet { --surface: rgba(23, 24, 27, 0.035); }
 html[data-look='vetro'] body :is(.panel, .st-path:not(.is-hero), .st-plan, .sheet, .m-group):not(.pc-main *) { --soft: color-mix(in srgb, var(--accent) 7%, transparent); }
 
 /* --- Niente beige: tabella della dieta, esercizi e riquadri d'appoggio --- */
-html[data-look='vetro'] body .mt .mt-sum td { background: color-mix(in srgb, var(--accent) 4%, #fff); }
-html[data-look='vetro'] body .mt .mt-alt td { background: #fff; }
 html[data-look='vetro'] body :is(.dg-subs, .an-more, .dp-meal-head) { background: color-mix(in srgb, var(--accent) 4%, #fff); }
 html[data-look='vetro'] body .t-exercise-item { background: rgba(255, 255, 255, .72) !important; }
 

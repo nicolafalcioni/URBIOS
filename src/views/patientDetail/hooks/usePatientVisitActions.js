@@ -101,7 +101,8 @@ export const usePatientVisitActions = ({ configA, configB, db, onUpdateDb, patie
                 id: Date.now(),
                 data: new Date().toLocaleDateString('en-CA'),
                 peso: parseFloat(visitDraft.peso),
-                dietStatus: 'todo',
+                // una dieta già scritta dentro la visita resta «Da finire»: non deve sparire col salvataggio
+                dietStatus: (visitDraft.diet_plan_data || []).length ? 'draft' : 'todo',
                 note: visitDraft.note || 'Nessuna nota principale',
                 dettagli: {
                     ...visitDraft,

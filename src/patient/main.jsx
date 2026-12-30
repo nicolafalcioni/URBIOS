@@ -11,6 +11,8 @@ import './ui/mondo/mondo.css'; // le schermate a bollicine
 import './ui/scambio.css'; // scambio col professionista: richiamo, invio, note, cambio
 import './ui/casa.css'; // «Gira il telefono»
 import './ui/ingresso.css'; // ingresso: frase segreta, informativa, installazione, guasti, cornice da computer
+import './ui/piccolo.css'; // iPhone SE e telefoni piccoli
+import { adattaPiccolo } from './piccolo.js';
 import { applySavedLook } from './aspetto.js';
 import { sceltaTelefono } from './nokia.js';
 import { bloccaZoom } from '../logic/pizzico.js';
@@ -67,6 +69,7 @@ if (passi || (window.top !== window && window.screen.width > 700)) document.docu
 if (!daComputer) applySavedLook();   // la cornice del computer resta com'è: l'aspetto vale dentro il telefono
 
 bloccaZoom();
+if (!daComputer && window.top === window) adattaPiccolo();
 if (daComputer) inTelefono();
 else ReactDOM.createRoot(document.getElementById('root')).render(<><Riparo tutta><App /><Installa /></Riparo><Verticale /></>);
 if (passi) import('./apriSu.js').then((m) => m.apriSu(passi));

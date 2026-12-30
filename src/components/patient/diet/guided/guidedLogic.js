@@ -1,9 +1,11 @@
 // Dieta guidata — logica pura (niente React): preset, calcolo del fabbisogno, scrittura degli obiettivi, totali.
-import { calculateRMR } from '../logic/clinicalFormulas';
-import { macroGrams } from '../logic/macros';
-import { foodValues, normalize } from '../../../../ai/foodMatcher';
+import { quoteTonde } from '../logic/ripartizione.js';
+import { calculateRMR } from '../logic/clinicalFormulas.js';
+import { macroGrams } from '../logic/macros.js';
+export { giornoBreve } from '../logic/versioni.js';
+import { foodValues, normalize } from '../../../../ai/foodMatcher.js';
 
-import { genId, todayIso, fmtLong, STATUSES } from '../../shared/planCommon';
+import { genId, todayIso, fmtLong, STATUSES } from '../../shared/planCommon.js';
 export { genId, todayIso, fmtLong, STATUSES };
 
 // ---- preset in parole semplici ----
@@ -101,8 +103,6 @@ export const typeLaf = (calc, id) => {
     return v > 0 ? v : typeLafDefault(calc, id);
 };
 export const typeTargetKcal = (calc, id) => computeTdee({ ...calc, laf: typeLaf(calc, id) });
-// ripartizione dei pasti: quella del tipo di giornata (se diversa) oppure quella comune
-export const distFor = (calc, type) => (type && calc.guided?.distByType?.[type]) || calc.distribution || [];
 
 export { macroGrams };
 
@@ -117,7 +117,7 @@ export const prefillCalc = (calc, known) => {
 
 export const goalsReady = (calc) => computeTdee(calc) > 0 && macroPronti(calc.macroTargets) && distPronta(calc.distribution);
 export const sumPct = (m) => (Number(m?.c) || 0) + (Number(m?.p) || 0) + (Number(m?.f) || 0);
-export const sumDist = (d) => (d || []).reduce((a, x) => a + (Number(x.value) || 0), 0);
+export const sumDist = (d) => Math.round((d || []).reduce((a, x) => a + (Number(x.value) || 0), 0) * 10) / 10; // le quote possono avere i decimali
 // somma 100 e nessuna quota negativa: -10, 80 e 30 fanno 100 ma non sono una ripartizione
 export const macroPronti = (m) => sumPct(m) === 100 && ['c', 'p', 'f'].every((k) => !(Number(m?.[k]) < 0));
 export const distPronta = (d) => sumDist(d) === 100 && d.every((x) => !(Number(x.value) < 0));
@@ -143,7 +143,7 @@ const syncMeals = (day, distribution) => {
                 m = free;
             }
         }
-        return { id: m ? m.id : genId(), title: d.name, items: m ? m.items : [] };
+        return { ...(m || {}), id: m ? m.id : genId(), title: d.name, items: m ? m.items : [] }; // i macro scelti per il pasto restano
     });
     const keep = leftovers.filter((x) => !used.has(x.id) && x.items.length > 0);
     return [...synced, ...keep];
@@ -207,6 +207,7 @@ export const fixDays = (days) => {
 };
 
 // ---- totali di piano ----
+
 export const dayTotals = (day) =>
     (day?.meals || []).reduce(
         (t, m) =>
@@ -314,7 +315,7 @@ export const alignToPlan = (parsed, calcData) => {
         return { ...d, meals };
     });
     return {
-        parsed: { ...parsed, days, distribution: dist.map((d) => ({ ...d })), laf: Number(calcData.laf) || parsed.laf, macro: { ...calcData.macroTargets }, adjustPct: Number(calcData.kcalAdjustPct) || 0 },
+        parsed: { ...parsed, days, distribution: quoteTonde(dist), laf: Number(calcData.laf) || parsed.laf, macro: { ...calcData.macroTargets }, adjustPct: Number(calcData.kcalAdjustPct) || 0 },
         warnings,
     };
 };

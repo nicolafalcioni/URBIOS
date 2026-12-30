@@ -60,7 +60,7 @@ const Mossa = ({ e, figure }) => {
 // una riga sola sotto il nome: che cosa c'è oltre alle serie normali
 const Extra = ({ voci }) => { const t = voci.filter(Boolean).join(', '); return t ? <em>Con {t.charAt(0).toLowerCase() + t.slice(1)}</em> : null; };
 
-const Esercizio = ({ rt, e, i, svolte, data, log, compagni, lega, segue, scarico }) => {
+const Esercizio = ({ rt, id, e, i, svolte, data, log, compagni, lega, segue, scarico }) => {
     const [aperto, setAperto] = useState(false), figure = useFigure(e.nome), tre = use3D(e.nome), fatte = svolte.length;   // aperto: false, true (il foglio) o '3d' (la pagina col movimento)
     const { n, reps } = parseSets(e.serie), finito = fatte >= n, quante = volte(reps), carico = quanto(e.carico, e.pct);
     // degli esercizi a tempo il diario tiene i secondi: vanno scritti come durata, non come ripetizioni
@@ -104,7 +104,7 @@ const Esercizio = ({ rt, e, i, svolte, data, log, compagni, lega, segue, scarico
                         {defat ? <p><b>Alla fine, defaticamento:</b> {defat}</p> : null}
                         {finito ? <p><b>Fatto:</b> {fatteScritte()}</p> : null}
                         {ultimo ? <p className="sch-ultima">{finito ? 'La volta prima' : 'L’ultima volta'} <b>{fmtKg(ultimo)} kg</b>{!finito && oggi.kg && oggi.kg !== ultimo ? <>, oggi <b>{fmtKg(oggi.kg)} kg</b></> : null}</p> : null}
-                        <NotaPiano rt={rt} tipo="esercizio" su={e.nome} />
+                        <NotaPiano rt={rt} tipo="esercizio" su={e.nome} piano={id} />
                         <button type="button" className="sch-chiudi" onClick={() => setAperto(false)}>Ho capito</button>
                     </div>
                 </Sheet>, document.body)}
@@ -150,7 +150,7 @@ export const TrainDetail = ({ rt, id, w0 = 0, d0 = 0, onBack, onStart, azioni })
             <div className="sc-corpo">
                 <ol className="sch-es">
                     {exs.map((e, i) => { const [a, b] = gruppo(exs, i); return (
-                        <Esercizio key={w + '-' + d + '-' + i} rt={rt} e={e} i={i} svolte={arr(sess[i])} data={data} scarico={!!wk.scarico} log={log}
+                        <Esercizio key={w + '-' + d + '-' + i} rt={rt} id={id} e={e} i={i} svolte={arr(sess[i])} data={data} scarico={!!wk.scarico} log={log}
                             compagni={exs.slice(a, b + 1).filter((x) => x !== e).map((x) => x.nome)} lega={i < b} segue={i > a} />
                     ); })}
                 </ol>

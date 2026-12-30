@@ -9,7 +9,6 @@ import '../guided/esercizi.css';
 const lavora = (ex, db) => Object.entries(exerciseSotto(ex, db)).filter(([, p]) => p >= .75).map(([s]) => s).join(', ');
 
 export const ExerciseDatabaseModal = ({
-    addCatalog,
     addExerciseToDB,
     dbSearch,
     deleteExDB,
@@ -101,7 +100,6 @@ export const ExerciseDatabaseModal = ({
                     })}
                 </div>
                 <div className="t-dbm-foot">
-                    <button onClick={addCatalog}><i className="ph ph-images"></i> Catalogo</button>
                     <button onClick={exportJSON}><i className="ph ph-download-simple"></i> Esporta</button>
                     <button onClick={() => fileInputRef.current.click()}><i className="ph ph-upload-simple"></i> Importa</button>
                     <input type="file" ref={fileInputRef} accept=".json" style={{ display: 'none' }} onChange={importJSON} />
@@ -443,24 +441,6 @@ export const ExerciseDatabaseModal = ({
                                 onClick={() => fileInputRef.current.click()}
                             >
                                 <i className="ph ph-upload-simple"></i> Import
-                            </button>
-                            <button
-                                title="Aggiunge gli esercizi del catalogo (con figure) che non hai ancora"
-                                style={{
-                                    background: 'transparent',
-                                    border: '1px solid #ddd',
-                                    padding: '8px 12px',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    fontSize: '12px',
-                                    color: '#555',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                }}
-                                onClick={addCatalog}
-                            >
-                                <i className="ph ph-images"></i> Catalogo
                             </button>
                             <input type="file" ref={fileInputRef} accept=".json" style={{ display: 'none' }} onChange={importJSON} />
                         </div>
