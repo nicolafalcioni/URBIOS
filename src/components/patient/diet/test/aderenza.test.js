@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { aderenza, dieteSeguite, giorniDi, inOre, statoPasto, statoVoce } from '../../shared/aderenza.js';
 import { idDocumento } from '../../../../connect/offline/idDocumento.js';
-import { NOMI_SEMPLICI } from '../../../../patient/data/nomiSemplici.js';
-import { adegua, dieteDiPartenza, giaNelPiano, partiDa, percentoPer, portaCambio } from '../logic/dalDiario.js';
+import { adegua, dieteDiPartenza, partiDa, percentoPer } from '../logic/dalDiario.js';
 import { applyGoals, computeTdee, dayTotals } from '../guided/guidedLogic.js';
 
 const item = (id, name, weight, kcal) => ({ id, name, weight, kcal, p: 1, c: 10, f: 1 });
@@ -117,37 +116,6 @@ test('qualunque diario: ogni pasto, extra e nota sta in una dieta sola e in una 
             for (const r of a.righe) if (r.ore) assert.ok(r.ore.prima <= r.ore.tipica && r.ore.tipica <= r.ore.ultima);
         }
     }), { numRuns: 300 });
-});
-
-const DB = [{ name: 'Pere', energy_kcal: 40, proteins: 0.3, available_carbohydrates: 10, lipids: 0.1 }, { name: 'Acqua', energy_kcal: 0 }];
-const cambio = (a, piu = {}) => ({ tipo: 'cambiato', pasto: 'pranzo', da: 'Mele', a, ...piu });
-
-test('portare un cambio nel piano: stesse calorie, il resto uguale, l’alimento di prima resta come alternativa', () => {
-    const prima = piano(), copia = JSON.stringify(prima), { days, quanti } = portaCambio(prima, cambio('Pere'), DB);
-    const [i, pane] = days[0].meals[0].items;
-    assert.equal(quanti, 1);
-    assert.deepEqual([i.name, i.weight, i.kcal, i.subs.map((s) => s.name)], ['Pere', 250, 40, ['Mele']]);
-    assert.deepEqual([pane, days[0].meals[1]], [prima[0].meals[0].items[1], prima[0].meals[1]]);
-    assert.equal(JSON.stringify(prima), copia); // «Annulla» rimette questo
-});
-
-test('il nome semplice dell’app ritrova la voce del database', () => {
-    const vere = NOMI_SEMPLICI.map(([, voce]) => ({ name: voce, energy_kcal: 100, proteins: 1, available_carbohydrates: 1, lipids: 1 }));
-    const [n, voce] = NOMI_SEMPLICI.find(([x, v]) => x !== v), { days, quanti } = portaCambio(piano(), cambio(n), vere);
-    assert.deepEqual([quanti, days[0].meals[0].items[0].name], [1, voce]);
-    assert.ok(giaNelPiano(days, cambio(n)));
-    assert.equal(giaNelPiano(piano(), cambio(n)), false);
-});
-
-test('niente cambi per somiglianza: se il nome non è quello, il piano resta com’è', () => {
-    const p = piano();
-    for (const c of [cambio('Pere williams'), cambio('Acqua'), cambio('Pere', { da: 'Mela' }), cambio('Pere', { pasto: 'Colazione' }), cambio('Pere', { tipo: 'tolto' }), cambio('')]) {
-        const r = portaCambio(p, c, DB);
-        assert.equal(r.quanti, 0);
-        assert.equal(r.days, p);
-    }
-    assert.equal(portaCambio([], cambio('Pere'), DB).quanti, 0);
-    assert.equal(portaCambio(p, cambio('Pere'), undefined).quanti, 0);
 });
 
 const CALC = { weight: 80, height: 175, age: 40, sex: 'M', formula: 'mifflin', laf: 1.5, kcalAdjustPct: 0, macroTargets: { c: 50, p: 20, f: 30 }, distribution: [{ name: 'Pranzo', value: 60 }, { name: 'Cena', value: 40 }], guided: { activity: 'x' } };

@@ -17,7 +17,7 @@ export { DalPazienteCtx } from './dalPazienteCtx';
 
 // «Dal paziente»: il richiamo, lo stato condiviso con i segni accanto a esercizi e pasti e ciò che si apre.
 // Allenamento: il pannello affiancato (colonna su schermi larghi, cassetto o foglio su quelli stretti). Dieta: le note a tendina, che restano aperte mentre si scrive il piano, e la schermata `diario/`.
-// `dieta` = { visitaId, days, setDays, foodDB, onApri, onScelte }: la dieta aperta. `scheda` = { id, data, stato, noteScelte, onScelte }: la scheda aperta. Quali note vi compaiono lo decide noteDelPiano.js; i carichi usati invece ci sono sempre tutti.
+// `dieta` = { visitaId, onApri }: la dieta aperta. `scheda` = { id, data, stato }: la scheda aperta. Quali note vi compaiono lo decide noteDelPiano.js; i carichi usati invece ci sono sempre tutti.
 // → null finché il paziente non ha mandato niente: tutto il resto allora non compare
 export const useStatoDalPaziente = ({ patient, tipo, nomi, weeks, setWeeks, dieta, scheda }) => {
     const dati = useMemo(() => indice(patient?.dallApp), [patient?.dallApp]);
@@ -26,10 +26,11 @@ export const useStatoDalPaziente = ({ patient, tipo, nomi, weeks, setWeeks, diet
     const tutte = useMemo(() => (tipo === 'dieta' ? dieteSeguite(patient) : schedeSeguite(patient)), [tipo, patient?.dallApp, tipo === 'dieta' ? visite : qualiSchede]); // eslint-disable-line react-hooks/exhaustive-deps
     const piano = useMemo(
         () => (tipo === 'dieta' ? noteDelPiano((visite || []).find((v) => v.id === pianoId), visite, tutte) : noteDellaScheda(scheda, schede, tutte)),
-        [pianoId, tutte, visite, scheda?.data, scheda?.stato, scheda?.noteScelte] // eslint-disable-line react-hooks/exhaustive-deps
+        [pianoId, tutte, visite, scheda?.data, scheda?.stato] // eslint-disable-line react-hooks/exhaustive-deps
     );
-    // accanto a un esercizio: i carichi di sempre, ma solo le note di questa scheda
-    const suoi = useMemo(() => dati && (tipo === 'dieta' ? dati : { ...dati, esercizi: conNote(dati.esercizi, new Set(piano.gruppi.flatMap((g) => g.note).map(idNota)), idNota) }), [tipo, dati, piano]);
+    // le note stanno accanto a pasti ed esercizi solo nel piano a cui si riferiscono; in uno nuovo si leggono nell'elenco
+    const sue = useMemo(() => (piano.attuale?.note || []).slice().sort((a, b) => b.il - a.il), [piano]);
+    const suoi = useMemo(() => dati && (tipo === 'dieta' ? dati : { ...dati, esercizi: conNote(dati.esercizi, new Set(sue.map(idNota)), idNota) }), [tipo, dati, sue]);
     const [aperto, setAperto] = useState(false);
     const [fuoco, setFuoco] = useState(null); // { k, t }: la voce da mostrare; nel diario { data, dieta }
     const [diario, setDiario] = useState(''); // '' chiuso · 'giorni' · 'aderenza'
@@ -47,13 +48,7 @@ export const useStatoDalPaziente = ({ patient, tipo, nomi, weeks, setWeeks, diet
         weeks,
         dieta,
         ...piano,
-        // accanto a un pasto: le note del piano aperto, o quelle scelte per il piano nuovo
-        notePasti: piano.gruppi.flatMap((g) => g.note).sort((a, b) => b.il - a.il),
-        scegli: (note, si) => {
-            const ids = new Set(piano.scelte);
-            for (const n of note) ids[si ? 'add' : 'delete'](idNota(n));
-            (dieta || scheda).onScelte([...ids]);
-        },
+        notePasti: sue,
         nome: patient.nome,
         aperto,
         largo,
@@ -99,15 +94,13 @@ export const Richiamo = () => {
     // un piano vecchio su cui non ha mandato niente: niente da mostrare, tanto meno le note di un'altra dieta
     if (!dp || (dieta && !dp.seguite.length)) return null;
     const n = dp.gruppi.reduce((t, g) => t + quanteNote(g), 0);
-    const altra = dp.modo === 'scegli' && dp.seguite.some(quanteNote) ? (n ? 'scelte da te' : 'scegli le note') : '';
     return (
         <>
         <p className="dp-richiamo no-print">
             <button type="button" ref={tasto} aria-label={`Dal paziente${n > 0 ? `, ${note(n)}` : ""}`} className={dp.aperto ? "on" : ""} aria-expanded={dp.aperto} onClick={() => (dp.aperto ? dp.chiudi() : dp.apri())}>
                 <i className="ph ph-device-mobile" aria-hidden="true"></i>
                 <span>Dal paziente</span>
-                {n > 0 ? <b data-n={n}><i className="ph ph-chat-circle-text" aria-hidden="true"></i><span>{note(n)}</span></b> : !altra && <small>{breve(dp.dati.ultimo)}</small>}
-                {altra && <small className={n ? '' : 'dp-scegli'}>{altra}</small>}
+                {n > 0 ? <b data-n={n}><i className="ph ph-chat-circle-text" aria-hidden="true"></i><span>{note(n)}</span></b> : <small>{breve(dp.dati.ultimo)}</small>}
                 <i className={`ph ph-caret-${!dieta ? 'right' : dp.aperto ? 'up' : 'down'}`} aria-hidden="true"></i>
             </button>
         </p>

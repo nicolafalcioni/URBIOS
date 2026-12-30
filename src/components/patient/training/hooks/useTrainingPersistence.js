@@ -15,7 +15,7 @@ import {
 } from '../logic/trainingModel';
 import { normName } from '../logic/exerciseMedia';
 
-const HEADER_KEYS = ['titolo', 'cliente', 'obiettivo', 'tipo', 'livello', 'extraMin', 'data', 'stato', 'noteScelte'];
+const HEADER_KEYS = ['titolo', 'cliente', 'obiettivo', 'tipo', 'livello', 'extraMin', 'data', 'stato'];
 
 // La scheda aperta (weeks + intestazione) vive nello stato React per una modifica fluida; ogni modifica viene
 // riportata nell'archivio in `paziente.allenamento.schede`. I massimali (1RM) sono per cliente: `paziente.allenamento.massimali`.
@@ -30,7 +30,6 @@ export const useTrainingPersistence = ({ patient, onUpdateDb }) => {
         extraMin: s.extraMin ?? 10,
         data: s.data || '',
         stato: s.stato || 'draft',
-        noteScelte: s.noteScelte, // le note del paziente da tenere accanto a una scheda nuova (shared/noteDelPiano.js)
     });
 
     const initial = patient ? pickActiveScheda(patient) : null;

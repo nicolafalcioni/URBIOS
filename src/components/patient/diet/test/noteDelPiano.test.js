@@ -1,4 +1,4 @@
-// Quali note si vedono in un piano: in uno seguito solo le sue, in uno nuovo solo quelle scelte, mai quelle di un'altra dieta di nascosto.
+// Quali note si vedono in un piano: in uno seguito solo le sue, in uno nuovo tutte, raggruppate per dieta; in uno vecchio senza invii nessuna.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
@@ -7,11 +7,13 @@ import { idNota, noteDelPiano } from '../../shared/noteDelPiano.js';
 import { idDocumento } from '../../../../connect/offline/idDocumento.js';
 
 const il = (d) => Date.parse(`${d}T12:00:00`);
-const visita = (id, data, dietStatus, noteScelte) => ({ id, data, dietStatus, dettagli: { diet_plan_data: [{ id: `g${id}`, title: 'Giorno', meals: [{ id: `m${id}`, title: 'Pranzo', items: [] }] }], ...(noteScelte ? { diet_meta: { noteScelte } } : {}) } });
+const visita = (id, data, dietStatus) => ({ id, data, dietStatus, dettagli: { diet_plan_data: [{ id: `g${id}`, title: 'Giorno', meals: [{ id: `m${id}`, title: 'Pranzo', items: [] }] }] } });
 const pasto = (vid, d) => [`${idDocumento(7, 'diet', vid)}|0|0|${d}`, { id: `${idDocumento(7, 'diet', vid)}|0|0|${d}`, data: d, pasto: 'Pranzo', giorno: 'Giorno', kcal: 300, voci: [] }];
 const nota = (id, d, tipo = 'pasto', piano) => [id, { id, il: il(d), tipo, su: tipo === 'pasto' ? 'Pranzo' : '', testo: id, ...(piano ? { piano: idDocumento(7, 'diet', piano) } : {}) }];
 const persona = (visite, pasti, note, messaggi = []) => ({ id: 7, visite, dallApp: { arrivi: [{ il: 1 }], pasti: Object.fromEntries(pasti), note: Object.fromEntries(note), messaggi, extra: {}, pesi: {}, allenamenti: {} } });
 const vede = (p, id) => { const v = p.visite.find((x) => x.id === id), r = noteDelPiano(v, p.visite, dieteSeguite(p)); return { modo: r.modo, note: r.gruppi.flatMap((g) => [...g.note, ...g.generali]).map((n) => n.testo).sort(), diete: r.seguite.map((g) => g.visita?.id ?? null) }; };
+
+const perGruppo = (p, id) => noteDelPiano(p.visite.find((x) => x.id === id), p.visite, dieteSeguite(p)).gruppi.map((g) => [g.visita?.id ?? 'senza', [...g.note, ...g.generali].map((n) => n.testo).sort()]);
 
 const FEB = visita(1, '2026-02-10', 'delivery'), GIU = visita(2, '2026-06-16', 'delivery'), OTT = visita(3, '2026-10-06', 'active'), NUOVA = visita(4, '2026-11-05', 'draft');
 const PASTI = [pasto(1, '2026-02-15'), pasto(3, '2026-10-20')];
@@ -33,16 +35,24 @@ test('un piano vecchio su cui non ha mandato niente resta senza note', () => {
     assert.equal(vede(persona([{ ...NUOVA, dietStatus: 'delivery' }, OTT, FEB], PASTI, NOTE), 4).modo, 'nessuna');
 });
 
-test('un piano nuovo parte senza note: ci sono solo quelle scelte, da qualunque dieta', () => {
+test('in un piano nuovo ci sono tutte, sotto la dieta a cui si riferiscono; senza dieta stanno insieme, per ultime', () => {
     const p = persona([NUOVA, OTT, FEB], PASTI, NOTE);
-    assert.deepEqual(vede(p, 4), { modo: 'scegli', note: [], diete: [3, 1] });
-    const scelte = dieteSeguite(p).flatMap((g) => g.note).filter((n) => ['feb', 'ott'].includes(n.testo)).map(idNota);
-    const q = persona([visita(4, '2026-11-05', 'draft', [...scelte, 'n|sparita']), OTT, FEB], PASTI, NOTE);
-    assert.deepEqual(vede(q, 4).note, ['feb', 'ott']);
-    assert.deepEqual(vede(q, 3).note, ['ott', 'ott tardi']); // la scelta non tocca gli altri piani
+    assert.equal(vede(p, 4).modo, 'leggi');
+    assert.deepEqual(perGruppo(p, 4), [[3, ['ott', 'ott tardi']], [1, ['feb', 'feb generale']]]);
+    // una dieta cancellata: di quelle note resta la data
+    const q = persona([NUOVA, OTT, FEB], [...PASTI, pasto(9, '2026-04-01'), pasto(8, '2026-05-01')], [...NOTE, nota('persa', '2026-04-01', 'pasto', 9), nota('persa anche lei', '2026-05-01', 'pasto', 8)]);
+    assert.deepEqual(perGruppo(q, 4), [[3, ['ott', 'ott tardi']], [1, ['feb', 'feb generale']], ['senza', ['persa', 'persa anche lei']]]);
+    // nessuna dieta: solo per data
+    assert.deepEqual(perGruppo(persona([NUOVA], [], [nota('sola', '2026-04-01', 'generale')]), 4).flatMap(([, n]) => n), ['sola']);
     // quando il paziente comincia a seguirlo diventa un piano come gli altri: solo le sue
-    const dopo = persona([visita(4, '2026-11-05', 'delivery', scelte), OTT, FEB], [...PASTI, pasto(4, '2026-11-10')], [...NOTE, nota('nuova', '2026-11-10')]);
+    const dopo = persona([{ ...NUOVA, dietStatus: 'delivery' }, OTT, FEB], [...PASTI, pasto(4, '2026-11-10')], [...NOTE, nota('nuova', '2026-11-10')]);
     assert.deepEqual(vede(dopo, 4), { modo: 'sue', note: ['nuova'], diete: [4] });
+});
+
+test('leggere le note non cambia niente: né il piano, né le altre visite, né ciò che ha mandato il paziente', () => {
+    const p = persona([NUOVA, OTT, GIU, FEB], PASTI, NOTE), prima = JSON.stringify(p);
+    for (const v of p.visite) vede(p, v.id);
+    assert.equal(JSON.stringify(p), prima);
 });
 
 test('una nota senza indicazione va al piano in vigore quel giorno, non al più vicino che ha pasti segnati', () => {
@@ -55,29 +65,29 @@ test('una nota senza indicazione va al piano in vigore quel giorno, non al più 
 
 test('nessun piano, nessuna nota; niente dati, niente errori', () => {
     assert.equal(noteDelPiano(undefined, [], []).modo, 'nessuna');
-    assert.equal(noteDelPiano(NUOVA, undefined, []).modo, 'scegli');
+    assert.equal(noteDelPiano(NUOVA, undefined, []).modo, 'leggi');
     assert.deepEqual(vede(persona([NUOVA], [], []), 4).note, []);
 });
 
-test('qualunque diario: le note di una dieta non compaiono mai in un’altra senza essere scelte', async () => {
+test('qualunque diario: le note di una dieta non compaiono mai in un’altra già seguita', async () => {
     const giorno = fc.integer({ min: 0, max: 330 }).map((n) => new Date(Date.UTC(2026, 0, 20) + n * 86400000).toISOString().slice(0, 10));
     const stato = fc.constantFrom('delivery', 'active', 'draft', 'pending', undefined);
     await fc.assert(fc.property(
         fc.array(stato, { minLength: 4, maxLength: 4 }),
         fc.array(fc.tuple(fc.constantFrom(1, 2, 3, 4), giorno), { maxLength: 12 }),
         fc.array(fc.tuple(giorno, fc.constantFrom('pasto', 'generale'), fc.option(fc.constantFrom(1, 2, 3, 4), { nil: undefined })), { maxLength: 12 }),
-        fc.array(fc.nat(11), { maxLength: 6 }),
-        (stati, pasti, note, quali) => {
-            const tenute = [...new Set(quali)].filter((i) => i < note.length).map((i) => `n|x${i}`);
-            const visite = [FEB, GIU, OTT, NUOVA].map((v, i) => ({ ...v, dietStatus: stati[i], dettagli: { ...v.dettagli, diet_meta: { noteScelte: tenute } } }));
+        (stati, pasti, note) => {
+            const visite = [FEB, GIU, OTT, NUOVA].map((v, i) => ({ ...v, dietStatus: stati[i] }));
             const p = persona(visite, pasti.map(([v, d]) => pasto(v, d)), note.map(([d, t, v], i) => nota(`x${i}`, d, t, v))), diete = dieteSeguite(p);
             assert.equal(diete.reduce((t, g) => t + g.note.length + g.generali.length, 0), note.length); // nessuna persa, nessuna doppia
             for (const v of visite) {
                 const r = noteDelPiano(v, visite, diete), sue = diete.find((g) => g.visita?.id === v.id);
                 const viste = r.gruppi.flatMap((g) => [...g.note, ...g.generali]).map(idNota).sort();
                 if (sue) assert.deepEqual([r.modo, viste, r.seguite.length], ['sue', [...sue.note, ...sue.generali].map(idNota).sort(), 1]);
-                else assert.deepEqual(viste, [...tenute].sort());
-                if (r.modo === 'nessuna') assert.equal(r.seguite.length, 0);
+                else if (r.modo === 'leggi') {
+                    assert.deepEqual(viste, note.map((_, k) => `n|x${k}`).sort()); // tutte, una volta sola
+                    for (const g of r.gruppi) if (g.visita) assert.deepEqual([...g.note, ...g.generali], (({ note: a, generali: b }) => [...a, ...b])(diete.find((d) => d.visita?.id === g.visita.id)));
+                } else assert.deepEqual([r.modo, viste, r.seguite.length], ['nessuna', [], 0]);
             }
             // una nota che dice di quale dieta parla va sempre a quella
             note.forEach(([, , v], i) => { if (v) assert.ok(diete.find((g) => g.visita?.id === v && [...g.note, ...g.generali].some((n) => n.id === `x${i}`))); });

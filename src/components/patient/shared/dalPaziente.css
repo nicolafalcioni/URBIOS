@@ -37,6 +37,8 @@ html body .sheet-back.dp-back .dp-foglio { display: flex; flex-direction: column
 .dp-altro { margin-top: 6px; font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .dp-vuoto { padding: 6px 0; font-size: 13px; color: var(--muted); }
 
+.dp-gruppo + .dp-gruppo { margin-top: 16px; } .dp-gruppo h5 { margin-bottom: 8px; font-size: 13px; line-height: 18px; color: var(--muted); }
+
 /* una nota: di cosa parla e quando, poi le parole del paziente nel fumetto */
 .dn-nota + .dn-nota { margin-top: 12px; }
 .dn-nota > p { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; }
@@ -94,9 +96,4 @@ html body .dp-messo button, html body .dp-segno.dp-segno.dp-segno .dp-messo butt
 }
 html body .nv-table .nv-meal .dn-tutte { margin-inline: 0; }
 html[data-look='nuovo'] .dn-tutte dd { background: #EDEEF1; }
-@media (max-width: 639px) { html body .dg-riga > .dp-richiamo button > .dp-scegli { display: inline; font-size: 0; } .dg-riga > .dp-richiamo .dp-scegli::after { content: 'Note'; font-size: 13px; } }
 @media (max-width: 389px) { html body .dg-riga > .dp-richiamo button { padding: 0 7px; gap: 5px; } }
-.dp-scelta { display: grid; gap: 12px; } .dp-scelta > p { font-size: 13px; color: var(--muted); } .dp-scelta select { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
-.dp-scelta .dt-scegli { position: static; margin: 0; padding: 0; border: 0; background: none; }
-html body .dp-tieni, html body .dp-cambia { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13.5px; cursor: pointer; } html body .dp-cambia { margin-top: 12px; } html body .dp-foglio .dp-tieni { display: none; } html body .dp-tieni { background: var(--ink); border-color: var(--ink); color: #fff; } html body .dp-tieni:disabled { background: #EDEEF1; border-color: transparent; color: var(--ink); cursor: default; }
-@media (max-width: 767px) { html body .dp-tieni, html body .dp-cambia, .dp-scelta select { min-height: 46px; } }

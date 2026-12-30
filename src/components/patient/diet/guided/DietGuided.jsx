@@ -144,7 +144,7 @@ export const DietGuided = ({
     const [barra, setBarra] = useState(null); // dove il Menù mette i suoi comandi, nella stessa riga di Salva
     const [newDate, setNewDate] = useState(todayIso());
     const [newNoDate, setNewNoDate] = useState(false);
-    const dalPaziente = useStatoDalPaziente({ patient, tipo: 'dieta', nomi: dietDays.flatMap((d) => d.meals.map((m) => m.title)), dieta: { visitaId: selectedVisitaId, days: dietDays, setDays: setDietDays, foodDB, onApri: setSelectedVisitaId, onScelte: (noteScelte) => patchVisit(onUpdateDb, patient.id, selectedVisitaId, (v) => ({ ...v, dettagli: { ...v.dettagli, diet_meta: { ...v.dettagli?.diet_meta, noteScelte } } })) } });
+    const dalPaziente = useStatoDalPaziente({ patient, tipo: 'dieta', nomi: dietDays.flatMap((d) => d.meals.map((m) => m.title)), dieta: { visitaId: selectedVisitaId, onApri: setSelectedVisitaId } });
 
     // cambiando piano si riparte dal passo giusto (obiettivi se il piano non è ancora impostato, altrimenti menù)
     useEffect(() => {

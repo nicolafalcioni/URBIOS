@@ -1,9 +1,8 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useDalPaziente } from './dalPazienteCtx';
-import { breve, chiave, fraseSerie, note, numero } from './datiPaziente';
-import { idNota, quanteNote } from './noteDelPiano';
-import { Spunta } from './Spunta';
-import { Fumetto, Linea, TITOLI, UsaCarico } from './Dettagli';
+import { breve, chiave, fraseSerie, numero } from './datiPaziente';
+import { quanteNote } from './noteDelPiano';
+import { Fumetto, Linea, UsaCarico } from './Dettagli';
 import { aTempo } from '../training/guided/caricoDalPaziente';
 
 // Contenuto del pannello dell'allenamento: cosa ha scritto, i carichi usati, il peso. La dieta ha la sua schermata (diario/).
@@ -16,7 +15,7 @@ const Parte = ({ titolo, lato, children }) => (
 );
 
 const QUANTE = 5;
-const Scritti = ({ lista }) => {
+const Scritti = ({ lista, senzaData }) => {
     const { fuoco } = useDalPaziente();
     const [tutte, setTutte] = useState(false);
     // la nota chiesta da un segno si deve vedere anche se è tra quelle vecchie
@@ -24,7 +23,7 @@ const Scritti = ({ lista }) => {
     return (
         <>
             {(aperte ? lista : lista.slice(0, QUANTE)).map((n, i) => (
-                <Fumetto key={`${n.il}|${i}`} nota={n} acceso={!!n.su && chiave(n.su) === fuoco?.k} />
+                <Fumetto key={`${n.il}|${i}`} nota={n} senzaData={senzaData} acceso={!!n.su && chiave(n.su) === fuoco?.k} />
             ))}
             {lista.length > QUANTE && !aperte && <button type="button" className="dp-altro" onClick={() => setTutte(true)}>Altre {lista.length - QUANTE}</button>}
         </>
@@ -32,32 +31,18 @@ const Scritti = ({ lista }) => {
 };
 
 const inOrdine = (gruppi) => gruppi.flatMap((g) => [...g.note, ...g.generali]).sort((a, b) => b.il - a.il);
-const titoloScheda = (g) => (!g.scheda ? 'Scheda che non c’è più' : g.scheda.titolo ? `Scheda «${g.scheda.titolo}»` : `Scheda del ${breve(g.scheda.data)}`);
+const titoloScheda = (g) => (g.scheda.titolo ? `Scheda «${g.scheda.titolo}»` : `Scheda del ${breve(g.scheda.data)}`);
 
-// Nella scheda che il paziente ha seguito ci sono le sue note; in una nuova il professionista spunta quelle che gli servono, poi restano solo quelle.
+// Solo da leggere. Nella scheda che il paziente ha seguito ci sono le sue note; in una nuova tutte, sotto la scheda a cui si riferiscono. Senza scheda, per data.
 const Note = () => {
-    const dp = useDalPaziente();
-    const nuova = dp.modo === 'scegli' && dp.seguite.some(quanteNote);
-    const [scelta, setScelta] = useState(nuova && !dp.scelte.size);
-    const da = dp.seguite.filter(quanteNote), [k, setK] = useState(da[0]?.k), g = da.find((x) => x.k === k) || da[0];
-    if (!nuova || !scelta) {
-        const lista = inOrdine(dp.gruppi);
-        return (
-            <>
-                {lista.length ? <Scritti lista={lista} /> : <p className="dp-vuoto">Nessuna nota su questa scheda.</p>}
-                {nuova && <button type="button" className="dp-cambia" onClick={() => setScelta(true)}>Cambia le note scelte</button>}
-            </>
-        );
-    }
-    const qui = inOrdine([g]), tutte = qui.every((n) => dp.scelte.has(idNota(n)));
-    return (
-        <div className="dp-scelta">
-            {da.length > 1 ? <select value={g.k} onChange={(e) => setK(e.target.value)} aria-label="Quale scheda">{da.map((x) => <option key={x.k} value={x.k}>{titoloScheda(x)}</option>)}</select> : <p>{titoloScheda(g)}</p>}
-            <div className="dt-scegli"><p>Quali note vuoi avere in questa scheda?</p>{qui.length > 1 && <button type="button" onClick={() => dp.scegli(qui, !tutte)}>{tutte ? 'Nessuna' : 'Tutte'}</button>}</div>
-            {qui.map((n) => <Spunta key={idNota(n)} nome={n.su || TITOLI[n.tipo] || 'Nota'} quando={[n.serie && `serie ${n.serie}`, breve(n.data)].filter(Boolean).join(' · ')} testo={n.testo} si={dp.scelte.has(idNota(n))} onCambia={(si) => dp.scegli([n], si)} />)}
-            <button type="button" className="dp-tieni" disabled={!dp.scelte.size} onClick={() => setScelta(false)}>{dp.scelte.size ? `Tieni ${note(dp.scelte.size)}` : 'Spunta le note che ti servono'}</button>
-        </div>
-    );
+    const { modo, gruppi } = useDalPaziente();
+    if (!gruppi.some(quanteNote)) return <p className="dp-vuoto">{modo === 'leggi' ? 'Nessuna nota.' : 'Nessuna nota su questa scheda.'}</p>;
+    if (modo === 'sue') return <Scritti lista={inOrdine(gruppi)} />;
+    return gruppi.flatMap((g) => {
+        const lista = inOrdine([g]);
+        return g.scheda ? [<div className="dp-gruppo" key={g.k}><h5>{titoloScheda(g)}</h5><Scritti lista={lista} /></div>]
+            : [...new Set(lista.map((n) => n.data))].map((d) => <div className="dp-gruppo" key={d}><h5>{breve(d)}</h5><Scritti lista={lista.filter((n) => n.data === d)} senzaData /></div>);
+    });
 };
 
 const Esercizio = ({ k, nome, v, tempo, storia, acceso, children }) => (

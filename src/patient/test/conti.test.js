@@ -176,7 +176,7 @@ test('superserie: ogni serie una volta sola, a giri, anche con numeri di serie d
 });
 
 test('Universo: casi di confine', () => {
-    const tappa = (w, d, state, done = 0) => ({ w, d, day: { titolo: 'G', esercizi: [ex('A')] }, st: { state, done, date: state === 'todo' ? undefined : '2026-12-31' } });
+    const tappa = (w, d, state, done = 0) => ({ w, d, day: { titolo: 'G', esercizi: [ex('A')] }, st: { state, done, date: state === 'todo' ? undefined : '2020-12-31' } });
     assert.deepEqual(conti([], 0), { stati: [], fatti: 0, saltati: 0, daFare: 0, tot: 0 });
     const uno = [tappa(0, 0, 'done', 3)]; assert.equal(paroleUniverso(uno, 0, conti(uno, 1)).sotto, 'Fatto il 31/12, settimana 1');
     const l = [tappa(0, 0, 'todo'), tappa(2, 0, 'part', 1), tappa(2, 1, 'todo')], c = conti(l, 1);

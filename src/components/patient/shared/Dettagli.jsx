@@ -5,17 +5,17 @@ import { breve, caricoUltimo, chiave, fraseSerie, numero } from './datiPaziente'
 // Pezzi del dettaglio di un esercizio o di un pasto: uguali nel pannello e accanto alle righe.
 
 const SEGNI = { pasto: 'ph-fork-knife', esercizio: 'ph-barbell', generale: 'ph-note-pencil', messaggio: 'ph-chat-circle-text' };
-export const TITOLI = { generale: 'Nota', messaggio: 'Messaggio' };
+const TITOLI = { generale: 'Nota', messaggio: 'Messaggio' };
 
 // Una nota del paziente come in una chat: di cosa parla e quando, poi le sue parole.
-export const Fumetto = ({ nota: n, titolo: scritto, acceso = false }) => {
+export const Fumetto = ({ nota: n, titolo: scritto, acceso = false, senzaData = false }) => {
     const titolo = scritto || n.su || TITOLI[n.tipo] || 'Nota';
     return (
         <div className={`dn-nota ${acceso ? 'acceso' : ''}`} data-k={n.su ? chiave(n.su) : undefined}>
             <p>
                 <i className={`ph ${SEGNI[n.tipo] || SEGNI.generale}`} aria-hidden="true"></i>
                 <b>{titolo}</b>
-                <small>{[n.serie && `serie ${n.serie}`, breve(n.data)].filter(Boolean).join(' · ')}</small>
+                <small>{[n.serie && `serie ${n.serie}`, !senzaData && breve(n.data)].filter(Boolean).join(' · ')}</small>
             </p>
             <blockquote>{n.testo}</blockquote>
         </div>
