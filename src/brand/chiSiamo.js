@@ -6,11 +6,11 @@ const SCIENCE = 'Science Team';
 // nell'ordine della pagina; il primo è il fondatore
 export const TEAM = [
     { titolo: 'Dott.', nome: 'Nicola', cognome: 'Falcioni', ruolo: 'Founder & Chief Executive Officer' },
+    { titolo: 'Dott.', nome: 'Alessandro', cognome: 'Mazza', ruolo: SCIENCE },
     { titolo: 'Dott.ssa', nome: 'Ilaria', cognome: 'Berardi', ruolo: SCIENCE },
     { titolo: 'Dott.ssa', nome: 'Nicole', cognome: 'Bellanova', ruolo: SCIENCE },
     { titolo: 'Dott.', nome: 'Lorenzo', cognome: 'Frattini', ruolo: SCIENCE },
     { titolo: 'Dott.', nome: 'Riccardo', cognome: 'Giardini', ruolo: SCIENCE },
-    { titolo: 'Dott.', nome: 'Alessandro', cognome: 'Mazza', ruolo: SCIENCE },
     { titolo: 'Dott.ssa', nome: 'Silvia', cognome: 'Planchenstainer', ruolo: SCIENCE },
 ];
 export const conTitolo = (p) => `${p.titolo} ${p.nome} ${p.cognome}`;
