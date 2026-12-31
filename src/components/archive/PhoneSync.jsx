@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useArchive } from '../../storage/ArchiveProvider';
 import { downloadBlob } from '../../storage/fileIO';
+import { PWD, riuscita, scritta, Utente } from '../ui/password';
 import './phoneSync.css';
 import { CARTELLA, ARCHIVIO } from '../../programma';
 
@@ -80,6 +81,7 @@ export const PhoneSync = () => {
             const [res] = await Promise.all([take(f, secret), new Promise((r) => setTimeout(r, 900))]); // il tempo di vedere arrivare
             setEsito({ ...res, righe: [...res.doppi, ...res.added, ...res.removed.map((x) => `Cancellato: ${x}`)] });
             setStato('ricevuto');
+            if (secret) riuscita();
             setChiuso(null);
             setPwd('');
         } catch (e) {
@@ -130,9 +132,10 @@ export const PhoneSync = () => {
                     </ol>
                 )}
                 {stato === 'pronto' && chiuso && (
-                    <form className="ps-pwd" onSubmit={(e) => { e.preventDefault(); if (pwd) ricevi(chiuso, pwd); }}>
-                        <input type="password" className="fld" aria-label="Password dell’archivio" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="current-password" autoFocus />
-                        <button type="submit" className="ps-primo" disabled={!pwd}>Apri</button>
+                    <form className="ps-pwd" onSubmit={(e) => { e.preventDefault(); const p = scritta(e, PWD.attuale); if (p) ricevi(chiuso, p); }}>
+                        <Utente />
+                        <input {...PWD.attuale} type="password" className="fld" aria-label="Password dell’archivio" value={pwd} onChange={(e) => setPwd(e.target.value)} autoFocus />
+                        <button type="submit" className="ps-primo">Apri</button>
                     </form>
                 )}
                 {stato === 'pronto' && a.dirty && !chiuso && (

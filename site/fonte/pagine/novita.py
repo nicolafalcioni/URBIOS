@@ -2,6 +2,13 @@
 # python3 site/fonte/pagine/novita.py, poi legami.py per i collegamenti.
 from pagine import *
 NOVITA=[
+('university','URBIOS × University','Programma dedicato agli studi di ricerca, per computer.',[
+('Protocollo','Quesito PICO, sei disegni di studio, eleggibilità, outcome, numerosità campionaria e piano di analisi.'),
+('Randomizzazione','Semplice, a blocchi, stratificata, a cluster e minimizzazione. In aperto, in singolo o in doppio cieco.'),
+('Raccolta dei dati','Oltre 400 parametri, questionari su carta o con Google Moduli, importazione da Excel e CSV.'),
+('Analisi statistica','Dal t di Welch al modello misto per misure ripetute, con le analisi di sensibilità e le figure da pubblicazione.'),
+('Risultati','Materiali e metodi, figure, tabelle e bibliografia in un documento Word o PDF.'),
+('Audit trail','Registro di assegnazioni, drop-out e correzioni, con data e motivazione.')]),
 ('esercizi','Gli esercizi, in 3D.','Al posto delle fotografie, lo stesso corpo per ogni movimento.',[
 ('680 movimenti','Il catalogo passa da 86 a 682 esercizi. Tutti si vedono in 3D tranne uno, l’ab wheel.'),
 ('Una pagina tutta per il movimento','Parte da solo. Lo giri col dito, lo avvicini, lo rallenti fino a un quarto della velocità o lo fermi nel punto che vuoi.'),

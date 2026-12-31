@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { startScan } from '../../scan.js';
 import { ePezzo, creaRaccolta, daTesto } from '../../../connect/offline/formato.js';
 import { Icon } from '../bits.jsx';
+import { PWD, scritta, Utente } from '../../../components/ui/password.jsx';
 import { telBello, aChi } from '../studio.js';
 import { useRetro } from '../../aspetto.js';
 import { Palco, useMondo } from '../mondo/Mondo.jsx';
@@ -77,9 +78,10 @@ export const Ricevi = ({ rt, daRecuperare, foto, onGuarda }) => {
 
     const recupera = async (e) => {
         e.preventDefault();
-        if (!p || attendo) return;
+        const frase = scritta(e, PWD.attuale);
+        if (!frase || attendo) return;
         setErr(''); setAttendo(true);
-        try { setQuante(await rt.scambio.ripristina(p)); setP(''); setFase('recuperato'); mondo.scoppio(1.3); }
+        try { setQuante(await rt.scambio.ripristina(frase)); setP(''); setFase('recuperato'); mondo.scoppio(1.3); }
         catch (x) { setErr(x.message === 'PASSPHRASE' ? 'Non è quella. Prova con la frase che usavi quando hai mandato l’ultimo aggiornamento.' : 'Non riesco a recuperare il diario. Chiedi ' + aChi(studio) + ' di mandarti di nuovo il messaggio.'); }
         setAttendo(false);
     };
@@ -175,11 +177,12 @@ export const Ricevi = ({ rt, daRecuperare, foto, onGuarda }) => {
             <form className="ag-sotto" onSubmit={recupera}>
                 <p className="ag-passo">C’è il diario che avevi mandato. Scrivi la frase segreta che usavi allora.</p>
                 <div className={'pt-pw ms-pw' + (err ? ' is-bad' : '')}>
-                    <input className="pt-input" type={vedi ? 'text' : 'password'} aria-label="La frase segreta che usavi" placeholder="Quella che usavi" autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={p} onChange={(e) => { setP(e.target.value); setErr(''); }} />
+                    <Utente nome="URBIOS paziente" />
+                    <input {...PWD.attuale} className="pt-input" type={vedi ? 'text' : 'password'} aria-label="La frase segreta che usavi" placeholder="Quella che usavi" value={p} onChange={(e) => { setP(e.target.value); setErr(''); }} />
                     <button type="button" className="pt-pw-e" aria-label={vedi ? 'Nascondi' : 'Mostra'} onClick={() => setVedi(!vedi)}><Icon name={vedi ? 'eyeoff' : 'eye'} size={22} /></button>
                 </div>
                 {errore}
-                <button type="submit" className="ag-cta" disabled={attendo || !p}>{attendo ? 'Recupero…' : 'Recupera'}</button>
+                <button type="submit" className="ag-cta" disabled={attendo}>{attendo ? 'Recupero…' : 'Recupera'}</button>
                 <div className="ag-altri"><button type="button" onClick={torna}>Più tardi</button><button type="button" onClick={() => { setErr(''); setFase('butto'); }}>Non mi serve</button></div>
             </form>
         </>

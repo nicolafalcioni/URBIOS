@@ -9,13 +9,14 @@ import './settings.css';
 
 // Guscio delle Impostazioni: solo navigazione. Le sezioni stanno in sections.js, ogni scheda in tabs/<cartella>.
 // Dal Laboratorio (scope 'lab') compaiono solo le schede che servono lì: niente studio, fatturazione, orari, formule, esportazioni di pazienti
-const LAB_IDS = ['aspetto', 'sicurezza', 'cita', 'info'];
+// Da University (scope 'university') niente studio, fatture, agenda, aspetto (lì è uno solo) e app paziente
+const SOLO = { lab: ['aspetto', 'sicurezza', 'cita', 'info'], university: ['profilo', 'salvataggio', 'sicurezza', 'cita', 'info'] };
 
 // Cambiando aspetto l'app ridisegna la schermata e il riquadro si rimonta: la scheda aperta si ricorda qui
 let lastTab = null;
 
 export const SettingsModal = ({ db, onUpdateDb, onClose, scope, initial }) => {
-    const GROUPS = scope === 'lab' ? ALL_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => LAB_IDS.includes(i.id)) })).filter((g) => g.items.length) : ALL_GROUPS;
+    const GROUPS = SOLO[scope] ? ALL_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => SOLO[scope].includes(i.id)) })).filter((g) => g.items.length) : ALL_GROUPS;
     const SECTIONS = GROUPS.flatMap((g) => g.items);
     const compact = useCompact(639);
     // su telefono si parte dall'elenco (tab = null) e si entra con un tocco

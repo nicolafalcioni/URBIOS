@@ -148,4 +148,17 @@ export const tInv = (p, df) => {
 
 // --- chi quadro e F (code superiori = p-value) ---
 export const chi2Sf = (x, df) => (x <= 0 ? 1 : 1 - gammp(df / 2, x / 2));
+// code destre non centrali, come miscela di Poisson delle centrali (per la potenza)
+const mistura = (lambda, coda) => {
+    const m = lambda / 2, da = Math.max(0, Math.floor(m - 9 * Math.sqrt(m) - 12)), a = Math.ceil(m + 9 * Math.sqrt(m) + 12);
+    let s = 0;
+    for (let j = da; j <= a; j++) s += (m > 0 ? Math.exp(j * Math.log(m) - m - gammaln(j + 1)) : j === 0 ? 1 : 0) * coda(j);
+    return Math.min(1, s);
+};
+export const chi2SfNc = (x, df, lambda) => mistura(lambda, (j) => chi2Sf(x, df + 2 * j));
+export const fSfNc = (f, d1, d2, lambda) => mistura(lambda, (j) => ibeta(d2 / (d2 + d1 * f), d2 / 2, d1 / 2 + j));
+// il valore con coda destra p, per bisezione
+const inversa = (coda) => (p) => { let lo = 0, hi = 1; while (coda(hi) > p && hi < 1e12) hi *= 2; for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (coda(m) > p) lo = m; else hi = m; } return (lo + hi) / 2; };
+export const fInv = (p, d1, d2) => inversa((x) => fSf(x, d1, d2))(p);
+export const chi2Inv = (p, df) => inversa((x) => chi2Sf(x, df))(p);
 export const fSf = (f, d1, d2) => (f <= 0 ? 1 : ibeta(d2 / (d2 + d1 * f), d2 / 2, d1 / 2));

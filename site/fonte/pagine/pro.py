@@ -112,6 +112,7 @@ P('pro-stampa.html','stampa e documenti','Dieci stili di stampa, documenti e fat
  +sez('Anche dal telefono.','Il foglio esce pulito, senza l’indirizzo del sito e la data in fondo.',tel('pro-tel-stampa.webp','Il centro stampa sul telefono'))
  +oltre([('pro-ricette.html','Il ricettario e i menù','Le tue ricette, da regalare'),('pro-studio.html','Agenda e contabilità','Il resto della giornata')]),poi('Pronto a provarlo?','installa.html','Mettilo sul computer'),JS)
 
+import uni
 pagina('index.html','URBIOS','Diete, allenamenti e visite in un posto solo: l’app per chi segue un piano e il programma per chi lo prepara.',f'''<section class="ingresso">
 <div class="pag due"><div class="testo"><h1>Ciao,<br>sono URBIOS.</h1><p>Da una parte c’è il professionista, dall’altra chi segue il piano. In mezzo ci sono io.</p></div>{palco('lei')}</div>
 <div class="porte"><a class="porta" href="per-i-pazienti.html">Sono un paziente{FRE}</a><a class="porta" href="professionisti.html">Sono un professionista{FRE}</a></div>
@@ -123,7 +124,8 @@ pagina('index.html','URBIOS','Diete, allenamenti e visite in un posto solo: l’
  +isole('h2','Ogni allenamento è un’isola.','Una al giorno, settimana dopo settimana.',dopo('paz-allenamento.html','Allenamento'))
  +sez('E se non sai come si fa?','Lo guardi. Ogni esercizio si muove in 3D.',vivo(TRED,'tre','Lo squat bulgaro in 3D nell’app'),'paz-esercizi.html','Gli esercizi in 3D')
  +sez('Lo apre solo chi ti segue.','Quando vuoi mandi com’è andata, con un messaggio cifrato.',palco('aereo','Un aeroplanino di carta che vola'),'sicurezza.html','Come sono protetti i dati')
- +sez('Vengo dall’Università di Urbino.','Gratis, senza account e senza abbonamenti.',palco('uovo','Un uovo che si schiude'),'chi-siamo.html','Chi c’è dietro'),None)
+ +uni.invito()
+ +sez('Vengo dall’Università di Urbino.','Gratis, senza account e senza abbonamenti.',palco('uovo','Un uovo che si schiude'),'chi-siamo.html','Chi c’è dietro'),None,None,'',uni.STILE)
 
 import grazie; grazie.fai()
 mete=re.search(r'<ul><li><a href="per-i-pazienti.*?</ul>\n<ul>.*?</ul>',fondo(),re.S).group(0)

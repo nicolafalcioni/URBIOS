@@ -24,3 +24,8 @@ test('nessun’altra pagina del programma o dell’app riscrive i nomi del team'
     const doppi = file.filter((f) => TEAM.slice(1).some((p) => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8').includes(p.cognome)));
     assert.deepEqual(doppi, []);
 });
+test('CITATION.cff, letto da GitHub, porta gli stessi dati della citazione', () => {
+    const cff = readFileSync(new URL('../../../CITATION.cff', import.meta.url), 'utf8'), dato = (k) => CITAZIONE.bibtex.match(new RegExp(`${k} += \\{(.*?)\\}`))[1], cognomi = AUTORI.map((p) => `${p.cognome}, ${p.nome}`);
+    assert.deepEqual([...cff.matchAll(/family-names: (.*)\n\s+given-names: (.*)/g)].map((m) => `${m[1]}, ${m[2]}`), [...cognomi, ...cognomi]);
+    [`title: "${dato('title')}"`, `version: "${dato('version')}"`, `year: ${dato('year')}`, `url: ${dato('url')}`, `repository-code: ${dato('url')}`].forEach((x) => assert.ok(cff.includes(x), x));
+});

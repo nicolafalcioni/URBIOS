@@ -11,7 +11,7 @@ import { DEFAULT_RANGE_EMATO } from '../../logic/db_defaults.js';
 
 const DEVICE_KEYS = new Set(['connect']); // impostazioni di QUESTO dispositivo: non viaggiano
 const STAMPS = new Set(['updatedAt', 'savedAt', 'lastSavedAt']); // vale la più recente
-const NAMES = { pazienti: 'Paziente', visite: 'Visita', schede: 'Scheda', fatture: 'Fattura', agenda: 'Appuntamento', spese: 'Spesa', diet_food_db: 'Alimento', diet_meal_library: 'Ricetta', chef_menus: 'Menù', training_exercise_db: 'Esercizio', formule: 'Formula' };
+const NAMES = { pazienti: 'Paziente', visite: 'Visita', schede: 'Scheda', fatture: 'Fattura', agenda: 'Appuntamento', spese: 'Spesa', diet_food_db: 'Alimento', diet_meal_library: 'Ricetta', chef_menus: 'Menù', training_exercise_db: 'Esercizio', formule: 'Formula', studi: 'Studio', soggetti: 'Soggetto' };
 const RECORD_DEPTH = 2; // elenchi fino a questa profondità = schede (si nominano nel resoconto); più dentro = dettagli
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

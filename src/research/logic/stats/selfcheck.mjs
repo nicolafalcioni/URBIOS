@@ -40,12 +40,12 @@ const tp = tTestPaired(a, b);
 check('paired t', tp.stat.value, 6.1141221); // differenza = dopo - prima
 check('paired p', tp.p, 0.0001762016, 1e-2);
 
-// wilcox.test(a, b, exact=FALSE)  (R riporta W = U del primo gruppo)
+// wilcox.test(a, b)  (R riporta W = U del primo gruppo)
 const mw = mannWhitney(a, b);
 check('Mann-Whitney U', mw.stat.value, 2);
 check('Mann-Whitney p', mw.p, 0.00032643445, 1e-2);
 
-// wilcox.test(b, a, paired=TRUE, exact=FALSE)
+// wilcox.test(b, a, paired=TRUE)
 const ws = wilcoxonSigned(a, b);
 check('Wilcoxon V', ws.stat.value, 55);
 check('Wilcoxon p', ws.p, 0.005921537, 1e-2);

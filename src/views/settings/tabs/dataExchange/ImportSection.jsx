@@ -4,6 +4,7 @@ import { mergeIncoming, defaultMergeOptions } from '../../../../dataExchange/imp
 import { CSV_TEMPLATES } from '../../../../dataExchange/import/csvImport';
 import { toCsv } from '../../../../dataExchange/csv';
 import { readFileAsText, downloadBlob } from '../../../../storage/fileIO';
+import { PWD, scritta, Utente } from '../../../../components/ui/password';
 import { Group as Section, Check, Radio, Btn, Note } from '../../ui/kit';
 
 const errText = (e) =>
@@ -102,21 +103,22 @@ export const ImportSection = ({ db, onUpdateDb }) => {
                 {error && <p className="st-error mt-3">{error}</p>}
 
                 {res && res.needsSecret && (
-                    <div className="mt-4">
+                    <form className="mt-4" onSubmit={(e) => { e.preventDefault(); analyze(file, scritta(e, PWD.attuale)); }}>
                         <p className="st-text mb-2">Questo archivio è protetto: inserisci la sua password.</p>
+                        <Utente />
                         <input
+                            {...PWD.attuale}
                             type="password"
                             value={secret}
                             onChange={(e) => setSecret(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && analyze(file, secret)}
                             className="fld !w-auto mr-2"
                             placeholder="Password dell'archivio"
-                            autoComplete="off"
+                            aria-label="Password dell’archivio"
                         />
-                        <Btn onClick={() => analyze(file, secret)} disabled={busy}>
+                        <Btn type="submit" disabled={busy}>
                             Apri
                         </Btn>
-                    </div>
+                    </form>
                 )}
 
                 {res && res.kind === 'sconosciuto' && (

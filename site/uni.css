@@ -1,0 +1,26 @@
+/* Le pagine di URBIOS x University e la loro sezione nella home (che usa `.marchio` e `.schema`). Testata e piede fluo sono quelli di tutto il sito. */
+.marchio{display:inline-flex;align-items:center;gap:.6em;font-size:min(.74em,7.4vw);font-weight:400;letter-spacing:-.015em;line-height:1.2;white-space:nowrap}.marchio svg{flex:none;width:1.9em;height:1.9em;fill:currentColor}.marchio b{font-weight:600}.marchio i{font-style:normal}
+
+/* gli schemi: inchiostro per l'intervento, grigio per il controllo, lime solo dove serve l'occhio */
+.schema svg{display:block;width:100%;height:auto;overflow:visible}
+.schema path{fill:none;stroke-linecap:round}.schema .a{stroke:var(--ink);stroke-width:2}.schema .b{stroke:#A4A8B1;stroke-width:2}
+.schema .tacca{stroke:var(--line);stroke-width:1.5}.schema .asse{stroke:var(--ink);stroke-width:1.5}.schema .soglia{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 6}
+.schema path.lm{fill:var(--lime)}.schema path.gr{fill:#ECEDF0}.schema path.ne{fill:var(--ink)}.schema .blocco{fill:#fff;stroke:var(--ink);stroke-width:1.5}
+.schema circle{stroke:var(--ink);stroke-width:2}.schema .pa{fill:var(--lime)}.schema .pb{fill:#fff}.schema .pn{fill:var(--ink)}.schema .fuori{fill:#fff;stroke:#A4A8B1}
+.schema text{font-size:17px;fill:var(--ink)}.schema .m{font-size:15px;fill:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.schema [pathLength]{animation:traccia 1.3s cubic-bezier(.4,0,.2,1) var(--r,0s) backwards}@keyframes traccia{from{stroke-dasharray:1 1;stroke-dashoffset:1}to{stroke-dasharray:1 1;stroke-dashoffset:0}}}
+
+/* una schermata: testo a sinistra, immagine a destra, in basso la fascia delle funzioni */
+.tela{display:flex;flex-direction:column;min-height:calc(100svh - var(--alta))}
+.scena{flex:1;width:100%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:32px clamp(32px,4.5vw,84px);align-items:center;padding-block:28px}
+.scena h1{font-size:clamp(2.25rem,1.1rem + 2.3vw,3.75rem);line-height:1.02;text-wrap:balance}.scena section>p{margin-top:clamp(16px,2.6svh,26px);max-width:27em;color:var(--muted);text-wrap:balance}.scena p+.solo-tel{margin-top:10px}
+.scena .fai{margin-top:clamp(20px,3.4svh,34px)}.su{display:inline-block;margin-bottom:clamp(18px,3.6svh,36px);font-size:1.4rem;text-decoration:none}
+.vista .schema svg{max-height:calc(100svh - var(--alta) - 170px)}
+.fascia{display:grid;grid-template-columns:repeat(7,1fr);border-block:1px solid var(--ink);padding-inline:max(0px,calc(var(--lato) - 18px))}
+.fascia a{display:flex;align-items:center;min-height:66px;padding:10px 18px;font-size:.9375rem;line-height:1.25;text-decoration:none;transition:background .2s}.fascia a+a{border-left:1px solid var(--line)}
+.fascia a:hover{background:var(--soft)}.fascia [aria-current]{background:var(--lime);font-weight:500}
+.solo-tel{display:none!important}
+
+@media(max-width:1000px){.scena{grid-template-columns:minmax(0,1fr)}.vista{max-width:640px}.fascia{grid-template-columns:repeat(4,1fr)}.fascia a:nth-child(5){border-left:0}.fascia a:nth-child(n+5){border-top:1px solid var(--line)}}
+/* telefono: solo titolo, frase e «Disponibile su computer» */
+@media(max-width:760px){.solo-pc{display:none!important}.solo-tel{display:block!important}.scena h1{font-size:1.9rem}}

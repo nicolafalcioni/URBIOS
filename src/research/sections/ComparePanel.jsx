@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { groupingVars, labelOf, splitBy } from '../logic/dataset';
+import { groupingVars, nomeVar, splitBy } from '../logic/dataset';
 import { compareGroups } from '../logic/report';
 import { VarSelect } from '../ui/VarSelect';
 import { AssumptionsCard, ResultCard } from '../ui/ResultCard';
@@ -9,8 +9,8 @@ import { BoxPlot } from '../ui/charts';
 export const ComparePanel = ({ ds }) => {
     const nums = ds.vars.filter((v) => v.type === 'num');
     const groupsV = groupingVars(ds);
-    const [y, setY] = useState(nums.find((v) => v.key === 'peso')?.key || '');
-    const [g, setG] = useState(groupsV.find((v) => v.key === 'sesso')?.key || '');
+    const [y, setY] = useState(nums.find((v) => v.key === 'peso')?.key || nums[0]?.key || '');
+    const [g, setG] = useState((groupsV.find((v) => v.key === 'gruppo') || groupsV.find((v) => v.key === 'sesso'))?.key || '');
     const [force, setForce] = useState('auto');
     const [only, setOnly] = useState([]); // gruppi esclusi
 
@@ -41,10 +41,10 @@ export const ComparePanel = ({ ds }) => {
             {res && !res.error && (
                 <>
                     <AssumptionsCard checks={res.checks} force={force} setForce={setForce} parametric={res.parametric} />
-                    <ResultCard result={res.main} outcome={labelOf(y)}>
-                        <BoxPlot groups={groups} />
+                    <ResultCard result={res.main} outcome={nomeVar(ds, y)}>
+                        <BoxPlot groups={groups} titolo={nomeVar(ds, y)} p={res.main.p} />
                     </ResultCard>
-                    <ResultCard result={res.alt} outcome={labelOf(y)} title={`Alternativa: ${res.alt.test}`} />
+                    <ResultCard result={res.alt} outcome={nomeVar(ds, y)} title={`Alternativa: ${res.alt.test}`} />
                 </>
             )}
         </div>

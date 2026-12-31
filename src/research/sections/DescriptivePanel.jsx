@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { column, groupingVars, splitBy } from '../logic/dataset';
+import { column, groupingVars, splitBy, nomeVar } from '../logic/dataset';
 import { describe, frequencies } from '../logic/stats/descriptive';
 import { shapiroWilk } from '../logic/stats/tests';
 import { fmt, fmtP } from '../logic/report';
@@ -11,9 +11,9 @@ const COLS = [
     ['mancanti', 'Mancanti', (d) => d.missing],
     ['media', 'Media', (d) => fmt(d.mean)],
     ['ds', 'DS', (d) => fmt(d.sd)],
-    ['ic', 'IC 95%', (d) => (d.n > 1 ? `${fmt(d.ci95[0])}; ${fmt(d.ci95[1])}` : '—')],
+    ['ic', 'IC 95%', (d) => (d.n > 1 ? `${fmt(d.ci95[0])}; ${fmt(d.ci95[1])}` : '-')],
     ['mediana', 'Mediana', (d) => fmt(d.median)],
-    ['iqr', 'Q1–Q3', (d) => `${fmt(d.q1)}–${fmt(d.q3)}`],
+    ['iqr', 'Q1-Q3', (d) => `${fmt(d.q1)}; ${fmt(d.q3)}`],
     ['min', 'Min', (d) => fmt(d.min)],
     ['max', 'Max', (d) => fmt(d.max)],
     ['sw', 'Shapiro p', (d) => d.sw],
@@ -40,7 +40,7 @@ export const DescriptivePanel = ({ ds }) => {
             parts.forEach((g) => {
                 const d = describe(g.values);
                 const sw = d.n >= 3 ? shapiroWilk(g.values) : null;
-                d.sw = sw && !sw.error ? fmtP(sw.p) : '—';
+                d.sw = sw && !sw.error ? fmtP(sw.p) : '-';
                 out.push({ key: k + g.name, label: v.label, group: g.name, d });
             });
         });
@@ -109,7 +109,7 @@ export const DescriptivePanel = ({ ds }) => {
                     <div className="rs-grid">
                         <VarSelect label="Istogramma di" vars={nums.filter((v) => picked.includes(v.key))} value={histKey} onChange={setHist} />
                     </div>
-                    <Histogram values={column(ds, histKey)} />
+                    <Histogram values={column(ds, histKey)} titolo={nomeVar(ds, histKey)} />
                 </div>
             )}
 

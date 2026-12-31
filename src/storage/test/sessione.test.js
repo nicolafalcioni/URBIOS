@@ -204,6 +204,18 @@ test('demo lenta: non sostituisce l’archivio aperto nel frattempo', async () =
     assert.ok(app().db.pazienti.some((p) => p.nome === 'Bruno'));
 });
 
+test('uscire dalla demo chiude la demo e lascia la copia di lavoro dell’archivio vero', async () => {
+    const vera = { text: 'cifrata', encrypted: true, fileHash: 'a', currentHash: 'b', savedAt: 1 };
+    await app().enterDemo();
+    await finche(() => app().status === 'open' && app().ephemeral, 'demo aperta');
+    M.copie.set('working', vera);
+    const chiavi = [...M.copie.keys()];
+    await app().logout();
+    await finche(() => app().status === 'start', 'demo chiusa');
+    assert.equal(app().ephemeral, false); assert.equal(app().db, null);
+    assert.deepEqual([...M.copie.keys()], chiavi);
+});
+
 test('«Esci» dalla schermata bloccata mentre si riprende: non si riapre da solo', async () => {
     await bloccaA();
     const f = fermaDecifra();

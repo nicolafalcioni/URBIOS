@@ -1,0 +1,44 @@
+# GitHub legge questo file per il tasto «Cite this repository».
+# Stessi dati di src/brand/chiSiamo.js: se cambiano là vanno cambiati anche qui (un test avvisa se ci si dimentica).
+cff-version: 1.2.0
+message: Se usi URBIOS o i dati, i testi e le figure che produce, cita il software come indicato qui.
+type: software
+title: "URBIOS: Software per la gestione clinico-nutrizionale e la prescrizione dell'esercizio fisico"
+authors:
+  - family-names: Falcioni
+    given-names: Nicola
+  - family-names: Bellanova
+    given-names: Nicole
+  - family-names: Mazza
+    given-names: Alessandro
+  - family-names: Planchenstainer
+    given-names: Silvia
+  - family-names: Frattini
+    given-names: Lorenzo
+  - family-names: Giardini
+    given-names: Riccardo
+  - family-names: Berardi
+    given-names: Ilaria
+version: "1.0"
+repository-code: https://github.com/nicolafalcioni/URBIOS
+preferred-citation:
+  type: software
+  title: "URBIOS: Software per la gestione clinico-nutrizionale e la prescrizione dell'esercizio fisico"
+  authors:
+    - family-names: Falcioni
+      given-names: Nicola
+    - family-names: Bellanova
+      given-names: Nicole
+    - family-names: Mazza
+      given-names: Alessandro
+    - family-names: Planchenstainer
+      given-names: Silvia
+    - family-names: Frattini
+      given-names: Lorenzo
+    - family-names: Giardini
+      given-names: Riccardo
+    - family-names: Berardi
+      given-names: Ilaria
+  version: "1.0"
+  year: 2027
+  url: https://github.com/nicolafalcioni/URBIOS

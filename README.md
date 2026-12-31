@@ -1567,7 +1567,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.27, in sviluppo attivo.
+Versione 1.0.28, in sviluppo attivo.
 
 ## Avvertenza
 

@@ -3,7 +3,7 @@ import { fSf, tInv, tTwoTailed } from './distributions.js';
 import { mean } from './descriptive.js';
 
 // inversa di matrice quadrata (Gauss-Jordan con pivot parziale); null se singolare
-const invert = (M) => {
+export const invert = (M) => {
     const n = M.length;
     const A = M.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))]);
     for (let c = 0; c < n; c++) {
@@ -33,25 +33,34 @@ export const linearRegression = (y, X) => {
     const n = rows.length;
     const p = names.length + 1;
     if (n <= p) return { test: 'Regressione lineare', error: `Servono più di ${p} osservazioni complete (ora ${n})` };
-    const D = rows.map(([, xi]) => [1, ...xi]);
     const Y = rows.map(([yi]) => yi);
-    const XtX = Array.from({ length: p }, (_, a) => Array.from({ length: p }, (_, b) => D.reduce((s, r) => s + r[a] * r[b], 0)));
-    const inv = invert(XtX);
-    if (!inv) return { test: 'Regressione lineare', error: 'Predittori collineari (uno è combinazione degli altri)' };
-    const XtY = Array.from({ length: p }, (_, a) => D.reduce((s, r, i) => s + r[a] * Y[i], 0));
-    const beta = inv.map((r) => r.reduce((s, v, j) => s + v * XtY[j], 0));
-    const fitted = D.map((r) => r.reduce((s, v, j) => s + v * beta[j], 0));
-    const resid = Y.map((v, i) => v - fitted[i]);
-    const ssr = resid.reduce((s, e) => s + e * e, 0);
     const my = mean(Y);
-    const sst = Y.reduce((s, v) => s + (v - my) ** 2, 0);
+    // Predittori centrati e scalati: si inverte la loro matrice di correlazione. Con i valori grezzi l'inversione perdeva le cifre
+    // e una collinearità perfetta passava inosservata, con coefficienti senza senso.
+    const m = names.map((_, j) => mean(rows.map(([, xi]) => xi[j])));
+    const s = names.map((_, j) => Math.sqrt(rows.reduce((a, [, xi]) => a + (xi[j] - m[j]) ** 2, 0)));
+    const costante = s.findIndex((v, j) => v <= 1e-9 * Math.max(1, Math.abs(m[j])));
+    if (costante >= 0) return { test: 'Regressione lineare', error: 'Un predittore è costante nel campione: coefficiente non stimabile.' };
+    const Z = rows.map(([, xi]) => xi.map((v, j) => (v - m[j]) / s[j]));
+    const inv = invert(names.map((_, a) => names.map((_, b) => Z.reduce((t, r) => t + r[a] * r[b], 0))));
+    const vif = inv ? inv.map((r, j) => r[j]) : []; // diagonale dell'inversa della matrice di correlazione
+    if (!inv || vif.some((v) => !(v > 0 && v < 1e8))) return { test: 'Regressione lineare', error: 'Collinearità perfetta: un predittore è combinazione lineare degli altri. Rimuoverne uno.' };
+    const zy = names.map((_, a) => Z.reduce((t, r, i) => t + r[a] * (Y[i] - my), 0));
+    const b = inv.map((r, j) => r.reduce((t, v, k) => t + v * zy[k], 0) / s[j]);
+    const beta = [my - b.reduce((t, v, j) => t + v * m[j], 0), ...b];
+    const fitted = rows.map(([, xi]) => my + xi.reduce((t, v, j) => t + (v - m[j]) * b[j], 0));
+    const resid = Y.map((v, i) => v - fitted[i]);
+    const ssr = resid.reduce((t, e) => t + e * e, 0);
+    const sst = Y.reduce((t, v) => t + (v - my) ** 2, 0);
     const dfRes = n - p;
     const sigma2 = ssr / dfRes;
     const tq = tInv(0.975, dfRes);
-    const coefs = beta.map((b, j) => {
-        const se = Math.sqrt(sigma2 * inv[j][j]);
-        const t = b / se;
-        return { name: j === 0 ? '(Intercetta)' : names[j - 1], b, se, t, p: tTwoTailed(t, dfRes), ci: [b - tq * se, b + tq * se] };
+    const u = m.map((v, j) => v / s[j]);
+    const varianze = [1 / n + inv.reduce((t, r, a) => t + r.reduce((q, v, k) => q + v * u[a] * u[k], 0), 0), ...vif.map((v, j) => v / s[j] ** 2)]; // in unità di sigma²
+    const coefs = beta.map((v, j) => {
+        const se = Math.sqrt(sigma2 * varianze[j]);
+        const t = v / se;
+        return { name: j === 0 ? '(Intercetta)' : names[j - 1], b: v, se, t, p: tTwoTailed(t, dfRes), ci: [v - tq * se, v + tq * se] };
     });
     const r2 = 1 - ssr / sst;
     const dfModel = p - 1;
@@ -66,6 +75,7 @@ export const linearRegression = (y, X) => {
         adjR2: 1 - (1 - r2) * ((n - 1) / dfRes),
         rmse: Math.sqrt(sigma2),
         coefs,
+        vif,
         effect: { name: 'R²', value: r2 },
         fitted,
         resid,

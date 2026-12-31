@@ -3,7 +3,7 @@ import os; S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../')
 LOGO='<path d="M945.28,614.13 A317.54,317.54 0 1,0 940.29,670.16 A92.62,92.62 0 1,0 757.31,641.74 A211.69,211.69 0 0,1 378.07,741.14 A145.54,145.54 0 0,1 403.97,539.87 L534.29,436.27 A277.85,277.85 0 0,1 783.13,386.57 A105.85,105.85 0 0,1 859.53,478.14 A52.92,52.92 0 0,0 887.94,520.05 A105.85,105.85 0 0,1 945.28,614.13 Z"/>'
 SVG=f'<svg viewBox="304.2 290.6 647.1 647.1" aria-hidden="true">{LOGO}</svg>'
 FRE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>'
-VOCI=[('per-i-pazienti.html','Pazienti'),('professionisti.html','Professionisti'),('sicurezza.html','Sicurezza'),('chi-siamo.html','Chi siamo')]
+VOCI=[('per-i-pazienti.html','Pazienti'),('professionisti.html','Professionisti'),('university.html','University'),('sicurezza.html','Sicurezza'),('chi-siamo.html','Chi siamo')]
 def misura(f):
     b=open(S+'img/'+f,'rb').read(40) if f.endswith('webp') else None
     if b:
@@ -32,7 +32,13 @@ SOTTO={'per-i-pazienti.html':[
 ('pro-dieta.html','La dieta',[('pro-indici.html','L’analisi della dieta'),('pro-ricette.html','Le ricette'),('pro-ai.html','URBIOS AI')]),
 ('pro-scheda.html','La scheda',[('pro-esercizi.html','Gli esercizi in 3D')]),
 ('pro-studio.html','Lo studio',[('pro-telefono.html','Solo dal telefono'),('pro-stampa.html','Stampa e documenti')]),
-('tutorial.html','Tutorial',[('installa.html','Installalo')])]}
+('tutorial.html','Tutorial',[('installa.html','Installalo')])],
+'university.html':[
+('university.html','Panoramica',[('professionista/#university','Apri il programma'),('uni-integrita.html','Integrità dei dati')]),
+('uni-protocollo.html','Protocollo',[('uni-numerosita.html','Numerosità campionaria'),('uni-assegnazione.html','Randomizzazione')]),
+('uni-raccolta.html','Raccolta dei dati',[]),
+('uni-analisi.html','Analisi statistica',[]),
+('uni-risultati.html','Risultati',[])]}
 def testa(qui,app):
     q=lambda h:' aria-current=page' if h==qui else ''
     posto=lambda h:next((n for n,(u,_,l) in enumerate(SOTTO.get(h,[])) if qui==u or qui in [a for a,_ in l]),-1)
@@ -45,12 +51,12 @@ def testa(qui,app):
     def liv(h):
         g=[(u,t) for u,t,_ in SOTTO[h]]; p=[x for _,_,l in SOTTO[h] for x in l]; li=lambda l,k:''.join(f'<li style="--n:{n+k}"><a href="{u}"{q(u)}>{t}</a></li>' for n,(u,t) in enumerate(l))
         return f'<div class="liv"><ul>{li(g,0)}</ul><h4>Altre pagine</h4><ul>{li(p,len(g))}</ul></div>'
-    v=''.join(f'<li><details name="menu"><summary>{n}</summary>{liv(h)}</details></li>' if h in SOTTO else f'<li><a href="{h}"{q(h)}>{n}</a></li>' for h,n in VOCI)
+    v=''.join(f'<li><details name="menu"><summary>{n}</summary>{liv(h)}</details></li>' if h in SOTTO and h!='university.html' else f'<li><a href="{h}"{q(h)}>{n}</a></li>' for h,n in VOCI)
     return f'<header class="testa"><nav aria-label="Sito"><a class="marca" href="index.html">{SVG}URBIOS</a><div class="voci">{d}</div><details class="menu"><summary aria-label="Menù"><i></i><i></i></summary><ul>{v}</ul></details></nav></header>'
 def fondo(t='Da dove entri?',b=None):
     b=b or '<a class="tasto" href="per-i-pazienti.html">Sono un paziente</a><a class="tasto" href="professionisti.html">Sono un professionista</a>'
     return f'''<footer class="fondo"><div class="pag"><div class="mete"><div><h2>{t}</h2><div class="fai">{b}</div></div>
-<ul><li><a href="per-i-pazienti.html">Pazienti</a></li><li><a href="professionisti.html">Professionisti</a></li><li><a href="aspetti.html">Sei aspetti</a></li></ul>
+<ul><li><a href="per-i-pazienti.html">Pazienti</a></li><li><a href="professionisti.html">Professionisti</a></li><li><a href="university.html">University</a></li><li><a href="aspetti.html">Sei aspetti</a></li></ul>
 <ul><li><a href="sicurezza.html">Sicurezza</a></li><li><a href="tutorial.html">Aiuto</a></li><li><a href="installa.html">Installa</a></li><li><a href="chi-siamo.html">Chi siamo</a></li><li><a href="grazie.html">Grazie</a></li></ul></div>
 <p class="diritti">© 2026 Nicola Falcioni. Tutti i diritti riservati.</p></div><span class="gigante" aria-hidden="true">URBIOS</span></footer>'''
 def capo(titolo,desc,extra=''):
@@ -67,7 +73,7 @@ def capo(titolo,desc,extra=''):
 <link rel="stylesheet" href="style.css">{extra}
 </head>
 '''
-def pagina(file,titolo,desc,corpo,app=False,f=None,script=''):
+def pagina(file,titolo,desc,corpo,app=False,f=None,script='',extra=''):
     lei='<script src="lei.js" defer></script>\n' if 'data-figura' in corpo or ' app' in corpo else ''
-    open(S+file,'w').write(capo(titolo,desc)+f'<body>\n{testa(file,app)}\n<main>\n{corpo.strip()}\n</main>\n{f or fondo()}\n{lei}{script}<script src="site.js"></script>\n</body>\n</html>\n')
+    open(S+file,'w').write(capo(titolo,desc,extra)+f'<body>\n{testa(file,app)}\n<main>\n{corpo.strip()}\n</main>\n{f or fondo()}\n{lei}{script}<script src="site.js"></script>\n</body>\n</html>\n')
 def domande(l): return '<div class="domande">'+''.join(f'<details><summary>{q}</summary><p>{r}</p></details>' for q,r in l)+'</div>'

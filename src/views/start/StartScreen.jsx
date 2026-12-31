@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { UrbiosLogo } from '../../brand/UrbiosLogo';
 import { ShaderCanvas } from '../../components/visuals/ShaderCanvas';
 import { useArchive } from '../../storage/ArchiveProvider';
 import { readFileAsText } from '../../storage/fileIO';
@@ -9,6 +10,7 @@ import { SYNC_ON } from '../../storage/sync/useMacSync';
 import { PHONE_SYNC } from '../../storage/sync/usePhoneSync';
 import { ask } from '../../components/ui/ask';
 import { CARTELLA, LAB } from '../../programma';
+import { PWD, riuscita, scritta, Utente } from '../../components/ui/password';
 import { Field, NuovaPassword, guaio } from './NuovaPassword';
 
 const errText = (e) =>
@@ -25,15 +27,18 @@ const errText = (e) =>
         PERMESSO: 'Senza il tuo consenso non posso usare la cartella.',
     }[e && (e.code && typeof e.code === 'string' ? e.code : e.message)] || 'Errore imprevisto: ' + ((e && e.message) || e));
 
-const Card = ({ children }) => <div className="start-card rise">{children}</div>;
+const Card = ({ children }) => <div className="st-uni-c">{children}</div>;
 
-const Btn = ({ children, onClick, variant = 'dark', disabled, className = '' }) => (
-    <button onClick={onClick} disabled={disabled} className={`${variant === 'dark' ? 'vw-next' : 'vw-back'} w-full disabled:opacity-50 disabled:pointer-events-none ${className}`} style={{ minWidth: 0 }}>
+const Btn = ({ children, onClick, variant = 'dark', disabled, className = '', type = 'button' }) => (
+    <button type={type} onClick={onClick} disabled={disabled} className={`${variant === 'dark' ? 'vw-next' : 'vw-back'} w-full disabled:opacity-50 disabled:pointer-events-none ${className}`} style={{ minWidth: 0 }}>
         {children}
     </button>
 );
 
-export const StartScreen = () => {
+const MarcaUni = () => <div className="st-uni"><UrbiosLogo size={92} /><h1><b>URBIOS</b><i>×</i>University</h1></div>;
+
+// uni = ingresso di URBIOS x University: stesso archivio, marchio suo e l'esempio al posto della demo
+export const StartScreen = ({ uni = false }) => {
     const a = useArchive();
     const fileInput = useRef(null);
     const [mode, setMode] = useState('home'); // home | new | secret | recover
@@ -46,7 +51,7 @@ export const StartScreen = () => {
     const [help, setHelp] = useState(false); // istruzioni a mano, quando il browser non apre la sua finestra
 
     // alla prima apertura si propone subito l'installazione; una volta risposto torna solo arrivando dalla pagina «Installa» del sito (#installa)
-    const [proponi, setProponi] = useState(() => canInstall() && (!localStorage.getItem('urbios_installa_visto') || window.location.hash === '#installa'));
+    const [proponi, setProponi] = useState(() => !uni && canInstall() && (!localStorage.getItem('urbios_installa_visto') || window.location.hash === '#installa'));
     const chiudiProposta = () => {
         localStorage.setItem('urbios_installa_visto', '1');
         setProponi(false);
@@ -158,18 +163,23 @@ export const StartScreen = () => {
             }
         });
 
-    const onCreate = (senzaCartella) => {
+    // dal form (tasto o Invio) si sceglie la cartella; dal tasto «Crea senza» no
+    const onCreate = (form, senzaCartella) => {
+        const nuova = form.elements[PWD.nuova.name].value;
         if (!a.cryptoAvailable) return setError(errText(new Error('NO_CRYPTO')));
-        const g = guaio(pwd, pwd2);
+        const g = guaio(nuova, form.elements[PWD.ripeti.name].value);
         if (g) return setError(g);
         run(async () => {
             if (PHONE_SYNC && a.resumeInfo?.dirty && !(await ask('Su questo iPhone ci sono modifiche non ancora inviate al Mac. Se crei un archivio nuovo le perdi: torna indietro e premi «Continua da dove eri».', 'Crea lo stesso'))) return;
-            const dir = a.folderSupported && senzaCartella !== true ? await a.pickEmptyFolder() : null; // prima di tutto: serve il clic
-            await a.createArchive({ password: pwd, dir });
+            const dir = a.folderSupported && !senzaCartella ? await a.pickEmptyFolder() : null; // prima di tutto: serve il clic
+            await a.createArchive({ password: nuova, dir });
+            riuscita();
         });
     };
 
-    const onSecret = () =>
+    const onSecret = (e) => {
+        e.preventDefault();
+        const secret = scritta(e, PWD.attuale);
         run(async () => {
             if (!secret) throw new Error('WRONG_SECRET');
             if (source.kind === 'folder') await a.openFromFolder(source.info, secret);
@@ -177,17 +187,21 @@ export const StartScreen = () => {
                 await a.openFileText(source.text, source.name, secret);
                 if (a.folderSupported) a.offerFolder();
             } else await a.resumeWorking(secret);
+            riuscita();
         });
+    };
 
-    const onRecover = () => {
-        if (pwd.length < 8) return setError('La nuova password deve avere almeno 8 caratteri.');
-        if (pwd !== pwd2) return setError('Le due password non coincidono.');
+    const onRecover = (e) => {
+        e.preventDefault();
+        const pwd = scritta(e, PWD.nuova), g = guaio(pwd, scritta(e, PWD.ripeti));
+        if (g) return setError(g);
         run(async () => {
             if (source.kind === 'folder') {
                 await a.recoverFromText(source.info.testo || source.info.riserva, source.name, code, pwd);
                 a.attachFolder(source.info.dir, source.info.mtime);
             } else if (source.kind === 'file') await a.recoverFromText(source.text, source.name, code, pwd);
             else await a.recoverWorking(code, pwd);
+            riuscita();
         });
     };
 
@@ -225,7 +239,7 @@ export const StartScreen = () => {
                 <div className="st-due rise">
                     {scelta('ph-folder-open', 'Apri il mio archivio', LAB ? 'Ho già usato il Laboratorio' : 'Ho già usato URBIOS', () => (a.folderSupported ? onFolder(false) : fileInput.current.click()))}
                     {scelta('ph-plus-circle', 'Comincio da zero', r || a.hasFolder ? 'Un archivio nuovo' : 'È la prima volta', () => go('new'))}
-                    {ALLOW_DEMO_ENTRY && scelta('ph-play-circle', 'Guardo la demo', LAB ? 'Dati finti' : 'Pazienti finti', a.enterDemo)}
+                    {ALLOW_DEMO_ENTRY && scelta('ph-play-circle', uni ? 'Studio di esempio' : 'Guardo la demo', uni ? 'Studio con dati simulati' : LAB ? 'Dati finti' : 'Pazienti finti', a.enterDemo)}
                 </div>
                 <div className="st-altro">
                     {canInstall() && (
@@ -257,25 +271,20 @@ export const StartScreen = () => {
             </div>
         );
     } else if (mode === 'secret') {
+        const file = source && source.kind === 'file' ? source.name : '';
         body = (
             <Card>
-                <h3 className="text-lg font-bold mb-1 flex items-center gap-2">
-                    <i className="ph-fill ph-lock-key"></i> Archivio protetto
-                </h3>
-                <p className="text-xs text-gray-500 mb-4">{source && source.kind === 'file' ? source.name : 'Inserisci la password per riprendere il lavoro.'}</p>
-                <Field label="Password" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoFocus autoComplete="current-password" onKeyDown={(e) => e.key === 'Enter' && onSecret()} />
-                <Err />
-                <Btn onClick={onSecret} disabled={busy}>
-                    {busy ? 'Apertura…' : 'Apri'}
-                </Btn>
-                <button onClick={() => go('recover')} className="w-full text-xs text-gray-500 underline mt-3">
-                    Ho dimenticato la password
-                </button>
-                {a.status !== 'locked' && (
-                    <button onClick={() => go('home')} className="w-full text-xs text-gray-500 mt-2">
-                        ← Indietro
-                    </button>
-                )}
+                {file && <p className="st-file">{file}</p>}
+                <form onSubmit={onSecret}>
+                    <Utente />
+                    <Field label="Password" {...PWD.attuale} type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoFocus />
+                    <Err />
+                    <Btn type="submit" disabled={busy}>{busy ? 'Apertura…' : 'Apri'}</Btn>
+                </form>
+                <div className="st-sotto">
+                    {a.status !== 'locked' && <button type="button" onClick={() => go('home')}>Indietro</button>}
+                    <button type="button" onClick={() => go('recover')}>Password dimenticata</button>
+                </div>
             </Card>
         );
     } else if (mode === 'recover') {
@@ -283,16 +292,15 @@ export const StartScreen = () => {
             <Card>
                 <h3 className="text-lg font-bold mb-1">Recupero con codice</h3>
                 <p className="text-xs text-gray-500 mb-4">Inserisci il codice di recupero ricevuto alla creazione dell'archivio e scegli una nuova password.</p>
-                <Field label="Codice di recupero" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" />
-                <Field label="Nuova password (min. 8 caratteri)" type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} autoComplete="new-password" />
-                <Field label="Ripeti la nuova password" type="password" value={pwd2} onChange={(e) => setPwd2(e.target.value)} autoComplete="new-password" />
-                <Err />
-                <Btn onClick={onRecover} disabled={busy}>
-                    {busy ? 'Recupero…' : 'Recupera e imposta password'}
-                </Btn>
-                <button onClick={() => go('secret')} className="w-full text-xs text-gray-500 mt-3">
-                    ← Indietro
-                </button>
+                <form onSubmit={onRecover}>
+                    <Field label="Codice di recupero" name="recovery-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" />
+                    <Utente />
+                    <Field label="Nuova password, almeno 8 caratteri" {...PWD.nuova} type="password" value={pwd} onChange={(e) => setPwd(e.target.value)} />
+                    <Field label="Ripeti la nuova password" {...PWD.ripeti} type="password" value={pwd2} onChange={(e) => setPwd2(e.target.value)} />
+                    <Err />
+                    <Btn type="submit" disabled={busy}>{busy ? 'Recupero…' : 'Recupera e imposta password'}</Btn>
+                </form>
+                <div className="st-sotto"><button type="button" onClick={() => go('secret')}>Indietro</button></div>
             </Card>
         );
     }
@@ -300,7 +308,7 @@ export const StartScreen = () => {
     if (mode === 'new') {
         const cartella = a.folderSupported;
         return (
-            <div className="start-wrap st-home st-new">
+            <form className={`start-wrap st-home st-new${uni ? ' is-uni' : ''}`} onSubmit={(e) => { e.preventDefault(); onCreate(e.currentTarget); }}>
                 <div className="st-testa">
                     <h1>Il tuo nuovo archivio</h1>
                 </div>
@@ -324,30 +332,30 @@ export const StartScreen = () => {
                 </div>
                 <div className="st-fine">
                     <Err />
-                    <button type="button" className="st-crea" onClick={() => onCreate()} disabled={busy}>
+                    <button type="submit" className="st-crea" disabled={busy}>
                         {busy ? 'Creazione…' : cartella ? 'Scegli la cartella e crea' : 'Crea il mio archivio'}
                     </button>
                     <div className="st-altro">
                         <button type="button" onClick={() => go('home')}>Indietro</button>
-                        {cartella && <button type="button" onClick={() => onCreate(true)} disabled={busy}>La cartella non va? Crea senza, e salvi tu</button>}
+                        {cartella && <button type="button" onClick={(e) => onCreate(e.currentTarget.form, true)} disabled={busy}>La cartella non va? Crea senza, e salvi tu</button>}
                     </div>
                 </div>
-            </div>
+            </form>
         );
     }
 
-    const small = mode !== 'home';
+    const scala = mode === 'recover' ? 0.34 : window.innerWidth < 640 ? 0.5 : 0.6; // con la sola password c'è posto per la sfera
     if (mode === 'home' && a.folderSupported && a.hasFolder && !tutte) {
         const inSospeso = a.resumeInfo && a.resumeInfo.dirty;
         return (
-            <div className="start-wrap st-home">
+            <div className={`start-wrap st-home${uni ? ' is-uni' : ''}`}>
                 <input type="file" ref={fileInput} onChange={onFile} accept=".json,application/json" className="hidden" />
                 <div className="st-testa">
-                    <div className="st-sfera">
+                    {uni ? <MarcaUni /> : <div className="st-sfera">
                         <ShaderCanvas size={canvasSize} className="rounded-full" />
                         <span style={{ fontSize: canvasSize * 0.27 }} aria-hidden="true">Ciao</span>
-                    </div>
-                    <p>{LAB ? 'Il tuo Laboratorio è qui, su questo computer.' : 'Il tuo archivio è qui, su questo computer.'}</p>
+                    </div>}
+                    <p>{uni ? 'I tuoi studi sono qui, su questo computer.' : LAB ? 'Il tuo Laboratorio è qui, su questo computer.' : 'Il tuo archivio è qui, su questo computer.'}</p>
                 </div>
                 <div className="st-fine">
                     <button type="button" className="st-crea st-entra" onClick={() => (inSospeso ? onResume() : onFolder(false))} disabled={busy} autoFocus>
@@ -357,7 +365,6 @@ export const StartScreen = () => {
                     <div className="st-altro">
                         {error && <button type="button" onClick={() => onFolder(true)}>Cerca la cartella</button>}
                         <button type="button" onClick={() => setTutte(true)}>Un altro archivio</button>
-                        <button type="button" onClick={a.enterDemo}>Demo</button>
                     </div>
                 </div>
             </div>
@@ -365,14 +372,14 @@ export const StartScreen = () => {
     }
     if (mode === 'home') {
         return (
-            <div className="start-wrap st-home">
-                <p className="st-marca">{LAB ? 'URBIOS Laboratorio' : 'URBIOS'}</p>
+            <div className={`start-wrap st-home${uni ? ' is-uni' : ''}`}>
+                {!uni && <p className="st-marca">{LAB ? 'URBIOS Laboratorio' : 'URBIOS'}</p>}
                 <div className="st-testa">
-                    <div className="st-sfera">
+                    {uni ? <MarcaUni /> : <div className="st-sfera">
                         <ShaderCanvas size={canvasSize} className="rounded-full" />
                         <span style={{ fontSize: canvasSize * 0.27 }} aria-hidden="true">Ciao</span>
-                    </div>
-                    <p>{LAB ? 'Questo è il Laboratorio. Da dove partiamo?' : 'Da dove partiamo?'}</p>
+                    </div>}
+                    <p>{uni ? 'Progettazione, conduzione e analisi di studi' : LAB ? 'Questo è il Laboratorio. Da dove partiamo?' : 'Da dove partiamo?'}</p>
                 </div>
                 {body}
                 <p className="start-foot">I dati restano solo su questo dispositivo</p>
@@ -401,19 +408,16 @@ export const StartScreen = () => {
         );
     }
     return (
-        <div className="start-wrap">
-            {/* La sfera e' il centro della schermata: il saluto sta DENTRO, le azioni sotto. Nelle schermate con campi si rimpicciolisce. */}
-            <div className="start-hero-box" style={{ height: small ? Math.round(canvasSize * 0.34) : canvasSize }}>
-                <div ref={heroRef} className="start-hero" style={{ width: canvasSize, height: canvasSize, transform: `translate(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 8px)) scale(${small ? 0.34 : 1})` }}>
+        <div className={`start-wrap st-chiave${uni ? ' is-uni' : ''}`}>
+            {/* Solo password e recupero (home e archivio nuovo escono prima): la sfera nasce già piccola e senza saluto */}
+            {uni ? <MarcaUni /> : <><div className="start-hero-box" style={{ height: Math.round(canvasSize * scala) }}>
+                <div ref={heroRef} className="start-hero" style={{ width: canvasSize, height: canvasSize, transform: `translate(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 8px)) scale(${scala})` }}>
                     <div className="start-float">
                         <ShaderCanvas size={canvasSize} className="rounded-full" />
                     </div>
-                    <h1 className="start-hello" style={{ fontSize: canvasSize * 0.27, opacity: small ? 0 : 1 }}>
-                        Hello
-                    </h1>
                 </div>
             </div>
-            <p className="start-brand">U R B I O S</p>
+            <p className="start-brand">U R B I O S</p></>}
             <div className="start-body">{body}</div>
             <p className="start-foot">I dati restano solo su questo dispositivo</p>
         </div>

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { column, groupingVars, labelOf } from '../logic/dataset';
+import { column, groupingVars, nomeVar } from '../logic/dataset';
 import { chiSquare, crosstab } from '../logic/stats/tests';
 import { fmt } from '../logic/report';
 import { VarSelect } from '../ui/VarSelect';
@@ -28,7 +28,7 @@ export const CrosstabPanel = ({ ds }) => {
                         <thead>
                             <tr>
                                 <th>
-                                    {labelOf(a)} \ {labelOf(b)}
+                                    {nomeVar(ds, a)} \ {nomeVar(ds, b)}
                                 </th>
                                 {ct.cols.map((c) => (
                                     <th key={c} className="n">
@@ -58,8 +58,8 @@ export const CrosstabPanel = ({ ds }) => {
                     <p className="rs-muted mt-2">Percentuali di riga. n = {ct.n}.</p>
                 </div>
             )}
-            {res && <ResultCard result={res} outcome={`${labelOf(a)} e ${labelOf(b)}`} />}
-            {res && res.fisher && <ResultCard result={res.fisher} outcome={`${labelOf(a)} e ${labelOf(b)}`} title="Test esatto di Fisher (consigliato)" />}
+            {res && <ResultCard result={res} outcome={`${nomeVar(ds, a)} e ${nomeVar(ds, b)}`} />}
+            {res && res.fisher && <ResultCard result={res.fisher} outcome={`${nomeVar(ds, a)} e ${nomeVar(ds, b)}`} title="Test esatto di Fisher (consigliato)" />}
         </div>
     );
 };

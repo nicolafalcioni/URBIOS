@@ -27,7 +27,11 @@ export const researchStyles = `
 .rs-list li { margin: 3px 0; }
 .rs-stack > * + * { margin-top: 12px; }
 .rs-chart { width: 100%; height: auto; display: block; }
-.rs-chart text { font-size: 11px; fill: var(--muted); font-family: inherit; }
+.rs-fig { margin: 0; }
+.rs-fig figcaption { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-top: 8px; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.rs-fig-b { display: flex; flex: none; gap: 12px; margin-left: auto; }
+.rs-fig-b button { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.rs-fig-b button:hover { text-decoration-color: currentColor; }
 .rs-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); cursor: pointer; }
 .rs-pick { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow-y: auto; }
 .rs-pick label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; cursor: pointer; }

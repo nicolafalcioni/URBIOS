@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { column, labelOf } from '../logic/dataset';
+import { column, nomeVar } from '../logic/dataset';
 import { linearRegression } from '../logic/stats/regression';
 import { fmt, fmtP } from '../logic/report';
 import { VarSelect } from '../ui/VarSelect';
@@ -41,7 +41,7 @@ export const RegressionPanel = ({ ds }) => {
                 </div>
             </div>
             {res && (
-                <ResultCard result={res} outcome={labelOf(y)}>
+                <ResultCard result={res} outcome={nomeVar(ds, y)}>
                     {!res.error && (
                         <>
                             <div className="rs-scroll">
@@ -59,7 +59,7 @@ export const RegressionPanel = ({ ds }) => {
                                     <tbody>
                                         {res.coefs.map((c) => (
                                             <tr key={c.name}>
-                                                <td>{c.name === '(Intercetta)' ? c.name : labelOf(c.name)}</td>
+                                                <td>{c.name === '(Intercetta)' ? c.name : nomeVar(ds, c.name)}</td>
                                                 <td className="n">{fmt(c.b, 3)}</td>
                                                 <td className="n">{fmt(c.se, 3)}</td>
                                                 <td className="n">{fmt(c.t)}</td>
@@ -75,9 +75,9 @@ export const RegressionPanel = ({ ds }) => {
                             <p className="rs-muted">
                                 n = {res.n}; R² = {fmt(res.r2, 3)}; R² corretto = {fmt(res.adjR2, 3)}; errore standard della stima = {fmt(res.rmse)}.
                             </p>
-                            {xs.length === 1 && <Scatter xs={column(ds, xs[0])} ys={column(ds, y)} line={{ a: res.coefs[0].b, b: res.coefs[1].b }} />}
+                            {xs.length === 1 && <Scatter xs={column(ds, xs[0])} ys={column(ds, y)} titoloX={nomeVar(ds, xs[0])} titoloY={nomeVar(ds, y)} line={{ a: res.coefs[0].b, b: res.coefs[1].b }} />}
                             <p className="rs-muted">Residui vs valori stimati (controllo di linearità e varianza costante):</p>
-                            <Scatter xs={res.fitted} ys={res.resid} />
+                            <Scatter xs={res.fitted} ys={res.resid} titoloX={`Valori stimati, ${nomeVar(ds, y)}`} titoloY="Residui" zero />
                         </>
                     )}
                 </ResultCard>

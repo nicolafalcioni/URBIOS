@@ -5,7 +5,7 @@ export const VarSelect = ({ label, vars, value, onChange, allowEmpty = false, ex
     <div>
         <label className="fld-label">{label}</label>
         <select className="fld rs-sel" value={value || ''} onChange={(e) => onChange(e.target.value)}>
-            {(allowEmpty || !value) && <option value="">{allowEmpty ? '— nessuna —' : 'Scegli…'}</option>}
+            {(allowEmpty || !value) && <option value="">{allowEmpty ? 'Nessuna' : 'Scegli…'}</option>}
             {vars
                 .filter((v) => !exclude.includes(v.key))
                 .map((v) => (

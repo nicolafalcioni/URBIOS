@@ -83,6 +83,9 @@ const inferVars = (rows) => {
 // variabili adatte a formare gruppi (categoriche o numeriche con poche modalità)
 export const groupingVars = (ds) => ds.vars.filter((v) => (v.type === 'cat' || v.distinct <= 6) && v.distinct >= 2);
 
+// nome da mostrare: quello del dataset (le variabili di una tesi hanno nomi propri), altrimenti quello dei campi delle visite
+export const nomeVar = (ds, key) => ds.vars.find((v) => v.key === key)?.label || labelOf(key);
+
 export const column = (ds, key) => ds.rows.map((r) => r[key]);
 
 // divide una variabile numerica secondo i valori di una variabile di gruppo

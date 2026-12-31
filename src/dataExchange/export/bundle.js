@@ -48,6 +48,7 @@ export const buildExport = (db, options) => {
         const ids = new Set(o.scope.ids.map(String));
         work.pazienti = (work.pazienti || []).filter((p) => ids.has(String(p.id)));
         delete work.scambio;   // le chiavi valgono per tutti i pazienti: con un'esportazione parziale non escono
+        delete work.studi;     // i soggetti delle tesi non sono i pazienti scelti
     }
     let keyTable = [];
     let report = null;

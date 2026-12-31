@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useArchive } from '../../storage/ArchiveProvider';
+import { PWD, riuscita, scritta } from '../../components/ui/password';
 import { NuovaPassword, guaio } from './NuovaPassword';
 
 // Archivio aperto e ancora senza password: la si sceglie qui, poi si entra. Vale una volta sola.
-export const Proteggi = () => {
+export const Proteggi = ({ uni = false }) => {
     const a = useArchive();
     const [pwd, setPwd] = useState('');
     const [pwd2, setPwd2] = useState('');
@@ -12,13 +13,14 @@ export const Proteggi = () => {
     // Mac e iPhone devono avere la stessa chiave, altrimenti non si uniscono più: sull'iPhone si prende quella del Mac
     const [chiedi, setChiedi] = useState(a.phoneSync);
 
-    const conferma = async () => {
-        const g = guaio(pwd, pwd2);
+    const conferma = async (e) => {
+        const nuova = scritta(e, PWD.nuova), g = guaio(nuova, scritta(e, PWD.ripeti));
         if (g) return setErrore(g);
         setBusy(true);
         setErrore('');
         try {
-            await a.enableEncryption(pwd);
+            await a.enableEncryption(nuova);
+            riuscita();
         } catch (e) {
             console.error(e);
             setErrore('Non è andata: riprova.');
@@ -27,7 +29,7 @@ export const Proteggi = () => {
     };
 
     return (
-        <div className="start-wrap st-home st-new">
+        <div className={`start-wrap st-home st-new${uni ? ' is-uni' : ''}`}>
             <div className="st-testa"><h1>Metti una password</h1></div>
             <div className="st-passi solo">
                 {chiedi ? (
@@ -36,7 +38,7 @@ export const Proteggi = () => {
                         <p>Allora scegli la password sul Mac. Poi torna qui, tocca <b>Prendi dal Mac</b> e scrivi la stessa.</p>
                     </section>
                 ) : (
-                    <form id="proteggi" className="st-passo" onSubmit={(e) => { e.preventDefault(); conferma(); }}>
+                    <form id="proteggi" className="st-passo" onSubmit={(e) => { e.preventDefault(); conferma(e); }}>
                         <h2>Il tuo archivio</h2>
                         <NuovaPassword {...{ pwd, setPwd, pwd2, setPwd2 }} />
                         {!a.folderActive && !a.phoneSync && <p className="mt-3">Quando entri, salva. Poi il file vecchio, senza password, puoi cancellarlo.</p>}

@@ -6,7 +6,6 @@ import { AiGuide } from '../ai/AiGuide';
 import { createPortal } from 'react-dom';
 import { SettingsModal } from './settings/SettingsModal';
 import { PatientDetail } from './patientDetail/PatientDetail';
-import { StudentMode } from './StudentMode';
 import { ArchiveStatusChip } from '../components/archive/ArchiveStatusChip';
 import { useArchive } from '../storage/ArchiveProvider';
 import { WidgetDock } from '../components/widgets/WidgetDock';
@@ -17,7 +16,7 @@ import { HomeMobile } from './home/HomeMobile';
 import { UpdateBanner } from './home/UpdateBanner';
 import { MobileTabBar, ActionSheet } from '../components/mobile/MobileChrome';
 import { isExample } from '../storage/example/example';
-import { Research } from '../research/Research';
+import { University } from '../university/University';
 import { Chef } from '../chef/Chef';
 import { InvoiceIcon } from '../invoices/InvoiceIcon';
 import { nuovoIdPaziente } from '../logic/idPaziente';
@@ -47,13 +46,11 @@ const vaiAlSito = () => window.open(import.meta.env.DEV ? 'http://localhost:5300
 export const ProfessionalSuite = ({ data, onUpdateDb }) => {
     const [selectedPatientId, setSelectedPatientId] = useState(null);
     const [showSettings, setShowSettings] = useState(false);
-    const [studentMode, setStudentMode] = useState(false);
+    const [university, setUniversity] = useState(false); // URBIOS x University: tesi e studio
     const [adding, setAdding] = useState(false);
     const [searching, setSearching] = useState(false);
     const [sq, setSq] = useState('');
     const [petsOpen, setPetsOpen] = useState(false);
-    const [studentSoonOpen, setStudentSoonOpen] = useState(false);
-    const [researchSoon, setResearchSoon] = useState(false); // Ricerca: in arrivo (la pagina resta in src/research/)
     const [widgetsEditing, setWidgetsEditing] = useState(false);
     const [agenda, setAgenda] = useState(null); // null = chiusa, altrimenti { date, open?, newAppt? }
     const [updates, setUpdates] = useState(false); // «Aggiornamenti»: i messaggi mandati dai pazienti
@@ -64,7 +61,6 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
     const [chefMenu, setChefMenu] = useState(null); // menù da aprire entrando in Chef (dallo storico di un paziente)
     const [chef, setChef] = useState(false); // Chef URBIOS (src/chef/)
     const [invoices, setInvoices] = useState(false); // gestionale fatture (src/invoices/)
-    const [research, setResearch] = useState(false); // unità Ricerca (src/research/)
     const [noWidgets, setNoWidgets] = useState(() => localStorage.getItem('urbios_nowidgets') === '1'); // Nuovo: occhio nella barra
     const toggleWidgets = () => {
         localStorage.setItem('urbios_nowidgets', noWidgets ? '0' : '1');
@@ -129,43 +125,6 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
                     </p>
                     <span className="pets-soon pets-soon-lg">In arrivo</span>
                     <button onClick={() => setPetsOpen(false)} className="pets-close">
-                        Ho capito
-                    </button>
-                </div>
-            </div>
-        )}
-
-        {/* Student: in arrivo, diventerà un libro */}
-        {studentSoonOpen && (
-            <div className="sheet-back" onClick={() => setStudentSoonOpen(false)}>
-                <div className="sheet text-center" onClick={(e) => e.stopPropagation()}>
-                    <div className="pets-mark" aria-hidden="true">
-                        <i className="ph-fill ph-book-open-text"></i>
-                    </div>
-                    <h2 className="display text-[26px] text-[color:var(--ink)]">
-                        Student
-                    </h2>
-                    <p className="text-[16px] font-medium text-[color:var(--ink)] mt-2">Si sta trasformando in qualcosa di nuovo.</p>
-                    <p className="text-[14px] text-[color:var(--muted)] mt-2 leading-relaxed">La modalità Student è in pausa mentre la rivediamo da capo: tornerà presto, in una forma più completa.</p>
-                    <span className="pets-soon pets-soon-lg">In arrivo</span>
-                    <button onClick={() => setStudentSoonOpen(false)} className="pets-close">
-                        Ho capito
-                    </button>
-                </div>
-            </div>
-        )}
-
-        {/* Ricerca: in arrivo */}
-        {researchSoon && (
-            <div className="sheet-back" onClick={() => setResearchSoon(false)}>
-                <div className="sheet text-center" onClick={(e) => e.stopPropagation()}>
-                    <div className="pets-mark" aria-hidden="true">
-                        <i className="ph-fill ph-chart-line"></i>
-                    </div>
-                    <h2 className="display text-[26px] text-[color:var(--ink)]">Ricerca</h2>
-                    <p className="text-[14px] text-[color:var(--muted)] mt-2 leading-relaxed">Stiamo finendo di prepararla: tornerà presto.</p>
-                    <span className="pets-soon pets-soon-lg">In arrivo</span>
-                    <button onClick={() => setResearchSoon(false)} className="pets-close">
                         Ho capito
                     </button>
                 </div>
@@ -250,12 +209,12 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
     );
 
     // --- ROUTING ---
-    if (studentMode) {
-        return <StudentMode onExit={() => setStudentMode(false)} db={data} />;
+    if (university) { // sul telefono, per ora, solo «Presto disponibile»
+        return <University telefono={compact} db={data} onUpdateDb={onUpdateDb} onBack={() => setUniversity(false)} />;
     }
     // --- Nuovo: la barra laterale resta in tutte le sezioni ---
     const go = (open) => () => {
-        setSelectedPatientId(null); setInApp(null); setUpdates(false); setAgenda(null); setInvoices(false); setResearch(false); setChef(false); setChefMenu(null);
+        setSelectedPatientId(null); setInApp(null); setUpdates(false); setAgenda(null); setInvoices(false); setChef(false); setChefMenu(null);
         if (open) open();
     };
     const appNav = (active) => {
@@ -271,9 +230,8 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
                     ['conti', 'Contabilità', go(() => setInvoices(true))],
                     ['chef', 'Chef', go(() => setChef(true))],
                     ['ai', 'Chiedi a URBIOS AI', () => setAiAsk(true)],
-                    ['student', 'Student', () => setStudentSoonOpen(true), 'presto'],
+                    ['university', 'University', go(() => setUniversity(true))],
                     ['pets', 'Pets', () => setPetsOpen(true), 'presto'],
-                    ['ricerca', 'Ricerca', () => setResearchSoon(true), 'presto'],
                 ]}
                 footer={[
                     ...(active === 'pazienti' ? [['widget', widgetsEditing ? 'Fine widget' : 'Widget', () => { if (noWidgets) toggleWidgets(); setWidgetsEditing((v) => !v); }, null,
@@ -316,9 +274,6 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
     }
     if (invoices) {
         return shell('conti', <InvoicesView db={data} onUpdateDb={onUpdateDb} onBack={() => setInvoices(false)} onOpenPatient={(id) => { setInvoices(false); setSelectedPatientId(id); }} />);
-    }
-    if (research) {
-        return shell('ricerca', <Research db={data} onBack={() => setResearch(false)} />);
     }
 
     const agendaView = agenda && (
@@ -414,9 +369,8 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
                                 { label: 'Contabilità', icon: <InvoiceIcon />, onClick: () => setInvoices(true) },
                             ],
                             [
-                                { label: 'Student', icon: 'ph-student', note: 'presto', onClick: () => setStudentSoonOpen(true) },
+                                { label: 'University', icon: 'ph-graduation-cap', note: 'presto', onClick: () => setUniversity(true) },
                                 { label: 'Pets', icon: 'ph-dog', note: 'presto', onClick: () => setPetsOpen(true) },
-                                { label: 'Ricerca', icon: 'ph-chart-line', note: 'presto', onClick: () => setResearchSoon(true) },
                             ],
                             [{ label: 'Vai al sito', icon: 'ph-globe', onClick: vaiAlSito }, { label: 'Esci', icon: 'ph-sign-out', tone: 'danger', onClick: openExitDialog }],
                         ]}
@@ -440,10 +394,8 @@ export const ProfessionalSuite = ({ data, onUpdateDb }) => {
                 {data.aspetto !== 'nuovo' && <div className="home-bar flex items-center justify-between mb-8 sm:mb-12 rise">
                     <span className="inline-flex items-center gap-2.5 text-[13px] font-semibold tracking-[0.32em] text-[color:var(--ink)]"><UrbiosLogo size={26} />URBIOS</span>
                     <div className="flex items-center gap-1">
-                        {/* Student: bloccata per ora (codice intatto in StudentMode.jsx). Per riattivarla: setStudentMode(true) al posto di setStudentSoonOpen(true) */}
-                        <BarBtn icon="ph-student" label="Student" note="presto" onClick={() => setStudentSoonOpen(true)} />
+                        <BarBtn icon="ph-graduation-cap" label="University" onClick={() => setUniversity(true)} />
                         <BarBtn icon="ph-dog" label="Pets" note="presto" onClick={() => setPetsOpen(true)} />
-                        <BarBtn icon="ph-chart-line" label="Ricerca" note="presto" onClick={() => setResearchSoon(true)} />
                         <BarBtn icon="ph-chef-hat" label="Chef" onClick={() => setChef(true)} />
                         <BarBtn icon={<InvoiceIcon size="22px" />} label="Contabilità" onClick={() => setInvoices(true)} />
                         <BarBtn icon="ph-tray-arrow-down" label="Aggiornamenti" note={novita ? `${novita} con novità` : undefined} badge={novita || null} onClick={() => setUpdates(true)} className="max-[719px]:!hidden" />

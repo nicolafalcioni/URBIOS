@@ -525,11 +525,14 @@ export const ArchiveProvider = ({ children }) => {
     };
 
     // Esci: cancella TUTTO dal browser (copia di lavoro + eventuali residui). Il chiamante deve aver già offerto di salvare.
+    // Dalla demo no: la copia di lavoro che c'è nel browser è dell'archivio vero, e può avere modifiche non ancora nel file.
     const logout = async () => {
+        const demo = ephemeralRef.current;
+        ephemeralRef.current = false;
         sessionStorage.setItem('urbios_uscito', '1'); // dopo "Esci" non si riapre da solo
         sessioneRef.current = { aperta: false }; // prima di cancellare: una copia di lavoro in preparazione non deve tornare
         dbRef.current = null;
-        wipeLegacy();
+        if (!demo) wipeLegacy();
         masterRef.current = null;
         keyBlockRef.current = null;
         handleRef.current = null;
@@ -548,10 +551,11 @@ export const ArchiveProvider = ({ children }) => {
         setFileName('');
         setLastSavedAt(null);
         setEphemeral(false);
-        setResumeInfo(null);
+        if (!demo) setResumeInfo(null);
         setPendingRecoveryCode(null);
         setExitDialogOpen(false);
         setStatus('start');
+        if (demo) return;
         // per ultimo: dopo l'attesa può essere già aperto un altro archivio, e qui non c'è più niente da azzerare
         try {
             await clearWorking();

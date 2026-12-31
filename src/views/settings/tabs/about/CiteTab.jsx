@@ -3,7 +3,7 @@ import { Page, Group, Btn } from '../../ui/kit';
 import { copyText, selectNode } from '../../ui/clipboard';
 import { CITAZIONE } from '../../../../brand/chiSiamo';
 
-// "Come citarci": URBIOS è gratuito; a chi lo usa per tesi e pubblicazioni chiediamo di citarlo (APA 7 e BibTeX)
+// "Come citarci": citazione per tesi e pubblicazioni, in APA 7 e BibTeX. Tono sobrio: niente «gratuito», niente ringraziamenti
 const [prima, opera, dopo] = CITAZIONE.apa;
 
 const Citation = ({ label, children, text, k, state, onCopy, mono }) => {
@@ -38,7 +38,7 @@ export const CiteTab = () => {
         <Page
             narrow
             title="Come citare URBIOS"
-            intro="URBIOS è gratuito e lo resterà. Se lo usi per una tesi, una pubblicazione, un poster o un lavoro di ricerca, citalo: è il modo più semplice per sostenere il progetto e permetterci di continuare a migliorarlo."
+            intro="Se URBIOS è stato utilizzato per una tesi, una pubblicazione, un poster o un lavoro di ricerca, si prega di citarlo come segue."
         >
             <Citation label="APA 7" k="apa" text={prima + opera + dopo} state={state} onCopy={onCopy}>
                 {prima}<i>{opera}</i>{dopo}
@@ -47,7 +47,7 @@ export const CiteTab = () => {
                 {CITAZIONE.bibtex}
             </Citation>
             <p className="st-hint mt-5">
-                Nel testo puoi scrivere, per esempio: «I dati sono stati raccolti ed elaborati con URBIOS {CITAZIONE.nelTesto}». Grazie!
+                Citazione nel testo: «I dati sono stati raccolti ed elaborati con URBIOS {CITAZIONE.nelTesto}».
             </p>
         </Page>
     );

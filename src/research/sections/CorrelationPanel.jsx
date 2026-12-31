@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { column, labelOf } from '../logic/dataset';
+import { column, nomeVar } from '../logic/dataset';
 import { pearson, spearman } from '../logic/stats/tests';
 import { linearRegression } from '../logic/stats/regression';
 import { fmt, stars } from '../logic/report';
@@ -46,8 +46,8 @@ export const CorrelationPanel = ({ ds }) => {
                 <p className="rs-muted">Pearson per relazioni lineari tra variabili circa normali; Spearman se i dati sono asimmetrici, ordinali o con valori anomali.</p>
             </div>
             {res && (
-                <ResultCard result={res} outcome={`${labelOf(x)} e ${labelOf(y)}`} title={`${res.test}: ${labelOf(x)} × ${labelOf(y)}`}>
-                    <Scatter xs={xs} ys={ys} line={method === 'pearson' ? fit : null} />
+                <ResultCard result={res} outcome={`${nomeVar(ds, x)} e ${nomeVar(ds, y)}`} title={`${res.test}: ${nomeVar(ds, x)} × ${nomeVar(ds, y)}`}>
+                    <Scatter xs={xs} ys={ys} titoloX={nomeVar(ds, x)} titoloY={nomeVar(ds, y)} line={method === 'pearson' ? fit : null} />
                 </ResultCard>
             )}
 
@@ -68,7 +68,7 @@ export const CorrelationPanel = ({ ds }) => {
                                 <tr>
                                     <th></th>
                                     {matrix.map((k, j) => (
-                                        <th key={k} className="n" title={labelOf(k)}>
+                                        <th key={k} className="n" title={nomeVar(ds, k)}>
                                             {j + 1}
                                         </th>
                                     ))}
@@ -78,10 +78,10 @@ export const CorrelationPanel = ({ ds }) => {
                                 {matrix.map((a, i) => (
                                     <tr key={a}>
                                         <td>
-                                            {i + 1}. {labelOf(a)}
+                                            {i + 1}. {nomeVar(ds, a)}
                                         </td>
                                         {matrix.map((b, j) => {
-                                            if (j >= i) return <td key={b} className="n">{j === i ? '—' : ''}</td>;
+                                            if (j >= i) return <td key={b} className="n">{j === i ? '-' : ''}</td>;
                                             const r = fn(column(ds, a), column(ds, b));
                                             return (
                                                 <td key={b} className="n" title={r.error || `n = ${r.n}`}>

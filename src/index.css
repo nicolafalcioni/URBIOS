@@ -408,7 +408,6 @@ html body .vw-next:is(:disabled, .is-locked) { opacity: 1 !important; background
 .start-hero-box { width: 100%; display: flex; justify-content: center; margin-top: auto; transition: height .7s var(--ease); }
 .start-hero { position: relative; flex: none; transform-origin: top center; transition: transform .8s var(--ease); will-change: transform; }
 .start-float { position: absolute; inset: 0; animation: orb-float 7s ease-in-out infinite; }
-.start-hello { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-family: 'Times', 'Times New Roman', serif; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: #fff; mix-blend-mode: difference; pointer-events: none; user-select: none; transition: opacity .35s; animation: rise .9s var(--ease) .15s backwards; }
 @keyframes orb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 .start-brand { margin: 14px 0 20px; font-size: 12px; font-weight: 600; letter-spacing: .1em; color: var(--muted); }
 .start-body { width: 100%; max-width: 380px; display: flex; flex-direction: column; align-items: center; }
@@ -1408,6 +1407,17 @@ html body .start-wrap.start-wrap { background:
   radial-gradient(50vmax 40vmax at 72% 110%, rgba(186, 178, 240, .6), transparent 62%),
   radial-gradient(32vmax 28vmax at 16% 100%, rgba(216, 253, 56, .45), transparent 62%),
   linear-gradient(#fff, #fff) !important; }
+
+/* ingresso di URBIOS x University: fondo bianco e marchio, senza sfera */
+html body .start-wrap.start-wrap.is-uni { background: #fff !important; }
+.st-uni { display: flex; flex-direction: column; align-items: center; color: var(--ink); }
+.st-uni h1 { margin: 30px 0 0; font-size: clamp(30px, 3.4vw, 46px); font-weight: 400; letter-spacing: -.035em; white-space: nowrap; } .st-uni h1 b { font-weight: 600; } .st-uni h1 i { margin: 0 .24em; font-style: normal; color: var(--ink); }
+.is-uni:not(.st-home) .st-uni { margin-top: auto; } .is-uni .start-foot { padding-top: 40px; }
+.st-uni-c { width: 100%; max-width: 360px; margin-top: 44px; color: var(--ink); } .st-uni-c .st-file { margin: 0 0 14px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+html[data-look] body :is(.is-uni, .st-chiave) :is(.vw-next, .st-crea) { background: var(--ink) !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* password e recupero: stessa forma nei due ingressi, un tasto nero solo */
+.st-chiave .vw-next { min-height: 52px; } .st-chiave:not(.is-uni) .st-uni-c { margin-top: 12px; } .st-chiave:not(.is-uni) .start-brand { margin: 22px 0 16px; }
+.st-sotto { display: flex; justify-content: center; gap: 28px; margin-top: 14px; } .st-sotto button { padding: 6px 0; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; } .st-sotto button:hover { color: var(--ink); }
 
 /* nuovo archivio: due passi affiancati */
 .st-home.st-new > * { max-width: 860px; }

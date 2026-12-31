@@ -15,6 +15,10 @@ import { useKeyboardInset } from './hooks/useKeyboardInset';
 import { useLook } from './looks/useLook';
 import { applyColore, coloreOf } from './stile/colore';
 import { lookOf } from './looks/looks';
+import { University } from './university/University';
+import { Presto } from './university/ui/Presto';
+import { useCompact } from './hooks/useCompact';
+import { daUniversity } from './programma';
 import { Rotta } from './rotta/Rotta';
 import { Terminale } from './terminale/Terminale';
 import { RetroDesk } from './looks/RetroDesk';
@@ -32,10 +36,18 @@ const AppShell = () => {
 
     useLayoutEffect(() => { if (a.status !== 'open') setWelcomeDone(false); }, [a.status]);
 
+    // ingresso di University: niente profilo professionale né saluto. «Torna a URBIOS» toglie il segno dall'indirizzo e riprende la strada di sempre
+    const [uni, setUni] = useState(daUniversity), telefono = useCompact();
+    // dalla demo si torna all'ingresso, mai dentro URBIOS: lì si entra solo scegliendo un archivio (e con la sua password)
+    const lasciaUni = () => { if (a.ephemeral) a.logout(); window.history.replaceState(null, '', window.location.pathname + window.location.search); setUni(false); };
+    useEffect(() => { document.title = uni ? 'URBIOS × University' : 'URBIOS'; }, [uni]);
+
     let content = null;
     if (!a.ready) content = <div className="h-screen" style={{ background: "var(--paper)" }} />;
-    else if (a.status !== 'open') content = <StartScreen />;
-    else if (!a.encrypted && !a.ephemeral && a.cryptoAvailable) content = <Proteggi />;
+    else if (uni && telefono) content = <Presto onBack={lasciaUni} />;
+    else if (a.status !== 'open') content = <StartScreen uni={uni} />;
+    else if (!a.encrypted && !a.ephemeral && a.cryptoAvailable) content = <Proteggi uni={uni} />;
+    else if (uni) content = <University db={a.db} onUpdateDb={a.setDb} onBack={lasciaUni} esempio={a.ephemeral} />;
     else if (needsProfile(a.db)) content = <ProfileSetup data={a.db} onUpdateDb={a.setDb} />;
     else if (!welcomeDone) content = <WelcomeView data={a.db} onComplete={finishWelcome} />;
     else if (lookOf(a.db) === 'terminale') content = <Terminale db={a.db} onUpdateDb={a.setDb} onExit={a.openExitDialog} />;

@@ -118,6 +118,7 @@ export const anonymizeDb = (srcDb, opts = defaultAnonOptions()) => {
     delete db.scambio;
     delete db.appPaziente;
     delete db.connect;
+    delete db.studi; // le tesi hanno la loro esportazione, con solo i soggetti che hanno dato il consenso (src/university)
     const usedCodes = new Set();
 
     db.pazienti = (db.pazienti || []).map((p0) => {

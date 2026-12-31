@@ -1,15 +1,17 @@
 import React, { useState } from 'react';
 import { useArchive } from '../../../../storage/ArchiveProvider';
+import { PWD, riuscita, scritta, Utente } from '../../../../components/ui/password';
+import { guaio } from '../../../start/NuovaPassword';
 import { Page, Group, Btn, Field, Status, Note } from '../../ui/kit';
 
 const errText = (e) =>
     e && e.message === 'WRONG_SECRET' ? 'Password non corretta.' : e && e.message === 'NO_CRYPTO' ? 'Questo browser non supporta la cifratura.' : 'Errore: ' + ((e && e.message) || e);
 
-const Pwd = ({ label, value, onChange, auto = 'new-password' }) => {
+const Pwd = ({ label, value, onChange, campo }) => {
     const [vedi, setVedi] = useState(false);
     return (
         <div className="max-w-sm mb-3">
-            <Field label={label} type={vedi ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={auto} />
+            <Field label={label} {...campo} type={vedi ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} />
             <label className="st-vedi"><input type="checkbox" checked={vedi} onChange={(e) => setVedi(e.target.checked)} /> Mostra password</label>
         </div>
     );
@@ -37,6 +39,7 @@ export const SecurityTab = ({ onClose }) => {
         setMsg(null);
         try {
             await fn();
+            riuscita();
             if (okMsg) setMsg({ text: okMsg });
             setOpen(null);
         } catch (e) {
@@ -44,12 +47,12 @@ export const SecurityTab = ({ onClose }) => {
         }
         setBusy(false);
     };
-    const checkNew = () => (p1.length < 8 ? 'La password deve avere almeno 8 caratteri.' : p1 !== p2 ? 'Le due password non coincidono.' : null);
-    const withNew = (fn) => () => {
-        const er = checkNew();
+    const invia = (fn) => (e) => { e.preventDefault(); fn(scritta(e, PWD.attuale), scritta(e, PWD.nuova), scritta(e, PWD.ripeti)); };
+    const conNuova = (fn) => invia((vecchia, nuova, ancora) => {
+        const er = guaio(nuova, ancora);
         if (er) return setMsg({ text: er, bad: true });
-        fn();
-    };
+        fn(vecchia, nuova);
+    });
 
     const when = a.lastSavedAt ? new Date(a.lastSavedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null;
 
@@ -91,18 +94,19 @@ export const SecurityTab = ({ onClose }) => {
                     </Btn>
                 )}
                 {!a.encrypted && open === 'enable' && (
-                    <div className="st-box">
-                        <Pwd label="Nuova password (min. 8 caratteri)" value={p1} onChange={setP1} />
-                        <Pwd label="Ripeti la password" value={p2} onChange={setP2} />
+                    <form className="st-box" onSubmit={conNuova((_, nuova) => run(() => a.enableEncryption(nuova)))}>
+                        <Utente />
+                        <Pwd label="Nuova password (min. 8 caratteri)" campo={PWD.nuova} value={p1} onChange={setP1} />
+                        <Pwd label="Ripeti la password" campo={PWD.ripeti} value={p2} onChange={setP2} />
                         <div className="st-btns">
-                            <Btn disabled={busy} onClick={withNew(() => run(() => a.enableEncryption(p1)))}>
+                            <Btn type="submit" disabled={busy}>
                                 Attiva
                             </Btn>
                             <Btn variant="secondary" onClick={() => setOpen(null)}>
                                 Annulla
                             </Btn>
                         </div>
-                    </div>
+                    </form>
                 )}
 
                 {a.encrypted && (
@@ -119,23 +123,25 @@ export const SecurityTab = ({ onClose }) => {
                             </Btn>
                         </div>
                         {open === 'change' && (
-                            <div className="st-box mt-4">
-                                <Pwd label="Password attuale" value={p0} onChange={setP0} auto="current-password" />
-                                <Pwd label="Nuova password (min. 8 caratteri)" value={p1} onChange={setP1} />
-                                <Pwd label="Ripeti la nuova password" value={p2} onChange={setP2} />
-                                <Btn disabled={busy} onClick={withNew(() => run(() => a.changePassword(p0, p1), 'Password cambiata. Salva il file per rendere effettiva la modifica.'))}>
+                            <form className="st-box mt-4" onSubmit={conNuova((vecchia, nuova) => run(() => a.changePassword(vecchia, nuova), 'Password cambiata. Salva il file per rendere effettiva la modifica.'))}>
+                                <Utente />
+                                <Pwd label="Password attuale" campo={PWD.attuale} value={p0} onChange={setP0} />
+                                <Pwd label="Nuova password (min. 8 caratteri)" campo={PWD.nuova} value={p1} onChange={setP1} />
+                                <Pwd label="Ripeti la nuova password" campo={PWD.ripeti} value={p2} onChange={setP2} />
+                                <Btn type="submit" disabled={busy}>
                                     Conferma
                                 </Btn>
-                            </div>
+                            </form>
                         )}
                         {open === 'recovery' && (
-                            <div className="st-box mt-4">
+                            <form className="st-box mt-4" onSubmit={invia((vecchia) => run(() => a.regenerateRecoveryCode(vecchia)))}>
+                                <Utente />
                                 <p className="st-hint mb-3">Genera un nuovo codice: il vecchio smette di funzionare.</p>
-                                <Pwd label="Password attuale" value={p0} onChange={setP0} auto="current-password" />
-                                <Btn disabled={busy} onClick={() => run(() => a.regenerateRecoveryCode(p0))}>
+                                <Pwd label="Password attuale" campo={PWD.attuale} value={p0} onChange={setP0} />
+                                <Btn type="submit" disabled={busy}>
                                     Genera nuovo codice
                                 </Btn>
-                            </div>
+                            </form>
                         )}
                     </>
                 )}

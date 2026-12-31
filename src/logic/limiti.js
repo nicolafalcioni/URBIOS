@@ -21,6 +21,8 @@ const LIMITI = [
 ];
 const scritto = (n) => String(n).replace('.', ',');
 
+// [minimo, massimo] di un campo, o null
+export const limitiDi = (campo) => { const l = LIMITI.find(([re]) => re.test(campo)); return l ? [l[1], l[2]] : null; };
 // '' se il valore va bene (o il campo non ha limiti), altrimenti la frase da mostrare
 export const valoreDubbio = (campo, valore) => {
     const testo = String(valore ?? '').trim();

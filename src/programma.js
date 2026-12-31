@@ -7,5 +7,8 @@ export const ARCHIVIO = LAB ? 'URBIOS_lab_archivio.json' : 'URBIOS_archivio.json
 export const RISERVA = LAB ? 'URBIOS_lab_riserva.json' : 'URBIOS_riserva.json';
 export const DA_IPHONE = LAB ? 'URBIOS_lab_iphone_' : 'URBIOS_iphone_';
 
+// University ha un ingresso suo (professionista/#university, dal sito): stesso archivio, ma si entra lì e non nello studio.
+export const daUniversity = () => typeof window !== 'undefined' && window.location.hash === '#university';
+
 // Il Laboratorio aperto su un archivio dello studio ne prende solo la sua parte: i pazienti non entrano mai.
 export const soloLab = ({ utente, lab, widgetsLab } = {}) => ({ utente, lab, widgetsLab });

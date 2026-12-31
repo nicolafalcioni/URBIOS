@@ -1,10 +1,11 @@
 {
   "name": "URBIOS",
   "private": true,
-  "version": "1.0.27",
+  "version": "1.0.28",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:university": "curl -s -o /dev/null http://localhost:5302 && open http://localhost:5302 || vite --config vite.university.config.js --open",
     "build": "NODE_OPTIONS=--max-old-space-size=8192 vite build",
     "preview": "vite preview",
     "build:demo": "VITE_ALLOW_DEMO=1 NODE_OPTIONS=--max-old-space-size=8192 vite build",

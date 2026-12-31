@@ -1,5 +1,5 @@
 // Autori, team e testi di «Chi siamo»: l'unico posto dove cambiarli.
-// Li leggono il programma (Impostazioni: Info, Come citarci), l'app paziente (Profilo) e il sito.
+// Li leggono il programma (Impostazioni: Info, Come citarci), le didascalie delle figure di University, l'app paziente (Profilo) e il sito.
 // Il sito è fatto di pagine ferme: dopo una modifica si riscrive con `node site/fonte/pagine/chi-siamo.mjs` (un test avvisa se ci si dimentica).
 const SCIENCE = 'Science Team';
 
@@ -19,18 +19,20 @@ export const conTitolo = (p) => `${p.titolo} ${p.nome} ${p.cognome}`;
 const ORDINE = ['Falcioni', 'Bellanova', 'Mazza', 'Planchenstainer', 'Frattini', 'Giardini', 'Berardi'];
 export const AUTORI = ORDINE.map((c) => TEAM.find((p) => p.cognome === c));
 
-const ANNO = 2026, VERSIONE = '1.0';
+// È un software, non un articolo: autori, anno, titolo, versione, [Computer software] e indirizzo da cui si scarica (forma APA 7, la stessa che genera GitHub)
+const ANNO = 2027, VERSIONE = '1.0', INDIRIZZO = 'https://github.com/nicolafalcioni/URBIOS';
 const OPERA = "URBIOS: Software per la gestione clinico-nutrizionale e la prescrizione dell'esercizio fisico";
 const elenco = AUTORI.map((p) => `${p.cognome}, ${p.nome[0]}.`);
 export const CITAZIONE = {
     // il titolo dell'opera va in corsivo: per questo l'APA è in tre pezzi
-    apa: [`${elenco.slice(0, -1).join(', ')}, & ${elenco.at(-1)} (${ANNO}). `, OPERA, ` (Versione ${VERSIONE}) [Computer software].`],
+    apa: [`${elenco.slice(0, -1).join(', ')}, & ${elenco.at(-1)} (${ANNO}). `, OPERA, ` (Versione ${VERSIONE}) [Computer software]. ${INDIRIZZO}`],
     nelTesto: `(${AUTORI[0].cognome} et al., ${ANNO})`, // APA 7: da tre autori in su
     bibtex: `@software{urbios${ANNO},
   author  = {${AUTORI.map((p) => `${p.cognome}, ${p.nome}`).join(' and ')}},
   title   = {${OPERA}},
   year    = {${ANNO}},
   version = {${VERSIONE}},
+  url     = {${INDIRIZZO}},
   note    = {Computer software}
 }`,
 };

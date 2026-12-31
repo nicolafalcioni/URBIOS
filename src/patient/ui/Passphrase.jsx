@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { liquido, arrivata } from './mondo/forme.js';
 import { AuthShell, Icon } from './bits.jsx';
 import { primoNome } from './nome.js';
+import { PWD, scritta, Utente } from '../../components/ui/password.jsx';
 
 // La «frase segreta» (nel codice la passphrase) non si crea più (D-26). Questa schermata resta per chi ha l'accesso di prima:
 // la scrive un'ultima volta. `onSubmit(passphrase, congedo)` può lanciare: l'errore si mostra al posto della riga d'aiuto.
@@ -13,9 +14,10 @@ export const Passphrase = ({ onSubmit, onForgot }) => {
     const congedo = async () => { if (arrivata) return; setVia(true); await new Promise((r) => setTimeout(r, 200)); };
     const submit = async (e) => {
         e.preventDefault(); setErr(null);
-        if (!p || busy) return;
+        const frase = scritta(e, PWD.attuale); // il gestore di password può averla scritta senza avvisare React
+        if (!frase || busy) return;
         setBusy(true);
-        try { await onSubmit(p, congedo); } catch (x) { setBusy(false); setVia(false); setVolte((n) => n + 1); setErr(x.message === 'WRONG_SECRET' ? 'Non è quella. Contano anche maiuscole e spazi.' : GUASTO); }
+        try { await onSubmit(frase, congedo); } catch (x) { setBusy(false); setVia(false); setVolte((n) => n + 1); setErr(x.message === 'WRONG_SECRET' ? 'Non è quella. Contano anche maiuscole e spazi.' : GUASTO); }
     };
     const nome = primoNome();
     return (
@@ -23,11 +25,12 @@ export const Passphrase = ({ onSubmit, onForgot }) => {
             <form onSubmit={submit} className="in-f">
                 <p id="in-aiuto" key={(err || '') + volte} className={'in-aiuto' + (err ? ' is-male' : '')} role={err ? 'alert' : undefined}>{err || 'Scrivi la tua frase segreta: è l’ultima volta che te la chiedo.'}</p>
                 <div className={'pt-pw' + (err ? ' is-bad' : '')}>
-                    <input id="p1" className="pt-input" type={show ? 'text' : 'password'} placeholder="La tua frase segreta" aria-label="La tua frase segreta" aria-describedby="in-aiuto" enterKeyHint="go"
-                        autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={p} onChange={(e) => { setP(e.target.value); setErr(null); }} />
+                    <Utente nome="URBIOS paziente" />
+                    <input {...PWD.attuale} id="p1" className="pt-input" type={show ? 'text' : 'password'} placeholder="La tua frase segreta" aria-label="La tua frase segreta" aria-describedby="in-aiuto" enterKeyHint="go"
+                        value={p} onChange={(e) => { setP(e.target.value); setErr(null); }} />
                     <button type="button" className="pt-pw-e" aria-label={show ? 'Nascondi' : 'Mostra'} onPointerDown={(e) => e.preventDefault()} onClick={() => setShow(!show)}><Icon name={show ? 'eyeoff' : 'eye'} size={22} /></button>
                 </div>
-                <button type="submit" className="pt-cta" disabled={busy || !p}>{busy ? 'Un attimo…' : 'Entra'}</button>
+                <button type="submit" className="pt-cta" disabled={busy}>{busy ? 'Un attimo…' : 'Entra'}</button>
                 <button type="button" className="in-altro" onClick={onForgot}>Non la ricordo</button>
             </form>
         </AuthShell>
