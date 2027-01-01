@@ -2,7 +2,7 @@
 // { test, stat: { name, value }, df, p, effect: { name, value }, ci?, groups?, notes: [] }
 // così report.js può scrivere la frase in stile APA e la UI può mostrarlo senza casi speciali.
 import { chi2Sf, fSf, normCdf, normInv, tInv, tTwoTailed } from './distributions.js';
-import { clean, mean, median, quantile, rank, sd, sum, variance } from './descriptive.js';
+import { clean, costanti, mean, median, quantile, rank, scarto, sd, sum, variance } from './descriptive.js';
 
 const groupSummary = (name, xs) => ({ name, n: xs.length, mean: mean(xs), sd: sd(xs), median: median(xs), q1: quantile(xs, 0.25), q3: quantile(xs, 0.75) });
 
@@ -14,7 +14,7 @@ export const shapiroWilk = (raw) => {
     const n = x.length;
     if (n < 3 || n > 5000) return { test: 'Shapiro-Wilk', error: 'Servono da 3 a 5000 valori' };
     const range = x[n - 1] - x[0];
-    if (range < 1e-19) return { test: 'Shapiro-Wilk', error: 'Tutti i valori sono uguali' };
+    if (costanti(range, x)) return { test: 'Shapiro-Wilk', error: 'Tutti i valori sono uguali' };
     const poly = (c, v) => c.reduce((acc, ci, j) => acc + ci * v ** j, 0);
     const nn2 = Math.floor(n / 2);
     const a = new Array(nn2 + 1).fill(0); // 1-indicizzato
@@ -74,6 +74,10 @@ export const shapiroWilk = (raw) => {
     return { test: 'Shapiro-Wilk', stat: { name: 'W', value: w }, n, p, notes: [] };
 };
 
+// Varianza nulla: niente statistica, niente p, niente intervallo. Senza questo t e F diventano infiniti e il p esce «< 0,001»
+const NULLA = 'Varianza nulla: test non applicabile.';
+const nonCalcolabile = (r) => ({ ...r, stat: { ...r.stat, value: NaN }, p: NaN, ...(r.ci ? { ci: [NaN, NaN] } : {}), effect: { ...r.effect, value: NaN }, notes: [NULLA] });
+
 // ---------------- confronto di due gruppi ----------------
 
 // t di Student per campioni indipendenti: restituisce Welch (default consigliato) e la versione a varianze uguali
@@ -102,7 +106,7 @@ export const tTestIndependent = (rawA, rawB, { names = ['A', 'B'], welch = true 
     const tq = tInv(0.975, df);
     const d = diff / Math.sqrt(sp2);
     const g = d * (1 - 3 / (4 * (n1 + n2) - 9)); // g di Hedges
-    return {
+    const esito = {
         test: welch ? 't di Welch (campioni indipendenti)' : 't di Student (campioni indipendenti)',
         stat: { name: 't', value: t },
         df,
@@ -113,6 +117,7 @@ export const tTestIndependent = (rawA, rawB, { names = ['A', 'B'], welch = true 
         groups: [groupSummary(names[0], a), groupSummary(names[1], b)],
         notes: [],
     };
+    return costanti(Math.sqrt(sp2), [...a, ...b]) ? nonCalcolabile(esito) : esito;
 };
 
 // t per dati appaiati (es. prima visita vs ultima)
@@ -120,14 +125,14 @@ export const tTestPaired = (rawA, rawB, { names = ['Prima', 'Dopo'] } = {}) => {
     const pairs = (rawA || []).map((x, i) => [x, (rawB || [])[i]]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
     const n = pairs.length;
     if (n < 2) return { test: 't per dati appaiati', error: 'Servono almeno 2 coppie complete' };
-    const dif = pairs.map(([x, y]) => y - x);
+    const dif = pairs.map(([x, y]) => scarto(x, y));
     const md = mean(dif);
     const sdd = sd(dif);
     const se = sdd / Math.sqrt(n);
     const df = n - 1;
     const t = md / se;
     const tq = tInv(0.975, df);
-    return {
+    const esito = {
         test: 't per dati appaiati',
         stat: { name: 't', value: t },
         df,
@@ -138,6 +143,7 @@ export const tTestPaired = (rawA, rawB, { names = ['Prima', 'Dopo'] } = {}) => {
         groups: [groupSummary(names[0], pairs.map((p) => p[0])), groupSummary(names[1], pairs.map((p) => p[1]))],
         notes: [],
     };
+    return costanti(sdd, dif) ? nonCalcolabile(esito) : esito;
 };
 
 // t a un campione contro un valore di riferimento
@@ -151,7 +157,7 @@ export const tTestOneSample = (raw, mu0 = 0) => {
     const t = (m - mu0) / se;
     const df = n - 1;
     const tq = tInv(0.975, df);
-    return {
+    const esito = {
         test: `t a un campione (μ₀ = ${mu0})`,
         stat: { name: 't', value: t },
         df,
@@ -161,35 +167,42 @@ export const tTestOneSample = (raw, mu0 = 0) => {
         effect: { name: 'd di Cohen', value: (m - mu0) / s },
         notes: [],
     };
+    return costanti(s, x) ? nonCalcolabile(esito) : esito;
 };
 
-// Mann-Whitney U (approssimazione normale con correzione per continuità e pari merito, come SPSS)
-// Distribuzioni esatte sotto l'ipotesi nulla, come in R (dwilcox, dsignrank): probabilità di ogni valore della statistica, solo somme di termini positivi
-const distribuzioneU = (m, n) => {
-    let sopra = Array.from({ length: n + 1 }, () => [1]); // riga i - 1: P(U = u) con i - 1 valori nel primo gruppo e j nel secondo
-    for (let i = 1; i <= m; i++) {
-        const riga = [[1]];
-        for (let j = 1; j <= n; j++) {
-            const f = new Array(i * j + 1).fill(0), a = sopra[j], b = riga[j - 1], pa = i / (i + j), pb = j / (i + j);
-            a.forEach((v, u) => { f[u + j] += pa * v; });
-            b.forEach((v, u) => { f[u] += pb * v; });
-            riga.push(f);
-        }
-        sopra = riga;
-    }
-    return sopra[n];
+// Mann-Whitney U (esatto sotto 50 per gruppo; oltre, approssimazione normale con correzione per continuità e pari merito)
+// Distribuzioni esatte sotto l'ipotesi nulla, date le posizioni osservate: valgono anche con valori ripetuti, come in R dalla 4.6 (Streitberg e Röhmel 1986).
+// Le posizioni sono raddoppiate, così quelle a pari merito (2,5) restano numeri interi. Solo somme di termini positivi: non si perdono cifre
+const ESATTI = 50; // sotto questa numerosità per gruppo, la stessa regola di R
+const normale = (f) => { const tot = f.reduce((a, b) => a + b, 0); return f.map((x) => x / tot); };
+// quanti gruppi di m elementi hanno somma s
+const sommeDi = (z, m) => {
+    const l = [...z].sort((a, b) => a - b), max = l.slice(l.length - m).reduce((a, b) => a + b, 0), f = Array.from({ length: m + 1 }, () => new Float64Array(max + 1)); f[0][0] = 1;
+    let fin = 0;
+    l.forEach((v, i) => { for (let k = Math.min(i + 1, m); k > 0; k--) { const a = f[k - 1], b = f[k]; for (let s = Math.min(fin, max - v); s >= 0; s--) if (a[s]) b[s + v] += a[s]; } fin = Math.min(max, fin + v); });
+    return normale(f[m]);
 };
-const distribuzioneV = (n) => {
-    let f = [1];
-    for (let i = 1; i <= n; i++) { const g = new Array(f.length + i).fill(0); f.forEach((v, u) => { g[u] += v / 2; g[u + i] += v / 2; }); f = g; }
-    return f;
+// quante combinazioni di segni danno somma s dei positivi
+const sommeSegni = (z) => { let f = new Float64Array([1]); z.forEach((v) => { const g = new Float64Array(f.length + v); f.forEach((x, s) => { g[s] += x / 2; g[s + v] += x / 2; }); f = g; }); return f; };
+const coda = (f, da, a) => { let s = 0; for (let i = Math.max(0, da); i < Math.min(f.length, a); i++) s += f[i]; return s; };
+const pEsatto = (f, x) => Math.min(1, 2 * Math.min(coda(f, 0, x + 1), coda(f, x, f.length)));
+// Intervallo esatto: i valori di scostamento che lo stesso test, rifatto dopo aver spostato i dati, non rifiuta al 5% (Bauer 1972; con valori ripetuti come R dalla 4.6).
+// p(mu, sotto) è la coda del test con i dati spostati di mu; si parte da dove cadrebbe l'approssimazione normale e si cammina fino al confine. null se la numerosità non basta
+const intervalloEsatto = (scarti, stima, p) => {
+    const d = scarti.filter((x, i) => !i || x - scarti[i - 1] > 1e-9 * Math.max(Math.abs(scarti[0]), Math.abs(scarti.at(-1)))), n = d.length, ALFA = 0.025 * (1 + 1e-12), fuori = Math.max(1, d[n - 1] - d[0]);
+    // tra[k] sta tra d[k - 1] e d[k]; ai due estremi, oltre tutti gli scarti
+    const tra = (k) => (k <= 0 ? d[0] - fuori : k >= n ? d[n - 1] + fuori : (d[k - 1] + d[k]) / 2), memo = new Map(), nota = (k, sotto) => { const c = `${k}${sotto}`; if (!memo.has(c)) memo.set(c, p(tra(k), sotto) <= ALFA); return memo.get(c); };
+    if (!nota(0, false) || !nota(n, true)) return null;
+    const pos = (q) => { let k = d.findIndex((x) => x >= scarti[Math.min(scarti.length - 1, Math.max(0, q))]); return k < 0 ? n - 1 : k; };
+    let a = pos(stima), b = pos(scarti.length - 1 - stima) + 1;
+    while (a > 0 && !nota(a, false)) a--; while (a < n - 1 && nota(a + 1, false)) a++;
+    while (b < n && !nota(b, true)) b++; while (b > 1 && nota(b - 1, true)) b--;
+    return [d[a], d[b - 1]];
 };
-const pEsatto = (f, x) => { const s = (l) => l.reduce((a, b) => a + b, 0); return Math.min(1, 2 * Math.min(s(f.slice(0, x + 1)), s(f.slice(x)))); };
-// quanti scarti lasciare fuori da ogni lato per un intervallo al 95%; 0 se la numerosità non basta
-const tagliati = (f) => { let q = 0, tot = f[0]; if (2 * tot > 0.05) return 0; while (2 * (tot + f[q + 1]) <= 0.05) { q++; tot += f[q]; } return q + 1; };
 // Stima di Hodges-Lehmann e intervallo dal test (Hodges e Lehmann 1963; Bauer 1972): mediana degli scarti e i due scarti ordinati che il test non rifiuta
-const hodgesLehmann = (scarti, k) => { const d = scarti.sort((a, b) => a - b); return { stima: 'Differenza di Hodges-Lehmann', diff: median(d), ...(k > 0 ? { ci: [d[k - 1], d[d.length - k]] } : {}) }; };
-const POCHI = 'Numerosità insufficiente per un intervallo di confidenza al 95%.', PARI = 'p-value con approssimazione normale: valori ripetuti.';
+const hodgesLehmann = (d, ci) => ({ stima: 'Differenza di Hodges-Lehmann', diff: median(d), ...(ci ? { ci } : {}) });
+const inOrdine = (l) => l.sort((a, b) => a - b), daK = (d, k) => (k > 0 ? [d[k - 1], d[d.length - k]] : null);
+const POCHI = 'Numerosità insufficiente per un intervallo di confidenza al 95%.';
 
 export const mannWhitney = (rawA, rawB, { names = ['A', 'B'] } = {}) => {
     const a = clean(rawA);
@@ -206,27 +219,35 @@ export const mannWhitney = (rawA, rawB, { names = ['A', 'B'] } = {}) => {
     const sigma = Math.sqrt(((n1 * n2) / 12) * (N + 1 - tieSum / (N * (N - 1))));
     const z = sigma > 0 ? (Math.abs(u1 - mu) - 0.5) / sigma : 0;
     const zs = Math.sign(u1 - mu) * Math.max(0, z);
-    const f = tieSum === 0 && n1 < 50 && n2 < 50 ? distribuzioneU(n1, n2) : null; // la stessa regola di R
-    const k = f ? tagliati(f) : Math.max(0, Math.floor(mu - 1.959964 * sigma)), notes = [];
-    if (!f && (n1 < 10 || n2 < 10)) notes.push(PARI);
-    if (!k) notes.push(POCHI);
-    return {
+    // esatto: distribuzione della somma dei ranghi del gruppo più piccolo
+    const doppi = ranks.map((x) => Math.round(2 * x)), m = Math.min(n1, n2), f = n1 < ESATTI && n2 < ESATTI && sigma > 0 ? sommeDi(doppi, m) : null, oss = sum(n1 <= n2 ? doppi.slice(0, n1) : doppi.slice(n1));
+    const scarti = inOrdine(a.flatMap((x) => b.map((y) => scarto(y, x)))), k = Math.floor(mu + 0.5 - 1.959964 * sigma), notes = [];
+    // dati spostati di mu: dentro ogni gruppo i pari merito restano quelli, tra i gruppi non ce ne sono
+    const ra = f && rank(a).ranks, rb = f && rank(b).ranks, spostato = (s, sotto) => {
+        const xa = a.map((x, i) => Math.round(2 * (ra[i] + b.filter((y) => scarto(y, x) > s).length))), xb = b.map((y, j) => Math.round(2 * (rb[j] + a.filter((x) => scarto(y, x) < s).length)));
+        const g = sommeDi([...xa, ...xb], m), w = sum(n1 <= n2 ? xa : xb), giu = n1 <= n2 ? sotto : !sotto;
+        return giu ? coda(g, 0, w + 1) : coda(g, w, g.length);
+    };
+    const ci = f ? intervalloEsatto(scarti, k, spostato) : daK(scarti, k);
+    if (!ci) notes.push(POCHI);
+    const esito = {
         test: 'Mann-Whitney U',
         stat: { name: 'U', value: u },
         z: zs,
         esatto: !!f,
-        p: f ? pEsatto(f, u1) : 2 * (1 - normCdf(Math.abs(zs))),
-        ...hodgesLehmann(a.flatMap((x) => b.map((y) => x - y)), k),
+        p: f ? pEsatto(f, oss) : 2 * (1 - normCdf(Math.abs(zs))),
+        ...hodgesLehmann(scarti, ci),
         effect: { name: 'r', value: Math.abs(zs) / Math.sqrt(N) },
         groups: [groupSummary(names[0], a), groupSummary(names[1], b)],
         notes,
     };
+    return sigma > 0 ? esito : nonCalcolabile(esito);
 };
 
-// Wilcoxon per dati appaiati (ranghi con segno, differenze nulle escluse, approssimazione normale)
+// Wilcoxon per dati appaiati (ranghi con segno, differenze nulle escluse; esatto sotto 50 coppie)
 export const wilcoxonSigned = (rawA, rawB, { names = ['Prima', 'Dopo'] } = {}) => {
     const pairs = (rawA || []).map((x, i) => [x, (rawB || [])[i]]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
-    const d = pairs.map(([x, y]) => y - x).filter((v) => v !== 0);
+    const d = pairs.map(([x, y]) => scarto(x, y)).filter((v) => v !== 0);
     const n = d.length;
     if (n < 1) return { test: 'Wilcoxon (ranghi con segno)', error: 'Nessuna differenza diversa da zero' };
     const { ranks, tieSum } = rank(d.map(Math.abs));
@@ -234,18 +255,19 @@ export const wilcoxonSigned = (rawA, rawB, { names = ['Prima', 'Dopo'] } = {}) =
     const mu = (n * (n + 1)) / 4;
     const sigma = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 24 - tieSum / 48);
     const z = sigma > 0 ? (Math.sign(wPlus - mu) * Math.max(0, Math.abs(wPlus - mu) - 0.5)) / sigma : 0;
-    const f = tieSum === 0 && pairs.length === n && n < 50 ? distribuzioneV(n) : null;
-    const k = f ? tagliati(f) : Math.max(0, Math.floor(mu - 1.959964 * sigma)), notes = [];
-    if (!f && n < 10) notes.push('p-value con approssimazione normale: differenze ripetute o nulle.');
-    if (!k) notes.push(POCHI);
+    const f = n < ESATTI ? sommeSegni(ranks.map((x) => Math.round(2 * x))) : null;
+    const scarti = inOrdine(d.flatMap((x, i) => d.slice(i).map((y) => (x + y) / 2))), k = Math.floor(mu + 0.5 - 1.959964 * sigma), notes = [], scala = Math.max(...d.map(Math.abs));
+    const spostato = (s, sotto) => { const e = d.map((x) => x - s), z = rank(e.map((x) => Math.round((Math.abs(x) / scala) * 1e10))).ranks.map((x) => Math.round(2 * x)), g = sommeSegni(z), v = sum(z.filter((_, i) => e[i] > 0)); return sotto ? coda(g, 0, v + 1) : coda(g, v, g.length); };
+    const ci = f ? intervalloEsatto(scarti, k, spostato) : daK(scarti, k);
+    if (!ci) notes.push(POCHI);
     if (pairs.length > n) notes.push(`${pairs.length - n} coppie con differenza nulla escluse.`);
     return {
         test: 'Wilcoxon (ranghi con segno)',
         stat: { name: 'V', value: wPlus },
         z,
         esatto: !!f,
-        p: f ? pEsatto(f, wPlus) : 2 * (1 - normCdf(Math.abs(z))),
-        ...hodgesLehmann(d.flatMap((x, i) => d.slice(i).map((y) => (x + y) / 2)), k),
+        p: f ? pEsatto(f, Math.round(2 * wPlus)) : 2 * (1 - normCdf(Math.abs(z))),
+        ...hodgesLehmann(scarti, ci),
         effect: { name: 'r', value: Math.abs(z) / Math.sqrt(n) },
         groups: [groupSummary(names[0], pairs.map((p) => p[0])), groupSummary(names[1], pairs.map((p) => p[1]))],
         notes,
@@ -267,7 +289,7 @@ export const anovaOneWay = (groups) => {
     const df1 = k - 1;
     const df2 = N - k;
     const F = ssb / df1 / (ssw / df2);
-    return {
+    const esito = {
         test: 'ANOVA a una via',
         stat: { name: 'F', value: F },
         df: [df1, df2],
@@ -276,13 +298,14 @@ export const anovaOneWay = (groups) => {
         groups: gs.map((g) => groupSummary(g.name, g.x)),
         notes: [],
     };
+    return costanti(Math.sqrt(ssw / df2), all) ? nonCalcolabile(esito) : esito;
 };
 
 // ANOVA di Welch (1951): come R `oneway.test(var.equal = FALSE)`, non assume varianze uguali. η² resta quello descrittivo delle somme dei quadrati
 export const anovaWelch = (groups) => {
     const test = 'ANOVA di Welch', gs = groups.map((g) => ({ name: g.name, x: clean(g.values) })).filter((g) => g.x.length > 0), k = gs.length;
     if (k < 2 || gs.some((g) => g.x.length < 2)) return { test, error: 'Servono almeno 2 valori per gruppo' };
-    if (gs.some((g) => variance(g.x) <= 0)) return { test, error: 'Varianza nulla in un gruppo: test non calcolabile' };
+    if (gs.some((g) => costanti(sd(g.x), g.x))) return { test, error: 'Varianza nulla in un gruppo: test non calcolabile' };
     const w = gs.map((g) => g.x.length / variance(g.x)), W = sum(w), m = sum(gs.map((g, i) => w[i] * mean(g.x))) / W;
     const h = sum(gs.map((g, i) => (1 - w[i] / W) ** 2 / (g.x.length - 1))) / (k * k - 1);
     const F = sum(gs.map((g, i) => w[i] * (mean(g.x) - m) ** 2)) / (k - 1) / (1 + 2 * (k - 2) * h), df = [k - 1, 1 / (3 * h)];
@@ -318,7 +341,7 @@ export const kruskalWallis = (groups) => {
     h = (12 / (N * (N + 1))) * h - 3 * (N + 1);
     const corr = 1 - tieSum / (N ** 3 - N);
     if (corr > 0) h /= corr;
-    return {
+    const esito = {
         test: 'Kruskal-Wallis',
         stat: { name: 'H', value: h },
         df: k - 1,
@@ -327,6 +350,7 @@ export const kruskalWallis = (groups) => {
         groups: gs.map((g) => groupSummary(g.name, g.x)),
         notes: [],
     };
+    return corr > 1e-12 ? esito : nonCalcolabile(esito);
 };
 
 // ---------------- variabili categoriche ----------------
@@ -473,11 +497,21 @@ const pearsonCore = (xs, ys) => {
     return sxy / Math.sqrt(sxx * syy);
 };
 
+const FERMA = 'Una variabile ha lo stesso valore in tutto il campione: correlazione non calcolabile.', ferma = (p) => [0, 1].some((j) => { const x = p.map((q) => q[j]); return costanti(sd(x), x); });
+// p di Spearman con meno di 10 coppie: si contano tutte le permutazioni dei ranghi. La t qui sbaglia di molto: con 3 coppie e ρ = 1 darebbe 0, il valore vero è 0,333
+const pPermutazioni = (a, b) => {
+    const n = a.length, m = (n + 1) / 2, A = a.map((x) => x - m), B = b.map((x) => x - m), visto = Math.abs(A.reduce((s, x, i) => s + x * B[i], 0)) - 1e-9, usato = new Array(n).fill(false);
+    let estreme = 0, tutte = 0;
+    const giu = (i, s) => { if (i === n) { tutte += 1; if (Math.abs(s) >= visto) estreme += 1; return; } for (let j = 0; j < n; j++) if (!usato[j]) { usato[j] = true; giu(i + 1, s + A[i] * B[j]); usato[j] = false; } };
+    giu(0, 0);
+    return estreme / tutte;
+};
 export const pearson = (rawX, rawY) => {
     const p = pairsOf(rawX, rawY);
     const n = p.length;
     if (n < 3) return { test: 'Correlazione di Pearson', error: 'Servono almeno 3 coppie complete' };
-    const r = pearsonCore(p.map((q) => q[0]), p.map((q) => q[1]));
+    if (ferma(p)) return { test: 'Correlazione di Pearson', error: FERMA };
+    const r = Math.max(-1, Math.min(1, pearsonCore(p.map((q) => q[0]), p.map((q) => q[1]))));
     const df = n - 2;
     const t = (r * Math.sqrt(df)) / Math.sqrt(Math.max(1e-300, 1 - r * r));
     const z = Math.atanh(r);
@@ -490,9 +524,10 @@ export const spearman = (rawX, rawY) => {
     const p = pairsOf(rawX, rawY);
     const n = p.length;
     if (n < 3) return { test: 'Correlazione di Spearman', error: 'Servono almeno 3 coppie complete' };
-    const rho = pearsonCore(rank(p.map((q) => q[0])).ranks, rank(p.map((q) => q[1])).ranks);
+    if (ferma(p)) return { test: 'Correlazione di Spearman', error: FERMA };
+    const [a, b] = [0, 1].map((j) => rank(p.map((q) => q[j])).ranks), rho = Math.max(-1, Math.min(1, pearsonCore(a, b)));
     const df = n - 2;
     const t = (rho * Math.sqrt(df)) / Math.sqrt(Math.max(1e-300, 1 - rho * rho));
-    const notes = n < 10 ? ['Campione piccolo: p-value approssimato con la t (indicativo).'] : [];
-    return { test: 'Correlazione di Spearman', stat: { name: 'ρ', value: rho }, df, n, p: Math.abs(rho) >= 1 ? 0 : tTwoTailed(t, df), notes };
+    const notes = n < 10 ? ['p-value esatto, da tutte le permutazioni dei ranghi.'] : [];
+    return { test: 'Correlazione di Spearman', stat: { name: 'ρ', value: rho }, df, n, p: n < 10 ? pPermutazioni(a, b) : Math.abs(rho) >= 1 ? 0 : tTwoTailed(t, df), notes };
 };

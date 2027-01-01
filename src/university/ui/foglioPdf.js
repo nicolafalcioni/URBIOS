@@ -33,7 +33,7 @@ export const leggiFoglio = ({ testo, su, piede, pagine: quante, misure: A, solo 
         leggi(b, (r, t) => { const q = posto(r); if (serve(q.p)) pagine[q.p].testi.push({ ...t, x: q.x, y: baseDi(q, t.corpo) }); });
         const t = b.querySelector('table'), svg = b.querySelector('svg.rs-chart');
         if (svg) { const q = posto(svg.getBoundingClientRect()); if (serve(q.p)) pagine[q.p].figure.push({ svg, x: q.x, y: q.y, w: q.w, h: q.h }); }
-        if (t) { const linea = (el, sotto) => { const q = posto(el.getBoundingClientRect()); if (serve(q.p)) pagine[q.p].linee.push({ x: q.x, y: q.y + (sotto ? q.h : 0) - 0.6, w: q.w, h: 1.3 }); }, capo = t.tHead.rows[0]; linea(capo); linea(capo, true); linea(t.tBodies[0].rows[t.tBodies[0].rows.length - 1], true); }
+        if (t) { const linea = (el, sotto) => { const q = posto(el.getBoundingClientRect()); if (serve(q.p)) pagine[q.p].linee.push({ x: q.x, y: q.y + (sotto ? q.h : 0) - 0.6, w: q.w, h: 1.3 }); }, capi = [t.tHead.rows[0], ...t.querySelectorAll('.is-ripresa')]; capi.forEach((c) => { linea(c); linea(c, true); }); linea(t.tBodies[0].rows[t.tBodies[0].rows.length - 1], true); }
     });
     // intestazione e piede, uguali su ogni pagina
     const foglio = su.parentElement.getBoundingClientRect(), sopra = (r) => ({ x: (r.left - foglio.left) / scala, y: (r.top - foglio.top) / scala, w: r.width / scala, h: r.height / scala }), testa = [], titolo = su.lastElementChild, marchio = su.querySelector('svg');

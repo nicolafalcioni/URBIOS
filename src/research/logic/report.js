@@ -1,14 +1,18 @@
 // Formattazione dei risultati: numeri all'italiana e frase pronta da incollare nella tesi (stile APA 7, in italiano).
 import { shapiroWilk, tTestIndependent, mannWhitney, anovaOneWay, anovaWelch, kruskalWallis, levene, tTestPaired, wilcoxonSigned } from './stats/tests.js';
-import { clean } from './stats/descriptive.js';
+import { clean, costanti, scarto, sd } from './stats/descriptive.js';
 
-export const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/^-(?=0(,0*)?$)/, '') : '-');
+const formati = []; // crearne uno per ogni numero costava più dei calcoli
+const formato = (d) => (formati[d] ||= new Intl.NumberFormat('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d }));
+export const fmt = (v, d = 2) => (Number.isFinite(v) ? formato(d).format(v).replace(/^-(?=0(,0*)?$)/, '') : '-');
 export const fmtInt = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('it-IT') : '-');
 
 // APA: p senza zero iniziale, "< ,001" sotto la soglia
 export const fmtP = (p) => {
     if (!Number.isFinite(p)) return '-';
     if (p < 0.001) return '< 0,001';
+    // 0,0497 arrotondato farebbe «0,050» accanto a «statisticamente significativa»: vicino alla soglia si scrive un decimale in più
+    if (p < 0.05 && p.toFixed(3) === '0.050') return p.toFixed(4) === '0.0500' ? '< 0,05' : '= ' + p.toFixed(4).replace('.', ',');
     return '= ' + p.toFixed(3).replace('.', ',');
 };
 const fmtDf = (df) => (Array.isArray(df) ? df.map((x) => fmtDfOne(x)).join(', ') : fmtDfOne(df));
@@ -60,7 +64,7 @@ export const sentence = (r, { outcome = 'la variabile', alpha = 0.05 } = {}) => 
     const effTxt = eff ? ` L’effetto è ${eff}.` : '';
     const g = r.groups || [];
     const ranghi = /Mann|Wilcoxon|Kruskal/.test(r.test); // i test per ranghi si accompagnano a mediana e quartili
-    const desc = g.map((x) => `${x.name}: ${ranghi && Number.isFinite(x.q1) ? `mediana ${fmt(x.median)} [Q1-Q3: ${fmt(x.q1)}; ${fmt(x.q3)}]` : `M = ${fmt(x.mean)}, DS = ${fmt(x.sd)}`}, n = ${x.n}`).join('; ');
+    const desc = g.map((x) => `${x.name}: ${ranghi && Number.isFinite(x.q1) ? `mediana ${fmt(x.median)} [Q1-Q3: ${fmt(x.q1)}; ${fmt(x.q3)}]` : `M = ${fmt(x.mean)}${Number.isFinite(x.sd) ? `, DS = ${fmt(x.sd)}` : ''}`}, n = ${x.n}`).join('; ');
     const descTxt = desc ? ` (${desc})` : '';
     if (/correlazione/i.test(r.test))
         return `${r.test}: ${sig ? 'è emersa una correlazione statisticamente significativa' : 'non è emersa una correlazione statisticamente significativa'} (${apaLine(r)}).${effTxt}`;
@@ -73,11 +77,12 @@ export const sentence = (r, { outcome = 'la variabile', alpha = 0.05 } = {}) => 
 
 // ---------------- scelta guidata del test ----------------
 
+const UGUALI = 'valori tutti uguali, test di normalità non applicabile';
 const normalityOf = (groups) =>
     groups.map((g) => {
         const x = clean(g.values);
         const sw = x.length >= 3 ? shapiroWilk(x) : null;
-        return { name: g.name, n: x.length, sw, normal: sw && !sw.error ? sw.p >= 0.05 : null };
+        return { name: g.name, n: x.length, sw, uguali: x.length >= 3 && costanti(sd(x), x), normal: sw && !sw.error ? sw.p >= 0.05 : null };
     });
 
 // force: 'auto' (secondo la normalità) | 'parametric' | 'nonparametric' | 'student' (due gruppi, varianze uguali) | 'welch' (tre o più, varianze diverse)
@@ -91,10 +96,11 @@ export const compareGroups = (groups, { force = 'auto' } = {}) => {
     const parametric = force === 'auto' ? allNormal : force !== 'nonparametric', due = gs.length === 2, student = due && force === 'student', welch = !due && force === 'welch';
     const why = [];
     checks.forEach((c) => {
-        if (c.normal === null) why.push(`${c.name}: numerosità insufficiente per il test di normalità (n = ${c.n}).`);
-        else why.push(`${c.name}: Shapiro-Wilk W = ${fmt(c.sw.stat.value, 3)}, p ${fmtP(c.sw.p)} (normalità ${c.normal ? 'non rifiutata' : 'rifiutata'})${!c.normal && c.n >= 30 ? ' (n ≥ 30: test parametrico robusto per il teorema del limite centrale)' : ''}.`);
+        if (c.uguali) why.push(`${c.name}: ${UGUALI} (n = ${c.n}).`);
+        else if (c.normal === null) why.push(`${c.name}: numerosità insufficiente per il test di normalità (n = ${c.n}).`);
+        else why.push(`${c.name}: Shapiro-Wilk W = ${fmt(c.sw.stat.value, 3)}, p ${fmtP(c.sw.p)} (normalità ${c.normal ? 'non rifiutata' : 'rifiutata'}${!c.normal && c.n >= 30 ? '; n ≥ 30: test parametrico robusto per il teorema del limite centrale' : ''}).`);
     });
-    if (!lev.error) why.push(`Levene (varianze): F(${fmtDf(lev.df)}) = ${fmt(lev.stat.value)}, p ${fmtP(lev.p)}${welch || (due && !student) ? `: ${due ? 'il test' : 'l’ANOVA'} di Welch non assume l’omoschedasticità.` : lev.p < 0.05 ? `: omoschedasticità rifiutata, assunzione ${due ? 'del test t di Student' : 'dell’ANOVA'} non soddisfatta.` : ': omoschedasticità non rifiutata.'}`);
+    if (!lev.error && Number.isFinite(lev.p)) why.push(`Levene (varianze): F(${fmtDf(lev.df)}) = ${fmt(lev.stat.value)}, p ${fmtP(lev.p)}${welch || (due && !student) ? `: ${due ? 'il test' : 'l’ANOVA'} di Welch non assume l’omoschedasticità.` : lev.p < 0.05 ? `: omoschedasticità rifiutata, assunzione ${due ? 'del test t di Student' : 'dell’ANOVA'} non soddisfatta.` : ': omoschedasticità non rifiutata.'}`);
     const names = gs.map((g) => g.name);
     let main;
     let alt;
@@ -113,12 +119,12 @@ export const compareGroups = (groups, { force = 'auto' } = {}) => {
 
 // confronto appaiato (prima vs dopo)
 export const comparePaired = (pre, post, { force = 'auto', names = ['Prima visita', 'Ultima visita'] } = {}) => {
-    const diffs = pre.map((x, i) => post[i] - x).filter(Number.isFinite);
+    const diffs = pre.map((x, i) => scarto(x, post[i])).filter(Number.isFinite);
     if (diffs.length < 2) return { error: 'Servono almeno 2 pazienti con il valore misurato alla prima e all’ultima visita.' };
     const sw = diffs.length >= 3 ? shapiroWilk(diffs) : null;
     const normal = sw && !sw.error ? sw.p >= 0.05 || diffs.length >= 30 : false;
     const parametric = force === 'auto' ? normal : force === 'parametric';
-    const why = [sw && !sw.error ? `Differenze: Shapiro-Wilk W = ${fmt(sw.stat.value, 3)}, p ${fmtP(sw.p)} (normalità ${sw.p >= 0.05 ? 'non rifiutata' : 'rifiutata'}).` : `Numerosità insufficiente per il test di normalità (n = ${diffs.length} coppie).`];
+    const why = [sw && !sw.error ? `Differenze: Shapiro-Wilk W = ${fmt(sw.stat.value, 3)}, p ${fmtP(sw.p)} (normalità ${sw.p >= 0.05 ? 'non rifiutata' : 'rifiutata'}${sw.p < 0.05 && diffs.length >= 30 ? '; n ≥ 30: test parametrico robusto per il teorema del limite centrale' : ''}).` : `Differenze: ${diffs.length >= 3 && costanti(sd(diffs), diffs) ? UGUALI : 'numerosità insufficiente per il test di normalità'} (n = ${diffs.length} coppie).`];
     const t = tTestPaired(pre, post, { names });
     const w = wilcoxonSigned(pre, post, { names });
     const [main, alt] = parametric ? [t, w] : [w, t];

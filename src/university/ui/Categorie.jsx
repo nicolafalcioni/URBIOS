@@ -36,5 +36,5 @@ export const vociCategorie = (r, piano) => (r.modo === 'prevalenza' ? [['stime',
     ['stime', 'Stime', <><StimeCategorie r={r} />{piano}</>],
     r.coppie.length > 0 && ['post', 'Post hoc', <PostHoc coppie={r.coppie} metodo={`${NOME(r.res.main)}, correzione di Holm-Bonferroni`} differenza={r.evento && !r.caso ? 'RD (p.p.)' : 'Differenza'} />],
     ['assunti', 'Assunzioni', <Assunzioni checks={r.res.checks} />],
-    ['sens', 'Sensibilità', <Prova r={r.res.alt} />],
+    r.res.alt && ['sens', 'Sensibilità', <Prova r={r.res.alt} />],
 ]);

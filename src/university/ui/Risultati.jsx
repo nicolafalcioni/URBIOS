@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { CITAZIONE } from '../../brand/chiSiamo';
@@ -10,6 +10,7 @@ import { documento } from '../logic/risultati';
 import { nomeFile } from '../logic/studio';
 import { Disegno, larga } from './Figure';
 import { pdfDelFoglio } from './foglioPdf';
+import { Cerca } from './Cerca';
 import { doveSta, Lente } from './Lente';
 import { afferra, sfoglia } from './sfoglia';
 import { Pagina, Pagine, Tasto, Tondo } from './pezzi';
@@ -49,6 +50,19 @@ const Blocco = ({ b, studio }) => {
     return <p>{b.testo}</p>;
 };
 const Testo = memo(({ blocchi, studio }) => blocchi.map((b) => <div key={b.id} data-b={b.id}><Blocco b={b} studio={studio} /></div>));
+// Una tabella che continua su un'altra pagina riprende l'intestazione, come in un articolo. Le righe aggiunte sono copie: si tolgono quando il documento cambia
+const riprendi = (testo) => {
+    const base = testo.getBoundingClientRect(), scala = base.width / (A4.w - 2 * A4.m), dove = (r) => Math.floor((r.getBoundingClientRect().left - base.left) / scala / PASSO + 0.01), copie = [];
+    testo.querySelectorAll('.un-a4-tab:not(.is-corta) table').forEach((t) => {
+        const righe = [...t.tBodies[0].rows]; let prima = dove(t.tHead.rows[0]), da = 0;
+        for (;;) {
+            let a = da, b = righe.length; while (a < b) { const m = (a + b) >> 1; if (dove(righe[m]) > prima) b = m; else a = m + 1; } // la prima riga sulla pagina dopo
+            if (a >= righe.length) break;
+            const c = t.tHead.rows[0].cloneNode(true); c.className = 'is-ripresa'; c.setAttribute('aria-hidden', 'true'); prima = dove(righe[a]); righe[a].before(c); copie.push(c); da = a + 1;
+        }
+    });
+    return copie;
+};
 // rif = dove trovare testo e intestazione per il PDF
 const Foglio = ({ blocchi, studio, pagina, onPagine, pagine, rif, onAfferra, leggi }) => {
     const spazio = useRef(null), testo = useRef(null), su = useRef(null), piano = useRef(null), [vista, setVista] = useState([0, 0]), [lente, setLente] = useState(null), chiudi = useCallback(() => setLente(null), []);
@@ -56,7 +70,7 @@ const Foglio = ({ blocchi, studio, pagina, onPagine, pagine, rif, onAfferra, leg
     const w = 2 * PASSO, scala = Math.min((vista[0] - 2) / w, (vista[1] - 2) / A4.h), pronta = scala > 0, sotto = { left: (vista[0] - w * scala) / 2, top: 1, w: w * scala, h: A4.h * scala, scala };
     const ingrandisci = (e) => { const r = piano.current.getBoundingClientRect(); setLente(doveSta(sotto, e.clientX - r.left, e.clientY - r.top)); };
     useLayoutEffect(() => { rif.current = { testo: testo.current, su: su.current, piano: piano.current }; });
-    useLayoutEffect(() => { if (pronta) onPagine(Math.max(1, Math.round((testo.current.scrollWidth + 2 * A4.m) / PASSO))); }, [blocchi, pronta]); // eslint-disable-line react-hooks/exhaustive-deps
+    useLayoutEffect(() => { if (!pronta) return undefined; const copie = riprendi(testo.current); onPagine(Math.max(1, Math.round((testo.current.scrollWidth + 2 * A4.m) / PASSO))); return () => copie.forEach((c) => c.remove()); }, [blocchi, pronta]); // eslint-disable-line react-hooks/exhaustive-deps
     return (
         <div className="un-a4-v" ref={spazio} role="document" aria-label="Anteprima">
             <div className="un-a4-f" onPointerDown={onAfferra} onDoubleClick={ingrandisci} style={{ width: w * scala, height: A4.h * scala }}><div ref={piano} style={{ width: w, transform: `scale(${scala})` }}>
@@ -76,7 +90,9 @@ const CopiaCitazione = () => {
 
 // Il documento dello studio: due pagine al centro, da sfogliare, e i due file da scaricare. Si apre dal menù, in basso
 export const Risultati = ({ studio, vero, onVai }) => {
-    const blocchi = useMemo(() => documento(studio, vero), [studio, vero]), rif = useRef({}), giro = useRef(null), [scelta, setPagina] = useState(0), [pagine, setPagine] = useState(1), [lavoro, setLavoro] = useState(['', '']), [male, setMale] = useState(false);
+    const blocchi = useMemo(() => documento(studio, vero), [studio, vero]), rif = useRef({}), giro = useRef(null), [scelta, setPagina] = useState(0), [pagine, setPagine] = useState(1), [lavoro, setLavoro] = useState(['', '']), [male, setMale] = useState(false), [trova, setTrova] = useState(''), numero = useRef(null);
+    // Cmd+F o Ctrl+F: la ricerca del browser non sa sfogliare le pagine
+    useEffect(() => { const f = (e) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && numero.current) { e.preventDefault(); setTrova('cerca'); } }; document.addEventListener('keydown', f); return () => document.removeEventListener('keydown', f); }, []);
     if (!blocchi.length) return <Pagina titolo="Risultati"><div className="un-attesa is-pagina"><h2>Dati non ancora disponibili</h2><p style={{ maxWidth: '46ch' }}>Qui compaiono Materiali e metodi e Risultati, con tutte le figure e le tabelle, da scaricare in Word o in PDF.</p><Tasto onClick={() => onVai('raccolta')}>Vai alla raccolta</Tasto></div></Pagina>;
     const pari = (p) => p - (p % 2), pagina = pari(Math.min(scelta, pagine - 1)), foglio = () => ({ ...rif.current, piede: PIEDE, pagine, misure: A4 });
     const vai = async (p) => {
@@ -92,7 +108,10 @@ export const Risultati = ({ studio, vero, onVai }) => {
         <div className="un-documento">
             <header>
                 <h1>Risultati</h1>{studio.coperto && <span className="un-muto">Bracci in cieco</span>}
-                {male && <span className="un-male">File non creato, riprovare.</span>}<div className="un-vista"><Pagine pagina={pagina / 2} pagine={Math.ceil(pagine / 2)} testo={`${pagina + 1 < pagine ? `${pagina + 1}-${pagina + 2}` : pagina + 1} / ${pagine}`} onPagina={(p) => vai(p * 2)} /></div>
+                {male && <span className="un-male">File non creato, riprovare.</span>}<div className="un-vista">
+                    <Pagine pagina={pagina / 2} pagine={Math.ceil(pagine / 2)} onPagina={(p) => vai(p * 2)} centro={<button ref={numero} type="button" className="un-numero" aria-expanded={!!trova} aria-label={`Pagina ${pagina + 1} di ${pagine}: vai a una pagina o cerca nel testo`} onClick={() => setTrova(trova ? '' : 'numero')}>{pagina + 1 < pagine ? `${pagina + 1}-${pagina + 2}` : pagina + 1} / {pagine}<i className="ph ph-magnifying-glass" aria-hidden="true" /></button>} />
+                    {trova && <Cerca {...{ blocchi, pagina, pagine }} inizio={trova} passo={PASSO} tasto={numero} leggi={() => rif.current} onVai={vai} onPagina={(p) => { giro.current?.fine?.(); giro.current = null; setPagina(pari(p)); }} onChiudi={() => { setTrova(''); numero.current?.focus({ preventScroll: true }); }} />}
+                </div>
                 {file('word', 'Scarica in Word', scaricaWord)}{file('pdf', 'Scarica in PDF', pdf)}
             </header>
             <div className="un-documento-c"><Foglio {...{ blocchi, studio, pagina, pagine, rif }} onAfferra={(e) => afferra(e, { piano: rif.current.piano, pagina, pagine, foglio: foglio(), giro, vaiA: (n) => flushSync(() => setPagina(n)) })} onPagine={setPagine} leggi={foglio} /></div>

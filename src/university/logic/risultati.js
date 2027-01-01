@@ -8,7 +8,7 @@ import { loess } from '../../research/logic/stats/loess.js';
 import { linearRegression } from '../../research/logic/stats/regression.js';
 import { pearson, shapiroWilk, spearman } from '../../research/logic/stats/tests.js';
 import { conUnita, disegnoDi } from './catalogo.js';
-import { conPotenza } from './campione.js';
+import { calcolo, conPotenza } from './campione.js';
 import { coppiaP } from './categorie.js';
 import { conBraccio, datiStudio, DELTA, risultato, tabella1, testoP } from './dati.js';
 import { numera } from './fonti.js';
@@ -24,6 +24,7 @@ const conP = (p) => (/^</.test(testoP(p)) ? `p ${testoP(p)}` : `p = ${testoP(p)}
 const ic = (x, d = 2) => (x ? `${fmt(x[0], d)}; ${fmt(x[1], d)}` : '-');
 const decDi = (v) => Math.max(1, v.dec ?? 1);
 const FIRMA = `Tabella creata con URBIOS ${CITAZIONE.nelTesto}.`;
+const A_LARGO = 605; // larghezza del testo sul foglio, in pixel
 const MAX_CORR = 9; // come la matrice nella pagina Analisi
 
 const testoFlusso = (studio) => {
@@ -69,7 +70,7 @@ const aGruppi = (l) => { const righe = [], rientri = []; l.filter(([, x]) => x.l
 const bracciDi = (studio, ds) => { const l = studio.gruppi.filter((g) => ds.vars.some((v) => v.key === 'gruppo') && ds.rows.some((r) => r.gruppo === g.nome)); return l.length > 1 ? l.map((g) => ({ nome: g.nome, di: (r) => r.gruppo === g.nome })) : [{ nome: '', di: () => true }]; };
 const descrittive = (studio, vars, per) => aGruppi(vars.map((v) => [conUnita(v), per.flatMap(({ t, ds, bracci }) => bracci.flatMap((b) => {
     const s = describe(ds.rows.filter(b.di).map((r) => r[v.key])), d = decDi(v), nome = [studio.tempi.length > 1 && t.nome, b.nome].filter(Boolean).join(', ') || 'Campione';
-    return s.n ? [[nome, String(s.n), `${fmt(s.mean, d)} ± ${fmt(s.sd, d)}`, s.n > 1 ? ic(s.ci95, d) : '-', `${fmt(s.median, d)} [${fmt(s.q1, d)}; ${fmt(s.q3, d)}]`, `${fmt(s.min, d)}; ${fmt(s.max, d)}`]] : [];
+    return s.n ? [[nome, String(s.n), s.n > 1 ? `${fmt(s.mean, d)} ± ${fmt(s.sd, d)}` : fmt(s.mean, d), s.n > 1 ? ic(s.ci95, d) : '-', `${fmt(s.median, d)} [${fmt(s.q1, d)}; ${fmt(s.q3, d)}]`, `${fmt(s.min, d)}; ${fmt(s.max, d)}`]] : [];
 }))]));
 
 // ---------------- risultati ----------------
@@ -82,19 +83,24 @@ const risultati = (studio, prima = 0) => {
     const b = []; let figure = prima, tabelle = 0, sezione = '';
     const h = (x) => { sezione = x; b.push({ tipo: 'titolo', testo: x }); }, t = (...x) => x.filter(Boolean).forEach((testo) => b.push({ tipo: 'testo', testo, sezione }));
     const fig = (nome, che, dati = {}) => { b.push({ tipo: 'figura', n: ++figure, nome, che, dati }); return figure; };
-    const tab = (titolo, testa, { righe, rientri = [] }, nota = '', parole = false) => { if (righe.length) b.push({ tipo: 'tabella', n: ++tabelle, titolo, testa, righe: parole ? righe : righe.map((r) => r.map((x, j) => (j && x.length < 19 ? x.replace(/ /g, '\u00a0') : x))), rientri, parole, nota: [nota, FIRMA].filter(Boolean).join(' ') }); return tabelle; };
+    const tab = (titolo, testa, { righe, rientri = [] }, nota = '', parole = false) => { const unito = testa.reduce((a, _, j) => a + (j ? 10 + 6.2 * Math.max(...righe.map((r) => r[j].length)) : 130), 0) < A_LARGO ? 24 : 19; /* una cella non va a capo, se la tabella ci sta: «[124,0; 139,0]» si spezzava dentro la parentesi */ if (righe.length) b.push({ tipo: 'tabella', n: ++tabelle, titolo, testa, righe: parole ? righe : righe.map((r) => r.map((x, j) => (j && x.length < unito ? x.replace(/ /g, '\u00a0') : x))), rientri, parole, nota: [nota, FIRMA].filter(Boolean).join(' ') }); return tabelle; };
     const piu = studio.tempi.length > 1, cross = inPeriodi(studio), d = disegnoDi(studio), fattore = d.tipo === 'Sperimentale' ? 'braccio' : 'gruppo', cluster = conCluster(studio);
     const visite = studio.tempi.map((x) => { const ds = datiStudio(studio, x.id); return { t: x, ds, bracci: bracciDi(studio, ds) }; }), bracci = visite[0].bracci, conBracci = bracci.length > 1;
     const memo = new Map(), ris = (v) => memo.get(v.key) || memo.set(v.key, risultato(studio, v.key)).get(v.key), primo = variabile(studio, studio.primario), secondi = (studio.secondari || []).map((k) => variabile(studio, k)).filter((v) => v && v.key !== studio.primario), scelti = [primo, ...secondi].filter(Boolean);
     const altre = outcomeDi(studio).filter((v) => !scelti.some((x) => x.key === v.key) && visite.some(({ ds }) => ds.vars.some((x) => x.key === v.key)));
 
-    h('Flusso dei partecipanti'); t(testoFlusso(studio)); fig(`Diagramma di flusso ${d.linea}`, 'flusso');
+    // il numero previsto nei metodi, quello raggiunto e quello su cui c'è il risultato: chi legge non deve ricavarselo
+    const raccordo = () => {
+        const f = flusso(studio), presi = f.arruolati - (d.caso ? f.senzaBraccio : 0), previsti = Number(studio.target) || calcolo(studio).r?.totale, fine = visite.at(-1), ha = (r) => (primo.type === 'num' ? Number.isFinite(r[primo.key]) : !!String(r[primo.key] ?? '').trim()), con = primo ? fine.ds.rows.filter(ha) : [], per = fine.bracci.length > 1 ? ` (${fine.bracci.map((g) => `${g.nome}, n = ${con.filter(g.di).length}`).join('; ')})` : '';
+        return [previsti && `Il campione previsto era di ${una(previsti, 'partecipante', 'partecipanti')}: ${presi >= previsti ? 'la numerosità prevista è stata raggiunta' : `ne ${presi === 1 ? 'è stato' : 'sono stati'} ${d.caso ? (presi === 1 ? 'randomizzato' : 'randomizzati') : presi === 1 ? 'arruolato' : 'arruolati'} ${presi} (${fmt((presi / previsti) * 100, 0)}%) e la numerosità prevista non è stata raggiunta`}.`, primo && con.length && `Il dato dell’outcome primario${piu ? ` a ${fine.t.nome}` : ''} era disponibile per ${una(con.length, 'partecipante', 'partecipanti')}${per}.`].filter(Boolean).join(' ');
+    };
+    h('Flusso dei partecipanti'); t(testoFlusso(studio), raccordo()); fig(`Diagramma di flusso ${d.linea}`, 'flusso');
     const linee = percorsi(studio); if (linee) fig('Percorso dei partecipanti', 'percorsi', linee);
 
     h('Caratteristiche del campione');
     const t1 = tabella1(base), eta = clean(base.rows.map((r) => r.eta)), donne = base.rows.filter((r) => r.sesso === 'F').length, sessi = base.rows.filter((r) => r.sesso).length, chi = bracciDi(intero, base);
     t(`Il campione analizzato era costituito da ${una(base.rows.length, 'partecipante', 'partecipanti')}${eta.length ? `, di età compresa tra ${fmt(Math.min(...eta), 0)} e ${fmt(Math.max(...eta), 0)} anni (media ${fmt(describe(eta).mean, 1)}${eta.length > 1 ? ` ± ${fmt(describe(eta).sd, 1)}` : ''})`.replace(/di età compresa tra (\d+) e \1 anni \(.*\)$/, 'di $1 anni') : ''}${sessi ? `, ${donne} di sesso femminile (${fmt((donne / sessi) * 100, 0)}%)` : ''}. Le caratteristiche${piu ? ' basali' : ''} sono riportate nella Tabella ${tabelle + 1}.`);
-    tab(`Caratteristiche${piu ? ' basali' : ''} del campione`, ['Variabile', ...t1.colonne.map((x) => x.replace(/ ?\(n = (\d+)\)$/, ' (n\u00a0=\u00a0$1)')), ...(t1.conP ? ['p'] : [])], { righe: t1.righe.map((r) => [r.nome, ...r.celle, ...(t1.conP ? [r.p] : [])]), rientri: t1.righe.map((r) => !!r.rientro) }, 'Media ± deviazione standard, mediana [primo quartile; terzo quartile] o numero (percentuale).');
+    tab(`Caratteristiche${piu ? ' basali' : ''} del campione`, ['Variabile', ...t1.colonne.map((x) => x.replace(/ ?\(n = (\d+)\)$/, ' (n\u00a0=\u00a0$1)')), ...(t1.conP ? ['p'] : [])], { righe: t1.righe.map((r) => [r.rientro || !(r.n < base.rows.length) ? r.nome : `${r.nome}, n = ${r.n}`, ...r.celle, ...(t1.conP ? [r.p] : [])]), rientri: t1.righe.map((r) => !!r.rientro) }, `Media ± deviazione standard, mediana [primo quartile; terzo quartile] o numero (percentuale).${t1.righe.some((r) => !r.rientro && r.n < base.rows.length) ? ' Accanto alla variabile, n: partecipanti con il dato, se non tutti.' : ''}`);
     if (new Set(eta).size > 1) { if (chi.length > 1) fig(`Età per ${fattore}`, 'box', { groups: chi.map((g) => ({ name: g.nome, values: base.rows.filter(g.di).map((r) => r.eta) })), titolo: 'Età (anni)', fattore }); else fig('Distribuzione dell’età', 'istogramma', { values: eta, titolo: 'Età (anni)', nome: 'Distribuzione dell’età' }); }
     if (sessi) { const conta = (g, s) => base.rows.filter((r) => g.di(r) && r.sesso === s).length; if (chi.length > 1) fig(`Sesso per ${fattore}`, 'barre', { nome: `Sesso per ${fattore}`, righe: chi.map((g) => ({ nome: g.nome, parti: ['F', 'M'].map((s) => conta(g, s)) })), serie: ['Femmine', 'Maschi'] }); else fig('Distribuzione per sesso', 'barre', { nome: 'Distribuzione per sesso', righe: [['Femmine', 'F'], ['Maschi', 'M']].map(([nome, s]) => ({ nome, parti: [conta(chi[0], s)] })) }); }
 

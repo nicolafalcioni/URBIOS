@@ -1,6 +1,6 @@
 // Regressione lineare (semplice e multipla) con minimi quadrati ordinari. Funzione pura.
 import { fSf, tInv, tTwoTailed } from './distributions.js';
-import { mean } from './descriptive.js';
+import { costanti, mean } from './descriptive.js';
 
 // inversa di matrice quadrata (Gauss-Jordan con pivot parziale); null se singolare
 export const invert = (M) => {
@@ -52,6 +52,9 @@ export const linearRegression = (y, X) => {
     const resid = Y.map((v, i) => v - fitted[i]);
     const ssr = resid.reduce((t, e) => t + e * e, 0);
     const sst = Y.reduce((t, v) => t + (v - my) ** 2, 0);
+    // adattamento perfetto: senza residui errori standard e p non esistono, e dai decimali uscirebbe «p < 0,001»
+    if (costanti(Math.sqrt(sst / n), Y)) return { test: 'Regressione lineare', error: 'La variabile dipendente ha lo stesso valore in tutto il campione: modello non stimabile.' };
+    if (ssr <= 1e-16 * sst) return { test: 'Regressione lineare', error: 'Varianza residua nulla: la variabile dipendente è determinata del tutto dai predittori.' };
     const dfRes = n - p;
     const sigma2 = ssr / dfRes;
     const tq = tInv(0.975, dfRes);

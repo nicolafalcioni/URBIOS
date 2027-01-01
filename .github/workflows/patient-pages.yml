@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        gruppo: [conti, connect, sync]
+        gruppo: [conti, connect, sync, university]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

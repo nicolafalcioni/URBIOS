@@ -176,6 +176,7 @@ export const useRighe = (altezza, min = 4) => {
     }, [altezza, min]);
     return [ref, n];
 };
-export const Pagine = ({ pagina, pagine, onPagina, testo }) => (pagine > 1 ? <div className="un-pagine"><Tondo icon="ph-caret-left" nome="Pagina prima" disabled={pagina === 0} onClick={() => onPagina(pagina - 1)} /><span>{testo || `${pagina + 1} / ${pagine}`}</span><Tondo icon="ph-caret-right" nome="Pagina dopo" disabled={pagina >= pagine - 1} onClick={() => onPagina(pagina + 1)} /></div> : null);
+// `centro` prende il posto del numero, dove il numero si può toccare
+export const Pagine = ({ pagina, pagine, onPagina, testo, centro }) => (pagine > 1 ? <div className="un-pagine"><Tondo icon="ph-caret-left" nome="Pagina prima" disabled={pagina === 0} onClick={() => onPagina(pagina - 1)} />{centro || <span>{testo || `${pagina + 1} / ${pagine}`}</span>}<Tondo icon="ph-caret-right" nome="Pagina dopo" disabled={pagina >= pagine - 1} onClick={() => onPagina(pagina + 1)} /></div> : null);
 // Una pagina: titolo (con il ritorno, se è una pagina interna), a destra pochi comandi
 export const Pagina = ({ titolo, lato, onIndietro, comandi, children }) => <><header className="un-testa">{onIndietro && <Tondo icon="ph-arrow-left" nome="Indietro" onClick={onIndietro} />}<h1>{titolo}</h1>{lato && <span className="un-muto">{lato}</span>}<div className="un-azioni">{comandi}</div></header><div className="un-pag">{children}</div></>;

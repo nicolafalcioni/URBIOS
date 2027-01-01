@@ -35,6 +35,14 @@ check('Welch t', tw.stat.value, -5.573206);
 check('Welch df', tw.df, 17.818843);
 check('Welch p', tw.p, 2.8346418e-5, 1e-2);
 
+// valori ripetuti: wilcox.test in R 4.6 è esatto anche qui
+const r1 = [3, 4, 4, 5, 2, 3], r2 = [5, 4, 6, 6, 5, 7];
+check('Mann-Whitney p, ripetuti', mannWhitney(r1, r2).p, 0.021645022);
+check('Wilcoxon p, ripetuti', wilcoxonSigned(r1, r2).p, 0.062500000);
+check('Spearman p esatto', spearman([1, 2, 3, 4, 5, 6], [2, 1, 4, 3, 6, 5]).p, 0.058333333);
+// dati che non variano: niente p
+check('costanti senza p', Number([tTestIndependent([5, 5, 5], [6, 6, 6]).p, tTestPaired([70.1, 60.2, 80.3], [70.8, 60.9, 81]).p, anovaOneWay([{ name: 'a', values: [1, 1] }, { name: 'b', values: [2, 2] }]).p].every(Number.isNaN)), 1);
+
 // t.test(b, a, paired=TRUE)
 const tp = tTestPaired(a, b);
 check('paired t', tp.stat.value, 6.1141221); // differenza = dopo - prima

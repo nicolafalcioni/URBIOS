@@ -2,7 +2,7 @@
 // di statistica (già verificati con R) funzionano senza modifiche ai conti.
 import { toNum } from '../../dataExchange/util.js';
 import { compareGroups, comparePaired, fmt, fmtP, sentence } from '../../research/logic/report.js';
-import { clean, describe, frequencies, variance } from '../../research/logic/stats/descriptive.js';
+import { clean, describe, frequencies, scarto, variance } from '../../research/logic/stats/descriptive.js';
 import { fSf } from '../../research/logic/stats/distributions.js';
 import { linearRegression } from '../../research/logic/stats/regression.js';
 import { chiSquare, crosstab, mannWhitney, shapiroWilk, tTestIndependent } from '../../research/logic/stats/tests.js';
@@ -35,9 +35,11 @@ const calcolaMisure = (studio, s, tempo) => {
 export const presente = (x) => (typeof x === 'number' ? Number.isFinite(x) : x !== '' && x !== undefined && x !== null);
 
 // correzione di Holm (1979) per confronti multipli. voci: [{ r: { p } }] → le stesse con p corretto
+// Un risultato si riporta solo se è intero: p tra 0 e 1, statistica e intervallo calcolabili. Tutto ciò che si mostra passa di qui
+export const sano = (t) => !!t && !t.error && t.p >= 0 && t.p <= 1 && (!t.stat || Number.isFinite(t.stat.value)) && (!t.ci || t.ci.every(Number.isFinite));
 export const holm = (voci) => { let max = 0; const p = new Map([...voci].sort((a, b) => a.r.p - b.r.p).map((v, i, l) => { max = Math.max(max, Math.min(1, (l.length - i) * v.r.p)); return [v, max]; })); return voci.map((v) => ({ ...v, p: p.get(v) })); };
 // confronti a coppie dopo ANOVA o Kruskal-Wallis, con p corretto: [{ a, b (posizioni), nome, r, p }]
-export const postHoc = (gruppi, parametric) => (gruppi.length < 3 ? [] : holm(gruppi.flatMap((x, a) => gruppi.slice(a + 1).map((y, k) => ({ a, b: a + 1 + k, nome: `${x.name} - ${y.name}`, r: parametric ? tTestIndependent(x.values, y.values) : mannWhitney(x.values, y.values) }))).filter((c) => !c.r.error)));
+export const postHoc = (gruppi, parametric) => (gruppi.length < 3 ? [] : holm(gruppi.flatMap((x, a) => gruppi.slice(a + 1).map((y, k) => ({ a, b: a + 1 + k, nome: `${x.name} - ${y.name}`, r: parametric ? tTestIndependent(x.values, y.values) : mannWhitney(x.values, y.values) }))).filter((c) => sano(c.r))));
 const nomiCoppia = (studio) => (inPeriodi(studio) ? ['Trattamento A', 'Trattamento B'] : [studio.tempi[0].nome, studio.tempi[studio.tempi.length - 1].nome]);
 // quando = id di un tempo, oppure DELTA (ultima misurazione meno la prima, solo numeri)
 // randomizzazione iniziata: chi non ha ancora un braccio non fa parte del campione descritto
@@ -50,7 +52,7 @@ export const datiStudio = (studio, quando) => {
     const elenco = variabiliDi(studio).filter((v) => !delta || (v.type === 'num' && !basali.has(v.key)));
     const rows = soggetti.map((s) => {
         const a = misure(studio, s, delta ? primo : quando), b = delta && misure(studio, s, ultimo);
-        const valori = delta ? Object.fromEntries(elenco.map((v) => [v.key, b[v.key] - a[v.key]])) : a;
+        const valori = delta ? Object.fromEntries(elenco.map((v) => [v.key, scarto(a[v.key], b[v.key])])) : a;
         return { _code: s.codice, _pid: s.id, _date: '', ...fisse(studio, s), ...valori };
     });
     const vars = [...fisseDi(studio), ...elenco.map((v) => (delta ? { ...v, label: `Variazione ${v.label}` } : v))]
@@ -84,7 +86,7 @@ export const tabella1 = (ds) => {
         if (v.type === 'num') {
             const cf = gruppi.length > 1 ? compareGroups(gruppi.map((g) => ({ name: g, values: di(v.key, g) }))) : null;
             const media = cf && !cf.error ? cf.parametric : normale(di(v.key));
-            const cella = (xs) => { const d = describe(xs); return !d.n ? '' : media ? `${fmt(d.mean, v.dec)} ± ${fmt(d.sd, v.dec)}` : `${fmt(d.median, v.dec)} [${fmt(d.q1, v.dec)}; ${fmt(d.q3, v.dec)}]`; };
+            const dec = Math.max(1, v.dec ?? 1), cella = (xs) => { const d = describe(xs); return !d.n ? '' : media ? `${fmt(d.mean, dec)}${d.n > 1 ? ` ± ${fmt(d.sd, dec)}` : ''}` : `${fmt(d.median, dec)} [${fmt(d.q1, dec)}; ${fmt(d.q3, dec)}]`; }; // un decimale almeno, come nelle altre tabelle: «6 ± 2» su una scala 0-10 dice poco
             const ok = cf && !cf.error && !cf.main.error;
             righe.push({ nome: v.label, n: v.n, celle: [cella(di(v.key)), ...gruppi.map((g) => cella(di(v.key, g)))], p: ok ? testoP(cf.main.p) : '', test: ok ? cf.main.test : '' });
             return;
@@ -113,7 +115,7 @@ const coppieCluster = (ds, key) => {
 // È lo stesso risultato del modello lineare con soggetto, periodo e trattamento. Se le differenze non sono normali: Mann-Whitney tra le sequenze (Koch 1972).
 export const crossover22 = (tutte, force = 'auto') => {
     const con = tutte.seq.map((q, i) => (q ? i : -1)).filter((i) => i >= 0), c = { pre: con.map((i) => tutte.pre[i]), post: con.map((i) => tutte.post[i]), seq: con.map((i) => tutte.seq[i]) };
-    const di = (q) => c.pre.flatMap((a, i) => (c.seq[i] === q ? [c.post[i] - a] : [])), ab = di('AB'), ba = di('BA'), opposti = ba.map((x) => -x);
+    const di = (q) => c.pre.flatMap((a, i) => (c.seq[i] === q ? [scarto(a, c.post[i])] : [])), ab = di('AB'), ba = di('BA'), opposti = ba.map((x) => -x);
     if (ab.length < 2 || ba.length < 2) return null;
     const meta = (t) => ({ stat: t.stat, df: t.df, p: t.p, diff: t.diff / 2, ci: t.ci.map((x) => x / 2) }), opz = { welch: false };
     const tau = meta(tTestIndependent(ab, opposti, opz)), sp = Math.sqrt(((ab.length - 1) * variance(ab) + (ba.length - 1) * variance(ba)) / (ab.length + ba.length - 2));
@@ -125,7 +127,7 @@ export const crossover22 = (tutte, force = 'auto') => {
 };
 // Il risultato dell'outcome, scelto dal disegno: con i bracci e più visite si confrontano le variazioni, nella stessa persona le due visite.
 // → { modo, titolo, gruppi, res, coppie, frase } oppure { modo:'descrittivo', d } o { manca }
-const frasePeriodo = (p, va) => { const dec = Math.max(1, va.dec ?? 1); return `Effetto periodo (periodo 2 - periodo 1): ${fmt(p.diff, dec)}${va.unit ? ` ${va.unit}` : ''}, IC 95% [${fmt(p.ci[0], dec)}; ${fmt(p.ci[1], dec)}], p ${/^</.test(testoP(p.p)) ? '' : '= '}${testoP(p.p)}.`; };
+const frasePeriodo = (p, va) => { if (!sano(p)) return 'Effetto periodo (periodo 2 - periodo 1) non stimabile: varianza nulla.'; const dec = Math.max(1, va.dec ?? 1); return `Effetto periodo (periodo 2 - periodo 1): ${fmt(p.diff, dec)}${va.unit ? ` ${va.unit}` : ''}, IC 95% [${fmt(p.ci[0], dec)}; ${fmt(p.ci[1], dec)}], p ${/^</.test(testoP(p.p)) ? '' : '= '}${testoP(p.p)}.`; };
 const conZero = (t) => t.replace(/([<=]) ,(\d)/g, '$1 0,$2'); // «p = ,003» → «p = 0,003», come nelle tabelle
 // Nello studio a cluster l'unità di analisi è il cluster: una media per ciascuno, poi il confronto usuale
 const mediePer = (rows, key) => {
@@ -163,6 +165,12 @@ export const ancova = (studio, key) => {
 };
 // l'outcome primario usa il test dichiarato nel protocollo (piano.js); gli altri la selezione automatica
 export const risultato = (studio, key) => {
+    const r = calcolaRisultato(studio, key), buono = (t) => (sano(t) ? t : null);
+    if (!r.res) return r;
+    if (!sano(r.res.main)) return { manca: `${studio.tempi.length > 1 ? 'La variazione è uguale in tutti i partecipanti' : 'Il valore è uguale in tutti i partecipanti di ogni gruppo'}: varianza nulla, test non applicabile.` };
+    return { ...r, res: { ...r.res, alt: buono(r.res.alt) }, ...('aggiustata' in r ? { aggiustata: buono(r.aggiustata) } : {}), ...(r.misto ? { misto: sano(r.misto.main) && r.misto.perVisita.every((v) => sano(v.r)) ? r.misto : null } : {}) };
+};
+const calcolaRisultato = (studio, key) => {
     const force = key === studio.primario ? testUsato(studio) : 'auto';
     const va = variabile(studio, key);
     if (!va) return { manca: 'Outcome non definito.' };

@@ -11,6 +11,10 @@ export const variance = (xs) => {
     const m = mean(xs);
     return xs.reduce((a, x) => a + (x - m) ** 2, 0) / (n - 1);
 };
+// Differenza b - a senza la coda dei decimali del computer: 70,3 - 70,1 fa 0,20000000000000284, e due variazioni uguali sembrerebbero diverse
+export const scarto = (a, b) => { const m = Math.max(Math.abs(a), Math.abs(b)); return m > 0 && Number.isFinite(m) ? Number((b - a).toFixed(Math.min(100, Math.max(0, 11 - Math.ceil(Math.log10(m)))))) : b - a; };
+// Dati che non variano: la deviazione standard è zero, o solo rumore di arrotondamento. Statistica e p non esistono (anche R si ferma: «data are essentially constant»)
+export const costanti = (ds, xs) => !(ds > 1e-10 * xs.reduce((m, x) => Math.max(m, Math.abs(x)), 0));
 export const sd = (xs) => Math.sqrt(variance(xs));
 
 // quantile "tipo 7" (default di R ed Excel)
@@ -82,12 +86,13 @@ export const frequencies = (raw) => {
 
 // ranghi medi (gestisce i pari merito); restituisce anche la correzione per i ties
 export const rank = (xs) => {
+    const pari = (a, b) => Math.abs(a - b) <= 1e-12 * Math.max(Math.abs(a), Math.abs(b));
     const idx = xs.map((x, i) => [x, i]).sort((a, b) => a[0] - b[0]);
     const r = new Array(xs.length);
     let tieSum = 0;
     for (let i = 0; i < idx.length; ) {
         let j = i;
-        while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+        while (j + 1 < idx.length && pari(idx[j + 1][0], idx[i][0])) j++;
         const avg = (i + j) / 2 + 1;
         for (let k = i; k <= j; k++) r[idx[k][1]] = avg;
         const t = j - i + 1;
