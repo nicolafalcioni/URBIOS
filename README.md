@@ -42,6 +42,19 @@ Entrambe funzionano nel browser, senza account e senza un server applicativo. Do
 | Allenamento | Schede settimanali, gruppi muscolari, 680 movimenti in 3D |
 | Studio | Agenda, documenti, fatture, report e grafici in formato A4 |
 
+### URBIOS × University
+
+Programma per studi sperimentali e osservazionali, disponibile su computer.
+
+| Area | Contenuto |
+|---|---|
+| Protocollo | Quesito PICO, disegno dello studio, criteri di eleggibilità, outcome, calendario delle rilevazioni, piano di analisi |
+| Numerosità campionaria | Medie, proporzioni, misure ripetute, correlazione, prevalenza, randomizzazione a cluster |
+| Randomizzazione | Semplice, a blocchi permutati, stratificata, a cluster, per minimizzazione. Il seme registrato permette di rigenerare la sequenza |
+| Raccolta | Scheda raccolta dati, questionari su carta o con Google Moduli, importazione da Excel e CSV, audit trail |
+| Analisi | Test t di Welch, ANOVA, ANCOVA, modello misto per misure ripetute, test per ranghi, χ² e Fisher, correlazione e regressione |
+| Risultati | Materiali e metodi, risultati, tabelle e figure in Word e PDF; dataset in Excel e CSV |
+
 ### App paziente
 
 | Area | Contenuto |
@@ -1352,6 +1365,22 @@ Le prove di Rotta e della statistica si lanciano a mano, con il comando scritto 
 
 Le prove automatiche su calcoli, unione dei dati e resistenza alle interruzioni sono eseguite a ogni pubblicazione; quali calcoli hanno una prova dedicata è indicato in [Dove si trovano nel codice](#dove-si-trovano-nel-codice). Le prove di carico e di chiusura forzata sono state svolte su Mac con Node.js e Chrome.
 
+### Confronto con R
+
+I calcoli statistici sono confrontati con R 4.6 su dati casuali, con `npm run test:r` e su GitHub a ogni modifica dei calcoli ([`confronto-r.yml`](.github/workflows/confronto-r.yml)).
+
+| Calcolo | Casi | Riferimento in R |
+|---|---|---|
+| Test t, ANOVA, test per ranghi, χ², Fisher, correlazioni, regressione | 900 campioni | `t.test`, `oneway.test`, `wilcox.test`, `kruskal.test`, `chisq.test`, `fisher.test`, `cor.test`, `lm` |
+| ANCOVA, due e tre bracci | 120 studi | `lm`, `anova` |
+| Modello misto per misure ripetute (REML) | 120 studi, in parte con dati mancanti | `nlme::gls`; correzione di Kenward-Roger riscritta in R con le matrici intere |
+| Crossover 2×2 | 150 studi | `lm` |
+| Odds ratio, rischio relativo, intervallo di Wilson | 150 tabelle | `glm`, `prop.test` |
+| Correzione di Holm | 150 serie di p | `p.adjust` |
+| Numerosità campionaria | 300 disegni | Potenza esatta con t e F non centrali, `power.prop.test` |
+
+La tolleranza relativa è 2 · 10⁻⁴ per i test di base (2 · 10⁻³ in più per Shapiro-Wilk), 10⁻³ per il modello misto, 10⁻⁵ o meno per gli altri calcoli. La numerosità usa formule approssimate: la potenza esatta ottenuta può scendere di meno di un punto percentuale sotto quella richiesta. Numerosità a cluster, per correlazione e per prevalenza sono verificate con valori di riferimento, non con questo confronto.
+
 ### Conservazione dei dati
 
 Siano $C$ i dati già salvati ed $E$ la modifica in corso. Se il salvataggio si interrompe in un punto qualsiasi, l'archivio riaperto $D$ deve soddisfare:
@@ -1525,6 +1554,8 @@ Nel programma, dall'inserimento della password alla schermata dei pazienti, serv
 | Dati nell'app paziente | Cifrati sul dispositivo con AES-256-GCM |
 | Diario inviato al professionista | Cifrato con X-Wing (X25519 e ML-KEM-768) e AES-256-GCM |
 
+In URBIOS × University ogni partecipante è identificato da un codice. Finché esiste un elenco che collega i codici alle persone, i dati sono pseudonimizzati e restano dati personali ai sensi del GDPR. I questionari con Google Moduli, se usati, raccolgono le risposte sui server di Google; quelli su carta no.
+
 L'app paziente contatta un solo servizio esterno, Open Food Facts, quando si cerca un prodotto dal codice a barre. Viene trasmesso soltanto il codice.
 
 ## Sviluppo
@@ -1548,6 +1579,8 @@ La voce «Guardo la demo» nella schermata iniziale carica un archivio con dati 
 | `npm run build:patient` | Build dell'app paziente |
 | `npm run test:conti` | Test dei calcoli |
 | `npm run test:connect` | Test di crittografia, scambio dei piani e app paziente |
+| `npm run test:university` | Test del programma University |
+| `npm run test:r` | Confronto dei calcoli statistici con R (richiede R con `jsonlite` e `nlme`) |
 | `npm run test:sync` | Test di cifratura e sincronizzazione dell'archivio |
 
 La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilascio su GitHub Pages.
@@ -1567,7 +1600,7 @@ La pubblicazione è automatica: ogni commit su `main` avvia la build e il rilasc
 
 ## Stato del progetto
 
-Versione 1.0.29, in sviluppo attivo.
+Versione 1.0.30, in sviluppo attivo.
 
 ## Avvertenza
 

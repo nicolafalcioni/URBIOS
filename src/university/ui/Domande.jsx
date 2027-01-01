@@ -274,6 +274,6 @@ export const Criteri = ({ studio, metti }) => <div className="un-voci is-criteri
 export const Etica = ({ studio, metti }) => (
     <>
         <div className="un-spunte">{CONTROLLI.map(([id, label]) => <Spunta key={id} on={!!studio.controlli?.[id]} label={label} onClick={() => metti('controlli')({ ...studio.controlli, [id]: !studio.controlli?.[id] })} />)}</div>
-        <Piu nome="Consenso informato" breve={studio.consenso === 'firmato' ? 'Richiesto, firmato' : 'Non richiesto, dati anonimi'}><Segmenti fisso nome="Consenso" value={studio.consenso} opzioni={[['firmato', 'Richiesto, firmato'], ['non_serve', 'Non richiesto, dati anonimi']]} onChange={metti('consenso')} /></Piu>
+        <Piu nome="Consenso informato" breve={studio.consenso === 'firmato' ? 'Richiesto, firmato' : 'Non richiesto'}><Segmenti fisso nome="Consenso" value={studio.consenso} opzioni={[['firmato', 'Richiesto, firmato'], ['non_serve', 'Non richiesto']]} onChange={metti('consenso')} /></Piu>
     </>
 );

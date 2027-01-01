@@ -28,4 +28,5 @@ test('CITATION.cff, letto da GitHub, porta gli stessi dati della citazione', () 
     const cff = readFileSync(new URL('../../../CITATION.cff', import.meta.url), 'utf8'), dato = (k) => CITAZIONE.bibtex.match(new RegExp(`${k} += \\{(.*?)\\}`))[1], cognomi = AUTORI.map((p) => `${p.cognome}, ${p.nome}`);
     assert.deepEqual([...cff.matchAll(/family-names: (.*)\n\s+given-names: (.*)/g)].map((m) => `${m[1]}, ${m[2]}`), [...cognomi, ...cognomi]);
     [`title: "${dato('title')}"`, `version: "${dato('version')}"`, `year: ${dato('year')}`, `url: ${dato('url')}`, `repository-code: ${dato('url')}`].forEach((x) => assert.ok(cff.includes(x), x));
+    assert.equal(dato('version'), JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version, 'la citazione deve portare la versione pubblicata');
 });

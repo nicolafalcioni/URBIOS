@@ -2,7 +2,7 @@
 // Riceve lo studio vero anche in doppio cieco: qui i nomi dei bracci descrivono il protocollo e non dicono chi riceve che cosa.
 import { equazioniDi } from './pliche.js';
 import { disegnoDi, GIORNI, MODULI, conUnita } from './catalogo.js';
-import { arruolato, campi, campiModulo, conCluster, derivateModulo, variabile } from './studio.js';
+import { anonimo, arruolato, campi, campiModulo, conCluster, derivateModulo, variabile } from './studio.js';
 import { aggiustato, calcolo, CAMPI, medie } from './campione.js';
 import { conCaso, impostazioni, regole } from './caso.js';
 import { eventoDi } from './categorie.js';
@@ -88,13 +88,13 @@ export const metodi = (studio, esplora) => {
     h('Partecipanti', [p.p && `La popolazione in studio era costituita da ${punto(minuscola(p.p))}`, periodo(studio)].filter(Boolean).join(' '), inc.length && `Criteri di inclusione: ${lista(inc)}.`, esc.length && `Criteri di esclusione: ${lista(esc)}.`);
     if (studio.gruppi.length) h(d.tipo === 'Sperimentale' ? 'Interventi' : 'Gruppi a confronto', `${d.tipo === 'Sperimentale' ? 'Sono stati confrontati' : 'I gruppi a confronto erano'} ${elenca(studio.gruppi.map((g) => `${g.nome}${g.cosa ? ` (${minuscola(g.cosa).trim().replace(/[.;]$/, '')})` : ''}`))}.`);
     else if (p.i && d.tipo === 'Sperimentale') h('Intervento', punto(p.i));
-    if (conCaso(studio)) h('Randomizzazione e mascheramento', `La sequenza di assegnazione è stata generata con il software ${URBIOS}, mediante un algoritmo pseudocasuale${impostazioni(studio).metodo === 'minimizzazione' ? ` secondo il metodo di Pocock e Simon ${cita('minimizzazione')}` : ''}: ${minuscola(regole(studio)).replace('blocchi permutati, blocchi permutati da', 'blocchi permutati, blocchi da')}. L’assegnazione è stata rivelata solo dopo l’arruolamento (allocation concealment). ${{ singolo: 'I partecipanti non conoscevano il trattamento assegnato.', doppio: 'Né i partecipanti né gli sperimentatori conoscevano il trattamento assegnato.' }[studio.cieco] || 'Partecipanti e sperimentatori conoscevano il trattamento assegnato.'}`);
+    if (conCaso(studio)) h('Randomizzazione e mascheramento', `La sequenza di assegnazione è stata generata con il software ${URBIOS}, mediante un algoritmo pseudocasuale${impostazioni(studio).metodo === 'minimizzazione' ? ` secondo il metodo di Pocock e Simon ${cita('minimizzazione')}` : ''}: ${minuscola(regole(studio)).replace('blocchi permutati, blocchi permutati da', 'blocchi permutati, blocchi da')}. Il seme del generatore e la sequenza sono conservati nel file di randomizzazione. L’assegnazione è stata rivelata solo dopo l’arruolamento (allocation concealment). ${{ singolo: 'I partecipanti non conoscevano il trattamento assegnato.', doppio: 'Né i partecipanti né gli sperimentatori conoscevano il trattamento assegnato.' }[studio.cieco] || 'Partecipanti e sperimentatori conoscevano il trattamento assegnato.'}`);
     const primo = variabile(studio, studio.primario), secondi = (studio.secondari || []).map((k) => variabile(studio, k)).filter(Boolean);
     h('Outcome', [primo && `L’outcome primario era ${nomeVar(primo)}.`, secondi.length > 0 && `Gli outcome secondari erano ${elenca(secondi.map(nomeVar))}.`].filter(Boolean).join(' '));
     h('Misure', ...MODULI.filter((m) => studio.moduli.includes(m.id)).map((m) => comeSiMisura(studio, m)), studio.variabili.length > 0 && `Altre variabili raccolte: ${elenca(studio.variabili.map((x) => minuscola(x.label)))}.`);
-    h('Raccolta e gestione dei dati', `I dati sono stati registrati in forma pseudonimizzata, con un codice per ciascun partecipante, nel software ${URBIOS}, che verifica i range di plausibilità e conserva l’audit trail delle correzioni.`);
+    h('Raccolta e gestione dei dati', `I dati sono stati registrati in forma ${anonimo(studio) ? 'anonima' : 'pseudonimizzata'}, con un codice per ciascun partecipante, nel software ${URBIOS}, che verifica i range di plausibilità e conserva l’audit trail delle correzioni.`);
     h('Numerosità campionaria', testoCampione(studio));
     h('Analisi statistica', statistica(studio), esplora && 'A scopo esplorativo sono stati calcolati i coefficienti di correlazione di Pearson e di Spearman e modelli di regressione lineare semplice con l’outcome primario come variabile dipendente; le relazioni non lineari sono state esaminate con curve LOESS. I relativi p-value non sono stati corretti per confronti multipli.');
-    h('Aspetti etici', `${pieno(studio.parere) ? `Parere del comitato etico: ${punto(studio.parere)} ` : ''}${studio.consenso === 'firmato' ? 'Tutti i partecipanti arruolati hanno firmato il consenso informato.' : 'La raccolta è avvenuta in forma anonima.'}`);
+    h('Aspetti etici', `${pieno(studio.parere) ? `Parere del comitato etico: ${punto(studio.parere)} ` : ''}${studio.consenso === 'firmato' ? 'Tutti i partecipanti arruolati hanno firmato il consenso informato.' : anonimo(studio) ? 'La raccolta è avvenuta in forma anonima.' : 'Il consenso informato non è stato richiesto.'}`);
     return voci.filter((v) => v.testi.length);
 };

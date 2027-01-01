@@ -20,7 +20,7 @@ const ORDINE = ['Falcioni', 'Bellanova', 'Mazza', 'Planchenstainer', 'Frattini',
 export const AUTORI = ORDINE.map((c) => TEAM.find((p) => p.cognome === c));
 
 // È un software, non un articolo: autori, anno, titolo, versione, [Computer software] e indirizzo da cui si scarica (forma APA 7, la stessa che genera GitHub)
-const ANNO = 2027, VERSIONE = '1.0', INDIRIZZO = 'https://github.com/nicolafalcioni/URBIOS';
+const ANNO = 2027, VERSIONE = '1.0.30', INDIRIZZO = 'https://github.com/nicolafalcioni/URBIOS';
 const OPERA = "URBIOS: Software per la gestione clinico-nutrizionale e la prescrizione dell'esercizio fisico";
 const elenco = AUTORI.map((p) => `${p.cognome}, ${p.nome[0]}.`);
 export const CITAZIONE = {

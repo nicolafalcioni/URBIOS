@@ -1,7 +1,7 @@
 {
   "name": "URBIOS",
   "private": true,
-  "version": "1.0.29",
+  "version": "1.0.30",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "test:connect": "node --test \"src/connect/**/test/*.test.js\" \"src/patient/test/*.test.js\"",
     "test:conti": "node --test \"src/components/patient/diet/test/*.test.js\" \"src/logic/test/*.test.js\" \"src/components/reports/printCenter/test/*.test.js\"",
     "test:university": "node --test \"src/university/test/*.test.js\"",
+    "test:r": "node src/research/logic/stats/confronto-r.mjs && node src/university/test/confronto-r-modelli.mjs",
     "test:sync": "node --test \"src/storage/**/test/*.test.js\"",
     "dev:patient": "vite --config vite.patient.config.js --open /patient.html",
     "build:patient": "vite build --config vite.patient.config.js",

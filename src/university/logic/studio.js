@@ -284,6 +284,8 @@ export const dubbi = (studio, sogg) => {
     return righe;
 };
 
+// Con un elenco codici-nomi, o un collegamento all'archivio pazienti, i dati sono pseudonimizzati e non anonimi (GDPR, considerando 26)
+export const anonimo = (studio) => studio.consenso !== 'firmato' && !studio.controlli?.chiave && !studio.soggetti.some((s) => s.paziente);
 // arruolato: eleggibile e, se lo studio lo richiede, con il consenso
 export const arruolato = (studio, sogg) => (!sogg.escluso || !!sogg.rnd) && (studio.consenso !== 'firmato' || pieno(sogg.consenso));
 // entra nelle analisi e nei file: arruolato e, salvo diversa scelta della popolazione, non ritirato

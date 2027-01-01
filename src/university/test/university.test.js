@@ -30,6 +30,7 @@ import { arruola, scollega } from '../logic/pazienti.js';
 import { anovaWelch, fisherRC, mannWhitney, tTestIndependent, wilcoxonSigned } from '../../research/logic/stats/tests.js';
 import { compareGroups, sentence } from '../../research/logic/report.js';
 import { studioEsempio } from '../logic/esempio.js';
+import { metodi } from '../logic/metodi.js';
 import { studioPiccolo } from './studioPiccolo.js';
 import { buildXlsx } from '../../dataExchange/xlsx.js';
 
@@ -789,4 +790,11 @@ test('percorsi: una linea per arruolato, gli stessi drop-out del diagramma, e l�
     const aperto = percorsi({ ...s, target: '9999' });
     assert.equal(aperto.ordine, false); assert.deepEqual(aperto.linee.map((l) => l.k), [...aperto.linee.map((l) => l.k)].sort());
     assert.equal(percorsi({ ...s, tempi: s.tempi.slice(0, 1) }), null);
+});
+test('dati anonimi solo senza elenco codici-nomi e senza collegamenti all’archivio; seme citato nei metodi; numerosità per correlazione', () => {
+    const s = studioPiccolo(), testo = (x) => JSON.stringify(metodi(x)), via = { ...s, consenso: 'non_serve', controlli: {} };
+    assert.match(testo(s), /forma pseudonimizzata/); assert.match(testo(via), /registrati in forma anonima.*raccolta è avvenuta in forma anonima/);
+    for (const x of [{ ...via, controlli: { chiave: true } }, { ...via, soggetti: via.soggetti.map((p, i) => (i ? p : { ...p, paziente: 'p1' })) }]) { assert.match(testo(x), /forma pseudonimizzata/); assert.match(testo(x), /consenso informato non è stato richiesto/); assert.doesNotMatch(testo(x), /anonima/); }
+    assert.match(testo({ ...s, random: { metodo: 'blocchi', seme: 'abc', posti: {} } }), /seme del generatore/);
+    assert.equal(numerosita({ modello: 'corr', r: 0.3, alfa: 0.05, potenza: 0.8, perdita: 0 }).base, 85); // Hulley, Designing Clinical Research, tabella 6C
 });

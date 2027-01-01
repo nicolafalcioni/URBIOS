@@ -40,6 +40,7 @@ export const Google = ({ studio, nome, campi, onClose, onVai }) => (
             <article><b>2</b><h2>Incolla ed esegui</h2><p>Su Google Script, al posto di quello che c’è. Il registro mostra il link del modulo.</p><a className="un-tondo is-pieno" href="https://script.google.com/home/projects/create" target="_blank" rel="noreferrer" aria-label="Apri Google Script" data-nome="Apri Google Script"><span className="un-tondo-c"><i className="ph ph-arrow-up-right" /></span></a></article>
             <article><b>3</b><h2>Importa le risposte</h2><p>Dal modulo: Risposte, tre puntini, «Scarica le risposte». Lo zip va bene così.</p><Tondo pieno icon="ph-file-arrow-up" nome="Vai ai partecipanti" onClick={() => onVai('raccolta')} /></article>
         </div>
+        <p className="un-muto un-nota-g">Le risposte restano su Google finché non le cancelli: indicalo nell’informativa, oppure usa il questionario su carta.</p>
     </Foglio>
 );
 

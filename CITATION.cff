@@ -19,7 +19,7 @@ authors:
     given-names: Riccardo
   - family-names: Berardi
     given-names: Ilaria
-version: "1.0"
+version: "1.0.30"
 repository-code: https://github.com/nicolafalcioni/URBIOS
 preferred-citation:
   type: software
@@ -39,6 +39,6 @@ preferred-citation:
       given-names: Riccardo
     - family-names: Berardi
       given-names: Ilaria
-  version: "1.0"
+  version: "1.0.30"
   year: 2027
   url: https://github.com/nicolafalcioni/URBIOS
